@@ -56,7 +56,7 @@ async function writeFileAtomic(target: string, content: string): Promise<void> {
 	const temp = `${target}.tmp-${process.pid}`;
 	await writeFile(temp, content);
 	// Windows refuses the rename with EPERM while another run has the target open; that lock lasts milliseconds
-	for (let attempt = 1; ; attempt++) {
+	for (let attempt = 1; ; attempt++) 
 		try {
 			renameSync(temp, target);
 			return;
@@ -64,7 +64,7 @@ async function writeFileAtomic(target: string, content: string): Promise<void> {
 			if ((error as NodeJS.ErrnoException).code !== 'EPERM' || attempt === 10) throw error;
 			await new Promise(resolve => setTimeout(resolve, 100 * attempt));
 		}
-	}
+	
 }
 
 /**

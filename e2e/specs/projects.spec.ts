@@ -72,7 +72,7 @@ test('creating a custom project in the UI keeps the page responsive, lists it, s
 	const selected = await page.evaluate(() => ({
 		repository: window.localStorage.getItem('repository'),
 		source: window.localStorage.getItem('source'),
-		id: window.localStorage.getItem('id'),
+		id: window.localStorage.getItem('id')
 	}));
 	expect(selected).toEqual({ repository: name, source: 'db', id: created!._id });
 
@@ -84,7 +84,7 @@ test('creating a custom project in the UI keeps the page responsive, lists it, s
 	await titleInput.pressSequentially(storyTitle);
 	const [response] = await Promise.all([
 		page.waitForResponse(r => r.url() === `${API_URL}/story/` && r.request().method() === 'POST'),
-		page.locator('#submitCreateNewStory:visible').click(),
+		page.locator('#submitCreateNewStory:visible').click()
 	]);
 	expect(response.status()).toBeGreaterThanOrEqual(200);
 	expect(response.status()).toBeLessThan(300);
@@ -157,7 +157,7 @@ test('saving project settings without a window size shows success and persists t
 
 	const [response] = await Promise.all([
 		page.waitForResponse(r => r.url().startsWith(`${API_URL}/repository/settings/${project.id}`) && r.request().method() === 'PUT'),
-		page.getByRole('button', { name: 'Save Project' }).click(),
+		page.getByRole('button', { name: 'Save Project' }).click()
 	]);
 	expect(response.status()).toBe(200);
 	await expect(page.locator('.snackbar-success')).toContainText('successfully saved');
@@ -181,7 +181,7 @@ test('renaming a project updates the list and the API', async ({ page, api, proj
 	await renameInput.pressSequentially(newName);
 	const [response] = await Promise.all([
 		page.waitForResponse(r => r.url().startsWith(`${API_URL}/repository/settings/${project.id}`) && r.request().method() === 'PUT'),
-		page.locator('#renameProject:visible').click(),
+		page.locator('#renameProject:visible').click()
 	]);
 	expect(response.status()).toBe(200);
 
@@ -215,7 +215,7 @@ test('deleting a project asks first; cancel keeps it, confirm removes it and its
 	await page.getByRole('button', { name: 'Delete Project' }).click();
 	const [response] = await Promise.all([
 		page.waitForResponse(r => r.url() === `${API_URL}/repository/${other.id}` && r.request().method() === 'DELETE'),
-		confirm.locator('button').filter({ hasText: /^\s*Delete\s*$/ }).click(),
+		confirm.locator('button').filter({ hasText: /^\s*Delete\s*$/ }).click()
 	]);
 	expect(response.status()).toBe(200);
 

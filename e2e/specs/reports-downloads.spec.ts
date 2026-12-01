@@ -78,13 +78,13 @@ test.describe('reports', () => {
 
 			const [download] = await Promise.all([
 				page.waitForEvent('download'),
-				page.locator('.repositories').getByRole('button', { name: 'Download', exact: true }).click(),
+				page.locator('.repositories').getByRole('button', { name: 'Download', exact: true }).click()
 			]);
 			expect(download.suggestedFilename()).toBe(`${repoName}.zip`);
 
 			const zipPath = await download.path();
 			expect(zipPath).toBeTruthy();
-			const features = featureTextsFromZip(zipPath!);
+			const features = featureTextsFromZip(zipPath);
 			expect(features).toHaveLength(titles.length);
 			for (const title of titles)
 				expect(features.some(text => text.includes(`Feature: ${title}`)), `zip has a feature for "${title}"`).toBe(true);

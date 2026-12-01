@@ -1,11 +1,11 @@
-import { StepType } from "./StepType.js";
+import { type StepType } from './StepType.js';
 
 /**
  * Interface of the Step definition of the background
  */
 export interface StepDefinitionBackground {
-    /**
+	/**
      * When Steps
      */
-    when: StepType[];
+	when: StepType[];
 }
