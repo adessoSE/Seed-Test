@@ -6,6 +6,7 @@ import * as scriptController from '../controllers/script.controller.js';
 import { validate } from '../middleware/validate.js';
 import { scriptGroupSchema, scriptFeatureSchema } from '@seed-test/shared/schemas/script.schemas.js';
 import { AppError } from '../helpers/AppError.js';
+import { authorizeRepo, authorizeByStory } from '../middleware/authorize.js';
 
 const router = express.Router();
 
@@ -20,7 +21,12 @@ initializePassport(
 
 // --- Custom Authentication Middleware for Script Routes ---
 // This middleware handles the specific passport login flow for these routes.
-const authenticateAndProceed = (controllerFunction: (req: Request, res: Response, next: NextFunction) => Promise<void>) => {
+// The authorization middleware runs after login (req.user only exists then) and before the controller:
+// without it any registered user could execute any repository's tests by posting a foreign ID.
+const authenticateAndProceed = (
+	authorize: (req: Request, res: Response, next: NextFunction) => Promise<void>,
+	controllerFunction: (req: Request, res: Response, next: NextFunction) => Promise<void>
+) => {
 	return (req: Request, res: Response, next: NextFunction) => {
 		const reqBody = req.body as Record<string, unknown>;
 		if (reqBody.email)
@@ -47,8 +53,10 @@ const authenticateAndProceed = (controllerFunction: (req: Request, res: Response
 						return next(loginErr);
 
 					// Authentication successful — void the async call to satisfy no-misused-promises
-					void controllerFunction(req, res, next)
-						.catch((controllerError) => next(controllerError));
+					void authorize(req, res, (authError?: unknown) => {
+						if (authError) return next(authError);
+						controllerFunction(req, res, next).catch((controllerError) => next(controllerError));
+					});
 				});
 			});
 		})(req, res, next); // Don't forget to invoke the middleware function returned by passport.authenticate
@@ -63,13 +71,13 @@ const authenticateAndProceed = (controllerFunction: (req: Request, res: Response
  * @desc    Authenticates and runs tests for a specific group
  * @access  Private (Requires valid credentials in body)
  */
-router.post('/Group', validate(scriptGroupSchema), authenticateAndProceed(scriptController.runGroupViaScript));
+router.post('/Group', validate(scriptGroupSchema), authenticateAndProceed(authorizeRepo('repoID', { requireEdit: true, source: 'body' }), scriptController.runGroupViaScript));
 
 /**
  * @route   POST /api/script/Feature/:issueID
  * @desc    Authenticates and runs tests for a specific feature
  * @access  Private (Requires valid credentials in body)
  */
-router.post('/Feature/:issueID', validate(scriptFeatureSchema), authenticateAndProceed(scriptController.runFeatureViaScript));
+router.post('/Feature/:issueID', validate(scriptFeatureSchema), authenticateAndProceed(authorizeByStory('issueID', { requireEdit: true }), scriptController.runFeatureViaScript));
 
 export default router;

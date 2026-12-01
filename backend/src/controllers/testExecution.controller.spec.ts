@@ -12,11 +12,13 @@ vi.mock('../testing/test-runner.service', () => ({
 }));
 
 vi.mock('../services/story.service', () => ({
-	getOneStory: vi.fn()
+	getOneStory: vi.fn(),
+	assertStoriesInRepo: vi.fn()
 }));
 
 vi.mock('../services/repository.service', () => ({
 	getOneStoryGroup: vi.fn(),
+	getRepoByStoryId: vi.fn(),
 	getRepoSettingsById: vi.fn()
 }));
 
@@ -110,6 +112,7 @@ function mockStory(overrides: Record<string, any> = {}) {
 /** Sets up the full happy-path mock chain for report handling */
 function setupReportMocks(reportName = 'test-report') {
 	const story = mockStory();
+	vi.mocked(repositoryService.getRepoByStoryId).mockResolvedValue({ _id: new ObjectId(VALID_ID_2) } as never);
 	vi.mocked(testRunnerService.executeTest).mockResolvedValue({ reportName, story });
 	vi.mocked(reportService.resolveAndSaveReport).mockResolvedValue({
 		_id: 'reportId',
@@ -174,6 +177,19 @@ describe('TestExecutionController', () => {
 				reportId: 'reportId'
 			}));
 			expect(next).not.toHaveBeenCalled();
+		});
+
+		it('should replace a client-supplied repositoryId with the repository that owns the story', async () => {
+			const story = setupReportMocks();
+			vi.mocked(storyService.getOneStory).mockResolvedValue(story as any);
+			const req = createReq({
+				params: { issueID: VALID_ID },
+				body: { repositoryId: VALID_ID }
+			});
+
+			await controller.runFeature(req, res, next);
+
+			expect((req.body as { repositoryId: string }).repositoryId).toBe(VALID_ID_2);
 		});
 	});
 
@@ -340,9 +356,9 @@ describe('TestExecutionController', () => {
 	describe('runTempGroup', () => {
 		it('should forward 400 when no stories are provided', async () => {
 			const req = createReq({
-				params: { repoID: VALID_ID },
-				body: { id: VALID_ID, group: { member_stories: [], isSequential: false } }
+				body: { repositoryId: VALID_ID, group: { storyIds: [VALID_ID], isSequential: false } }
 			});
+			vi.mocked(storyService.getOneStory).mockResolvedValue(null);
 
 			await controller.runTempGroup(req, res, next);
 
@@ -351,27 +367,28 @@ describe('TestExecutionController', () => {
 			expect(error.statusCode).toBe(400);
 		});
 
-		it('should forward 400 when member_stories contains only null entries', async () => {
+		it('should forward the membership error and run nothing when a story belongs to another repository', async () => {
+			vi.mocked(storyService.assertStoriesInRepo).mockRejectedValue(AppError.badRequest('Stories not part of this repository: x'));
 			const req = createReq({
-				params: { repoID: VALID_ID },
-				body: { id: VALID_ID, group: { member_stories: [null, null], isSequential: false } }
+				body: { repositoryId: VALID_ID, group: { storyIds: [VALID_ID_2], isSequential: false } }
 			});
 
 			await controller.runTempGroup(req, res, next);
 
+			expect(storyService.assertStoriesInRepo).toHaveBeenCalledWith(VALID_ID, [VALID_ID_2]);
+			expect(testRunnerService.executeTest).not.toHaveBeenCalled();
 			expect(next).toHaveBeenCalledWith(expect.any(AppError));
-			const error = vi.mocked(next).mock.calls[0][0] as AppError;
-			expect(error.statusCode).toBe(400);
 		});
 
 		it('should execute test and return report on happy path', async () => {
 			const story = setupReportMocks();
+			vi.mocked(storyService.getOneStory).mockResolvedValue(story as never);
+			vi.mocked(storyService.assertStoriesInRepo).mockResolvedValue(undefined);
 			const req = createReq({
-				params: { repoID: VALID_ID },
 				body: {
-					id: VALID_ID,
+					repositoryId: VALID_ID,
 					repository: 'owner/repo',
-					group: { member_stories: [story], isSequential: false }
+					group: { storyIds: [VALID_ID], isSequential: false }
 				}
 			});
 

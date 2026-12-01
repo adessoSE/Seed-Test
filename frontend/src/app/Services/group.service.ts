@@ -5,6 +5,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 
 import { Group } from '@seed-test/shared/models/Group';
 import type { RepositoryContainer } from '@seed-test/shared/models/RepositoryContainer';
+import type { RunTempGroupRequest } from '@seed-test/shared/schemas/testExecution.schemas';
 import { ActionTrigger } from './action-trigger';
 
 /** Payload for creating a custom group via the signal */
@@ -31,14 +32,6 @@ interface GroupExecutionParams {
 	source: string;
 }
 
-/** Parameters for running a temporary group */
-interface TempGroupParams {
-	id?: string | null;
-	repositoryId?: string | null;
-	repository: string | null;
-	source: string | null;
-	group: Record<string, unknown>;
-}
 
 /**
  * Service for communication between group component and the backend
@@ -148,7 +141,7 @@ export class GroupService {
 	/*
   * Running a temporary group with precondition storys
   */
-	runTempGroup(params: TempGroupParams): Observable<unknown> {
+	runTempGroup(params: RunTempGroupRequest): Observable<unknown> {
 		const timeout = 6000000;
 		return this.http
 			.post(this.apiService.apiServer + '/execute/TempGroup', params, { withCredentials: true, headers: new HttpHeaders({ timeout: `${timeout}` }) });

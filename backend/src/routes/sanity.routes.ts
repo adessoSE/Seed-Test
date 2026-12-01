@@ -4,6 +4,7 @@ import initializePassport from '../passport-config.js';
 import * as userService from '../services/user.service.js';
 import * as sanityController from '../controllers/sanity.controller.js';
 import { validate } from '../middleware/validate.js';
+import { authorizeRepo } from '../middleware/authorize.js';
 import { sanityTestSchema } from '@seed-test/shared/schemas/sanity.schemas.js';
 
 const router = express.Router();
@@ -40,7 +41,9 @@ router.post(
 			next(); // Proceed to the controller
 		})(req, res, next);
 	},
-	// If authentication passes, proceed to the controller
+	// The CI account must own the repository or be an editing member; otherwise any registered user could run foreign groups
+	authorizeRepo('repoID', { requireEdit: true }),
+	// If authorization passes, proceed to the controller
 	sanityController.runSanityTest
 );
 
