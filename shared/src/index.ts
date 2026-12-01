@@ -13,3 +13,4 @@ export * from './schemas/sanity.schemas.js';
 export * from './schemas/jira.schemas.js';
 export * from './schemas/github.schemas.js';
 export * from './schemas/logging.schemas.js';
+export * from './schemas/archive.schemas.js';

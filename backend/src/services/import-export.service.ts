@@ -1,7 +1,7 @@
 ﻿import { type ClientSession, type MongoClient, type ObjectId } from 'mongodb';
 import AdmZip from 'adm-zip';
 import { inflateRawSync } from 'node:zlib';
-import { z } from '@seed-test/shared';
+import { z, archiveStorySchema, EDITABLE_STORY_KEYS } from '@seed-test/shared';
 import * as repositoryService from './repository.service.js';
 import * as storyService from './story.service.js';
 import * as blockService from './block.service.js';
@@ -127,7 +127,8 @@ interface ImportArchive {
  */
 const importArchiveSchema = z.object({
 	repository: z.object({}).passthrough(),
-	stories: z.array(z.object({ scenarios: z.array(z.unknown()) }).passthrough()),
+	// Stories are reduced to known fields here, so server-owned keys from the archive are stripped before any write
+	stories: z.array(archiveStorySchema),
 	blocks: z.array(z.object({}).passthrough()),
 	groups: z.array(z.object({ member_stories: z.array(z.unknown()) }).passthrough())
 });
@@ -253,8 +254,7 @@ async function processImport(archive: ImportArchive, isRenameMode: boolean, repo
 			newStoryId = oid(existingStory!._id!);
 			// The existing story keeps its own number in this repository; the archive's number belongs to the source project
 			// The archive's version belongs to the source project, so it must not act as the lock check here
-			const { version: _archivedVersion, ...overwriteFields } = storyObject;
-			await storyService.updateStory({ ...overwriteFields, _id: newStoryId, issue_number: existingStory!.issue_number } as unknown as Story, client, session);
+			await storyService.updateStory({ ...editableStoryFields(storyObject), _id: newStoryId, issue_number: existingStory!.issue_number } as unknown as Story, client, session);
 		} else { // RENAME or NO CONFLICT
 			if (isRenameMode && hasConflict) 
 				storyObject.title = findAvailableName(storyObject.title, existingStoryNames);
@@ -267,8 +267,7 @@ async function processImport(archive: ImportArchive, isRenameMode: boolean, repo
 			// The archive's issue_number is not used, because it could duplicate a number already in this repository.
 			const assignedIssueNumber = await readAssignedIssueNumber(client, session, newStoryId);
 			// The archive's version is dropped for the same reason as in the overwrite branch above
-			const { version: _archivedVersion, ...renamedFields } = storyObject;
-			await storyService.updateStory({ ...renamedFields, _id: newStoryId, issue_number: assignedIssueNumber } as unknown as Story, client, session);
+			await storyService.updateStory({ ...editableStoryFields(storyObject), _id: newStoryId, issue_number: assignedIssueNumber } as unknown as Story, client, session);
 		}
 		if (oldId) oldToNewStoryIdMap.set(oldId, newStoryId);
 	}
@@ -462,6 +461,19 @@ function removeApiKeys(node: unknown): void {
 	if (!node || typeof node !== 'object') return;
 	delete (node as Record<string, unknown>).apiKey;
 	Object.values(node).forEach(removeApiKeys);
+}
+
+/**
+ * Keeps only the editable fields of an archive story, so no server-owned key (owner, repositoryId, storySource,
+ * story_id, issue_number, version) reaches updateStory. Fields the archive does not carry are left out.
+ * @param story The validated archive story. Not modified.
+ * @returns A new object with the editable fields that are present.
+ */
+function editableStoryFields(story: object): Record<string, unknown> {
+	const source = story as Record<string, unknown>;
+	const fields: Record<string, unknown> = {};
+	for (const key of EDITABLE_STORY_KEYS) if (source[key] !== undefined) fields[key] = source[key];
+	return fields;
 }
 
 function findAvailableName(name: string, existingNames: Set<string>): string {

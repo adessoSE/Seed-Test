@@ -956,6 +956,21 @@ describe('ImportExportService', () => {
 			expect(repositoryService.createRepo).not.toHaveBeenCalled();
 		});
 
+		// Server-owned keys in a story archive (owner, repositoryId, storySource, issue_number) must not reach updateStory
+		it('should not pass owner, repositoryId, storySource or issue_number from the archive to updateStory', async () => {
+			const archiveStory = { _id: storyId1, title: 'Login Story', body: 'As a user...', scenarios: [], owner: 'attacker', repositoryId: 'other-repo', storySource: 'jira', issue_number: 99 };
+			const zipBuffer = buildImportZip(makeRepo(), [archiveStory], [], []);
+
+			await importExportService.importProject({ buffer: zipBuffer }, repoId, undefined, true, userId);
+
+			expect(storyService.updateStory).toHaveBeenCalledTimes(1);
+			const updatedStory = vi.mocked(storyService.updateStory).mock.calls[0][0] as unknown as Record<string, unknown>;
+			expect(updatedStory).not.toHaveProperty('owner');
+			expect(updatedStory).not.toHaveProperty('repositoryId');
+			expect(updatedStory).not.toHaveProperty('storySource');
+			expect(updatedStory.title).toBe('Login Story');
+		});
+
 		describe('archive shape validation', () => {
 			// Each archive has one entry with a shape the import loops cannot process. Every case must fail before the first write.
 			it.each([
