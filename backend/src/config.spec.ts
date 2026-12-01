@@ -124,6 +124,22 @@ describe('config', () => {
 			expect(mockExit).not.toHaveBeenCalled();
 		});
 
+		it('should call process.exit(1) for COOKIE_SAMESITE=none without FRONTEND_URL', async () => {
+			process.env.COOKIE_SAMESITE = 'none';
+			delete process.env.FRONTEND_URL;
+			const config = await import('../src/config.js');
+			config.validateConfig();
+			expect(mockExit).toHaveBeenCalledWith(1);
+		});
+
+		it('should accept COOKIE_SAMESITE=none when FRONTEND_URL is set', async () => {
+			process.env.COOKIE_SAMESITE = 'none';
+			process.env.FRONTEND_URL = 'https://app.example';
+			const config = await import('../src/config.js');
+			config.validateConfig();
+			expect(mockExit).not.toHaveBeenCalled();
+		});
+
 		it('should call process.exit(1) for missing SESSION_SECRET in production', async () => {
 			process.env.NODE_ENV = 'production';
 			delete process.env.SESSION_SECRET;

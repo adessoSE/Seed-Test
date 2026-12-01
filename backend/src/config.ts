@@ -51,7 +51,11 @@ const envSchema = z.object({
 	if (!DEV_NODE_ENVS.has(process.env.NODE_ENV ?? '') && !data.SESSION_SECRET)
 		return false;
 	return true;
-}, { message: 'SESSION_SECRET is required unless NODE_ENV=development or NODE_ENV=test' });
+}, { message: 'SESSION_SECRET is required unless NODE_ENV=development or NODE_ENV=test' }).refine(
+	// SameSite=None sends the session cookie on cross-site requests; only acceptable when the one trusted frontend origin is named
+	(data) => data.COOKIE_SAMESITE !== 'none' || !!data.FRONTEND_URL,
+	{ message: 'COOKIE_SAMESITE=none requires FRONTEND_URL to be set' }
+);
 
 /**
  * Cached validated config. Set the first time validateConfig() is called.

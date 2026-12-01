@@ -12,6 +12,7 @@ import { chromium, firefox, webkit, type BrowserType } from '@playwright/test';
 import { logger, httpLog } from './logging.js';
 import { isAuthenticated } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { originGuard } from './middleware/originGuard.js';
 import { ensureFeaturesDirectory } from './helpers/featuresDirectory.js';
 
 import * as dbConnector from './database/DbConnector.js';
@@ -156,6 +157,8 @@ const logLimiter = rateLimit({
 
 // Apply global rate limit to all API routes (auth routes have additional stricter limiters)
 app.use('/api', globalLimiter);
+// Reject cross-origin state-changing requests before any route (CSRF defence in depth)
+app.use('/api', originGuard(process.env.FRONTEND_URL));
 
 // Public routes
 app.get('/api/health', (_, res) => res.status(200).send('OK'));
