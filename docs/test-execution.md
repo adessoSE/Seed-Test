@@ -69,10 +69,10 @@ Four endpoints start a test run (full list in `docs/api-reference.md`):
 
 | Endpoint | Scope |
 |----------|-------|
-| `POST /api/v1/execute/Feature/:issueID` | All scenarios of a story |
-| `POST /api/v1/execute/Scenario/:issueID/:scenarioId` | One scenario |
-| `POST /api/v1/execute/Group/:repoID/:groupID` | All stories of a group |
-| `POST /api/v1/execute/TempGroup` | Temporary group (pre-conditions) |
+| `POST /api/v1/stories/:storyId/runs` | All scenarios of a story |
+| `POST /api/v1/stories/:storyId/scenarios/:scenarioId/runs` | One scenario |
+| `POST /api/v1/repositories/:repositoryId/groups/:groupId/runs` | All stories of a group |
+| `POST /api/v1/temporary-group-runs` | Temporary group (pre-conditions) |
 
 Request body:
 ```typescript

@@ -8,6 +8,8 @@ import type { AiConfig, RepositoryContainer } from '@seed-test/shared/models/Rep
 import { catchError, tap } from 'rxjs/operators';
 import { StepType } from '@seed-test/shared/models/StepType';
 import { ActionTrigger } from './action-trigger';
+import type { AiGenerationResponse } from '@seed-test/shared/models/AiGenerationResponse';
+import type { AiStatusResult } from '@seed-test/shared/models/AiStatusResult';
 
 /** Payload for creating a custom story via the signal */
 interface CreateCustomStoryPayload {
@@ -19,22 +21,6 @@ interface CreateCustomStoryPayload {
 interface TestExecutionParams {
 	repository?: string;
 	source?: string;
-}
-
-/** Response from the AI scenario generation endpoint */
-interface AiGenerationResponse {
-	message: string;
-	status: string;
-	error?: string;
-}
-
-/** SSE result from the AI status stream */
-interface AiStatusResult {
-	status: string;
-	error?: string;
-	scenarios?: unknown[];
-	/** Present on the success payload only — the error branch omits it */
-	storyId?: string;
 }
 
 /**

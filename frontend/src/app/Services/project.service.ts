@@ -4,20 +4,10 @@ import { HttpClient } from '@angular/common/http';
 import { catchError, map, Observable, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { ApiService } from '../Services/api.service';
 import { FileElement } from '@seed-test/shared/models/FileElement';
+import type { WorkgroupMember } from '@seed-test/shared/models/WorkgroupMember';
+import type { WorkgroupResponse } from '@seed-test/shared/models/WorkgroupResponse';
 import { ActionTrigger } from './action-trigger';
 import { NotificationService } from './notification.service';
-
-/** Workgroup member with email and edit permission */
-interface WorkgroupMember {
-	email: string;
-	canEdit: boolean;
-}
-
-/** Response from workgroup endpoints containing member list and owner */
-interface WorkgroupResponse {
-	member: WorkgroupMember[];
-	owner: { email: string };
-}
 
 /** Payload for creating a new repository */
 interface CreateRepositoryPayload {

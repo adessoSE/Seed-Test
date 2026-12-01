@@ -75,15 +75,6 @@ export class ScenarioService {
 			.post<Scenario>(this.apiService.apiServer + '/stories/' + storyID + '/scenarios', body, ApiService.getOptions());
 	}
 	/**
-  * Add the First Scenario
-  * @param storyID
-  * @returns
-*/
-	public addFirstScenario(storyID: string): Observable<Scenario> {// not used ?
-		return this.http
-			.get<Scenario>(this.apiService.apiServer + '/mongo/scenario/add/' + storyID, ApiService.getOptions());// route doesn't exist
-	}
-	/**
    * get's single Scenario
    * @param storyID
    * @param scenarioID

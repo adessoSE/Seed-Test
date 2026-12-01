@@ -70,3 +70,9 @@ export const updateUserSchema = z
 	// sensitive fields may only come from the session user, not the request body
 	.strict();
 
+
+/** Body of POST /api/v1/user/login as the client builds it (legacyPassword is set by the server-driven retry only) */
+export type LoginRequest = z.input<typeof loginSchema>;
+
+/** Body of the change-password-while-logged-in request */
+export type ChangePasswordRequest = z.infer<typeof updateUserSchema>;

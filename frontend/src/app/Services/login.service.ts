@@ -5,24 +5,11 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import type { User } from '@seed-test/shared/models/User';
 import { sha256Hex } from './crypto';
-
-/** Response from the GitHub OAuth callback endpoint */
-interface GithubCallbackResponse {
-	error?: boolean;
-	status?: number;
-	login: string;
-	id: number;
-}
-
-/** Response from POST /auth/github/state: the OAuth state bound to this browser session */
-interface GithubStateResponse {
-	state: string;
-}
-
-/** Response from the merge-initiate endpoint */
-interface MergeInitiateResponse {
-	mergeToken: string;
-}
+import type { GithubCallbackResponse } from '@seed-test/shared/models/GithubCallbackResponse';
+import type { GithubStateResponse } from '@seed-test/shared/models/GithubStateResponse';
+import type { MergeInitiateResponse } from '@seed-test/shared/models/MergeInitiateResponse';
+import type { ResetResponse } from '@seed-test/shared/models/ResetResponse';
+import type { LoginRequest } from '@seed-test/shared/schemas/user.schemas';
 
 /**
  * True when the backend rejected the hashed login because the account still has a legacy password
@@ -34,18 +21,6 @@ function isLegacyPasswordRejection(err: unknown): boolean {
 	if (!(err instanceof HttpErrorResponse) || err.status !== 401) return false;
 	const body = err.error as { code?: unknown } | null;
 	return body?.code === 'LEGACY_PASSWORD';
-}
-
-/** Credentials payload for login endpoints */
-interface LoginCredentials {
-	email: string;
-	password: string;
-	stayLoggedIn?: boolean;
-}
-
-/** Response from password reset request */
-interface ResetResponse {
-	message: string;
 }
 
 /**
@@ -164,7 +139,7 @@ export class LoginService {
    * @param user
    * @returns
    */
-	loginUserLegacy(user: LoginCredentials): Observable<User | null> {
+	loginUserLegacy(user: LoginRequest): Observable<User | null> {
 		const str = this.apiService.apiServer + '/auth/login';
 
 		// HttpClient already parses the JSON body. The former pipe was discarded (a no-op), and
@@ -178,7 +153,7 @@ export class LoginService {
    * @param user
    * @returns
    */
-	loginUser(user: LoginCredentials): Observable<User | null> {
+	loginUser(user: LoginRequest): Observable<User | null> {
 		const str = this.apiService.apiServer + '/auth/login';
 		// Digest is sent in every context: sha256Hex falls back to pure TS without crypto.subtle (plain http),
 		// so digest-stored accounts can log in over http too. Plaintext is only sent by the legacy retry below.

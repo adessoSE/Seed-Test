@@ -5,6 +5,9 @@ import { Observable, throwError, from } from 'rxjs';
 import { User } from '@seed-test/shared/models/User';
 import { RepositoryContainer } from '@seed-test/shared/models/RepositoryContainer';
 import { sha256Hex } from './crypto';
+import type { GitHubIssueRequest } from '@seed-test/shared/schemas/github.schemas';
+import type { GitHubIssueResponse } from '@seed-test/shared/models/GitHubIssueResponse';
+import type { ChangePasswordRequest } from '@seed-test/shared/schemas/user.schemas';
 import { ActionTrigger } from './action-trigger';
 import { NotificationService } from './notification.service';
 
@@ -35,28 +38,6 @@ try {
 	if (cachedBackendUrl?.endsWith('/api'))
 		localStorage.setItem('url_backend', cachedBackendUrl + '/v1');
 } catch { /* storage unavailable: the in-memory default applies */ }
-
-/** GitHub issue submission payload */
-interface GitHubIssueRequest {
-	title: string;
-	body: string;
-	assignees: string[];
-	milestone: number | null;
-	labels: string[];
-}
-
-/** GitHub issue submission response */
-interface GitHubIssueResponse {
-	id: number;
-	number: number;
-	html_url: string;
-}
-
-/** Payload for changing the user's own password while logged in */
-export interface ChangePasswordPayload {
-	currentPassword: string;
-	newPassword: string;
-}
 
 /**
  * Service for communication between components and the backend
@@ -266,7 +247,7 @@ export class ApiService {
     * @param payload - current and new password values
     * @returns Observable of the updated User
     */
-	updateUser(userID: string, payload: ChangePasswordPayload): Observable<User> {
+	updateUser(userID: string, payload: ChangePasswordRequest): Observable<User> {
 		// Hash both passwords the same way the login service hashes credentials,
 		// otherwise bcrypt.compare inside the controller never matches the stored
 		// hash (which is bcrypt(SHA-256(password))) and the change returns 401.

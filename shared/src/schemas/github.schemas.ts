@@ -8,3 +8,6 @@ export const submitIssueSchema = z.object({
 	labels: z.array(z.string()).optional(),
 	milestone: z.number().int().nullable().optional()
 });
+
+/** Body of the GitHub issue submission as the client builds it */
+export type GitHubIssueRequest = z.input<typeof submitIssueSchema>;
