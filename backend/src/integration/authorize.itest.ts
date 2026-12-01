@@ -184,9 +184,8 @@ describe('authorizeRepo', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(403);
-		expect((res.body).error).toContain('edit permissions');
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('edit permissions') }));
 	});
 
 	it('allows member without canEdit when requireEdit not set', async () => {
@@ -218,8 +217,7 @@ describe('authorizeRepo', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(403);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 	});
 
 	it('returns 404 for non-existent repository', async () => {
@@ -233,8 +231,7 @@ describe('authorizeRepo', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(404);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
 	});
 
 	it('returns 400 for invalid ObjectId', async () => {
@@ -247,8 +244,7 @@ describe('authorizeRepo', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(400);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400 }));
 	});
 
 	it('returns 401 when no user on request', async () => {
@@ -261,8 +257,7 @@ describe('authorizeRepo', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(401);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 401 }));
 	});
 });
 
@@ -295,8 +290,7 @@ describe('authorizeByStory', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(404);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
 	});
 
 	it('returns 403 for non-member via story lookup', async () => {
@@ -310,8 +304,7 @@ describe('authorizeByStory', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(403);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 	});
 
 	it('allows workgroup member with canEdit via story lookup', async () => {
@@ -347,8 +340,7 @@ describe('authorizeByStory', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(403);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 	});
 
 	it('returns 400 for invalid story ObjectId', async () => {
@@ -361,8 +353,7 @@ describe('authorizeByStory', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(400);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400 }));
 	});
 });
 
@@ -398,8 +389,7 @@ describe('authorizeByReport', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(404);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
 	});
 
 	it('returns 403 for non-member via report lookup', async () => {
@@ -416,8 +406,7 @@ describe('authorizeByReport', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(403);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 	});
 
 	it('allows workgroup member with canEdit via report lookup', async () => {
@@ -457,8 +446,7 @@ describe('authorizeByReport', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(403);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 	});
 });
 
@@ -495,8 +483,7 @@ describe('authorizeByIssueKey', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(404);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
 	});
 
 	it('returns 403 for non-member via issue key lookup', async () => {
@@ -515,7 +502,6 @@ describe('authorizeByIssueKey', () => {
 
 		await middleware(req, res, next);
 
-		expect(res.statusCode).toBe(403);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 	});
 });
