@@ -57,13 +57,15 @@ export class AuthPage {
 	}
 
 	/**
-	 * Deletes the logged-in account through the account page modal. Waits for the DELETE response.
+	 * Deletes the logged-in account through the account page modal. Waits for the deletion response.
 	 * Irreversible: removes the user and its projects on the server.
 	 * @param email Email of the account, typed into the confirmation field.
+	 * @param password Plaintext password of the account; the backend verifies it before deleting.
 	 */
-	async deleteAccountViaUi(email: string): Promise<void> {
+	async deleteAccountViaUi(email: string, password: string): Promise<void> {
 		await this.page.locator('#erase_Account').click();
 		await this.page.locator('#delete-account-email').pressSequentially(email);
+		await this.page.locator('#delete-account-password').fill(password);
 		const response = this.page.waitForResponse(r => r.url().endsWith('/users/me/deletion') && r.request().method() === 'POST');
 		await this.page.getByRole('button', { name: 'Delete my Account' }).click();
 		await response;

@@ -213,7 +213,13 @@ test.describe.serial('members and ownership', () => {
 
 		// The member is the new owner, so the member's API context can read the owner and delete the project
 		expect((await getWorkgroup(member.api, dedicated!.id)).owner.email).toBe(member.email);
-		await deleteProject(member.api, dedicated!.id);
+		// The previous owner is now a member, so a delete hands the project back instead of removing it (HTTP 200, not 204)
+		const handBack = await member.api.delete(`${API_URL}/repositories/${dedicated!.id}`);
+		expect(handBack.status()).toBe(200);
+		expect(((await handBack.json()) as { newOwner: string }).newOwner).toBe(await ownerEmail());
+
+		// The hand-back leaves the workgroup without members, so the owner's next delete removes the project for good
+		await deleteProject(owner, dedicated!.id);
 		dedicated = undefined;
 		expect(runtimeErrors).toEqual([]);
 	});

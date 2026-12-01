@@ -217,7 +217,7 @@ test('deleting a project asks first; cancel keeps it, confirm removes it and its
 		page.waitForResponse(r => r.url() === `${API_URL}/repositories/${other.id}` && r.request().method() === 'DELETE'),
 		confirm.locator('button').filter({ hasText: /^\s*Delete\s*$/ }).click()
 	]);
-	expect(response.status()).toBe(200);
+	expect(response.status()).toBe(204);
 
 	await expect(projects.projectRow(other.name)).toHaveCount(0);
 	expect(await findRepo(api, other.name)).toBeUndefined();

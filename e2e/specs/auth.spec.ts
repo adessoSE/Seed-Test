@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { test, expect } from '../fixtures';
 import { ACCOUNT_PATH, API_URL } from '../helpers/config';
 import { AuthPage, trackAuthRequests } from '../pages/auth';
+import { sha256Hex } from '../helpers/crypto';
 
 // WHY: these specs must start logged out, so they ignore the shared session that every other spec uses.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -50,13 +51,13 @@ test('registers a new account through the UI and lands logged in', async ({ page
 		expect(authRequests[0]).toMatch(/POST .*\/users$/);
 		expect(authRequests[1]).toMatch(/POST .*\/auth\/login$/);
 
-		await auth.deleteAccountViaUi(email);
+		await auth.deleteAccountViaUi(email, password);
 		created = false;
 		// Persisted state: the session of the deleted account is gone
 		expect((await page.request.get(`${API_URL}/users/me`)).status()).toBe(401);
 	} finally {
 		// Cleanup for a failed run; a deleted account answers 401 and nothing is left behind
-		if (created) await page.request.post(`${API_URL}/users/me/deletion`, { data: {} });
+		if (created) await page.request.post(`${API_URL}/users/me/deletion`, { data: { currentPassword: sha256Hex(password) } });
 	}
 
 	// WHY: only uncaught page errors are asserted; console errors from expected 4xx responses are not failures here

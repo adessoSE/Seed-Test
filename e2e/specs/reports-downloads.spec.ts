@@ -73,6 +73,8 @@ test.describe('reports', () => {
 				await createStory(api, project.id, title);
 
 			await new AppPage(page).gotoAccount();
+			// WHY: opening the select before the project list has loaded leaves it without the option; the list row proves the load finished
+			await expect(page.getByRole('link', { name: repoName, exact: true })).toBeVisible();
 			await page.locator('.dropDownProject mat-select').click();
 			await page.getByRole('option', { name: repoName, exact: true }).click();
 
