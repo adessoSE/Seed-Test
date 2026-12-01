@@ -1,5 +1,18 @@
 # Use build argument for Node.js version
 ARG NODE_VERSION=26
+
+# BUILD STAGE: full install (devDependencies incl. tsc), compiles shared and backend. Nothing from here except dist/ reaches the runtime image.
+# The build context is the repo root: backend depends on the workspace package @seed-test/shared (not on the npm registry)
+# and the root package-lock.json is the only lockfile.
+FROM node:${NODE_VERSION} AS build
+WORKDIR /usr/src/app
+COPY . .
+# Exact versions from the lockfile (npm ci fails if it is out of sync); scripts skipped so the Playwright postinstall does not run
+RUN npm ci --ignore-scripts -w backend -w shared
+# .dockerignore excludes **/dist; drop a copied tsbuildinfo too, otherwise tsc -b would skip emitting files
+RUN rm -f shared/tsconfig.tsbuildinfo backend/tsconfig.tsbuildinfo && npm run build -w shared && npm run tsc -w backend
+
+# RUNTIME STAGE
 FROM node:${NODE_VERSION}
 
 RUN apt-get update && \
@@ -63,42 +76,42 @@ RUN edgedriver --version
 # Remove temporary file (regardless of download success)
 RUN rm -f latest_stable.txt
 
-# Bundle the monorepo source: the build context is the repo root because backend depends on the
-# workspace package @seed-test/shared (not on the npm registry) and the root package-lock.json is the only current lockfile.
-COPY . .
+# Production dependencies only. Manifests of all workspaces are needed so npm ci can validate the root lockfile.
+COPY package.json package-lock.json ./
+COPY backend/package.json backend/package.json
+COPY shared/package.json shared/package.json
+COPY frontend/package.json frontend/package.json
+COPY e2e/package.json e2e/package.json
+# --ignore-scripts skips the Playwright postinstall (browsers are installed below); bcrypt is native and must be rebuilt
+RUN npm ci --omit=dev --ignore-scripts -w backend -w shared && npm rebuild bcrypt -w backend
 
-# Create runtime directory for generated .feature files and JSON/HTML reports
-RUN mkdir -p backend/features
+# Compiled output from the build stage (shared/dist is what @seed-test/shared resolves to at runtime)
+COPY --from=build /usr/src/app/shared/dist shared/dist
+COPY --from=build /usr/src/app/backend/dist backend/dist
 
-# Install backend and shared workspace dependencies exactly as locked (npm ci fails if package-lock.json is out of sync) and rebuild native modules
-RUN npm ci --ignore-scripts -w backend -w shared && npm rebuild bcrypt -w backend
+# Runtime directories for generated .feature files, reports and winston logs; owned by the unprivileged user below
+RUN mkdir -p backend/features backend/logs && chown -R node:node backend/features backend/logs
 
-# Build shared: .dockerignore excludes **/dist, so shared/dist must be produced inside the image before backend tsc or start.
-# Remove the host's tsconfig.tsbuildinfo first: it is copied in, and tsc -b then skips emitting the .d.ts files.
-RUN rm -f shared/tsconfig.tsbuildinfo && npm run build -w shared
-
-# Run everything below from the backend package
 WORKDIR /usr/src/app/backend
 
-# Install the Playwright browsers at build time; --ignore-scripts above skips the postinstall that does it locally.
+# Browsers go to a shared path: the default (~/.cache of root) would be invisible to the node user.
 # Edge comes from the apt package above. Without this the server could not run Playwright tests in the container.
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
 RUN ../node_modules/.bin/playwright install --with-deps chromium firefox webkit
 
-# Set after npm install so devDependencies (tsc, run by npm start) are still installed.
 # Production enables the Secure session cookie and trust proxy, and requires SESSION_SECRET (backend/src/config.ts).
 ENV NODE_ENV=production
-
-#RUN npm ci
-# If you are building your code for production
-# RUN npm ci --only=production
 
 EXPOSE 8080
 
 # Start dbus-daemon for google-chrome
 RUN service dbus start
 
-# starts the backend server
-CMD ["sh", "-c", "npm run database && npm run start"]
+# Unprivileged user (exists in the node base image)
+USER node
 
-# keeps container running without doing anything so you can bash into it
-# ENTRYPOINT ["tail", "-f", "/dev/null"]
+# Reports 503 while MongoDB is unreachable
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD curl -fs http://localhost:8080/api/v1/health || exit 1
+
+# Create collections and step types, then start the compiled server (tsc already ran in the build stage)
+CMD ["sh", "-c", "node dist/database/installDatabase.js && node dist/server.js"]
