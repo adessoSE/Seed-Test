@@ -47,7 +47,7 @@ async function pageWasNotReloaded(page: Page): Promise<boolean> {
 async function runAndWaitForReport(page: Page, button: Locator, executePath: string): Promise<void> {
 	const executed = page.waitForResponse(
 		response => response.request().method() === 'POST' && response.url().includes(executePath),
-		{ timeout: RUN_TIMEOUT_MS },
+		{ timeout: RUN_TIMEOUT_MS }
 	);
 	await button.click();
 	const response = await executed;

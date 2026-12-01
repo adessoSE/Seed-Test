@@ -33,20 +33,22 @@ test.describe.serial('members and ownership', () => {
 	});
 
 	test.afterAll(async () => {
-		// WHY: beforeAll may have failed before creating anything, so every cleanup step checks what exists
+		// WHY: beforeAll may have failed before creating anything, so every cleanup step checks what exists.
+		// The declared types assume beforeAll succeeded; this view admits that each value may still be unset.
+		const created: { owner?: APIRequestContext; member?: MemberSession; shared?: ProjectRef } = { owner, member, shared };
 		try {
 			if (dedicated)
 				// CASE 1: ownership moved to the member in step 8, so the owner's delete is refused and the member deletes it
 				await deleteProject(owner, dedicated.id).catch(() => deleteProject(member.api, dedicated!.id));
-			if (shared)
-				await deleteProject(owner, shared.id);
+			if (created.shared)
+				await deleteProject(owner, created.shared.id);
 		} finally {
-			if (member) {
-				await deleteOwnAccount(member.api);
-				await member.api.dispose();
+			if (created.member) {
+				await deleteOwnAccount(created.member.api);
+				await created.member.api.dispose();
 			}
-			if (owner)
-				await owner.dispose();
+			if (created.owner)
+				await created.owner.dispose();
 		}
 	});
 

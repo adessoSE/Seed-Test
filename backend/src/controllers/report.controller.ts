@@ -35,12 +35,12 @@ export async function regenerateReport(req: Request, res: Response, next: NextFu
 		if (!fullReport.jsonReport)
 			throw AppError.notFound('Report JSON data not found');
         
-		// Temporarily write JSON to disk for html-reporter
+		// Temporarily write JSON to disk for the HTML reporter
 		const tempJsonPath = path.join(process.cwd(), `features/${reportName}.json`);
 		await fs.promises.writeFile(tempJsonPath, fullReport.jsonReport);
         
 		// Generate HTML
-		reportService.generateHtmlReport(reportName, tempJsonPath);
+		await reportService.generateHtmlReport(reportName, tempJsonPath);
         
 		// Read HTML and send
 		const htmlPath = path.join(process.cwd(), `features/${reportName}.html`);

@@ -157,8 +157,8 @@ test.describe('scenario steps', () => {
 			when: [
 				makeStep('when', 'Button', 'I click the button:', 'step-A', 0),
 				makeStep('when', 'Button', 'I click the button:', 'step-B', 1),
-				makeStep('when', 'Button', 'I click the button:', 'step-C', 2),
-			],
+				makeStep('when', 'Button', 'I click the button:', 'step-C', 2)
+			]
 		});
 		await page.goto('/');
 		await new StoriesBar(page).openScenario(storyTitle, scenarioName);
@@ -192,7 +192,7 @@ test.describe('scenario steps', () => {
 		const background = {
 			name: backgroundName,
 			stepDefinitions: { when: [makeStep('when', 'Button', 'I click the button:', 'bg-step', 0)] },
-			saved: true,
+			saved: true
 		};
 		const put = await api.put(`${API_URL}/background/${storyId}`, { data: background });
 		expect(put.status()).toBe(200);

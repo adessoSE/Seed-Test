@@ -88,7 +88,7 @@ test('the register form sends no request while a field is invalid', async ({ pag
 	const cases: Array<{ name: string; email: string; password: string; confirmation?: string }> = [
 		{ name: 'invalid email', email: 'not-an-email', password: 'longenough1' },
 		{ name: 'short password', email: freshEmail(), password: 'short1' },
-		{ name: 'mismatched confirmation', email: freshEmail(), password: 'longenough1', confirmation: 'longenough2' },
+		{ name: 'mismatched confirmation', email: freshEmail(), password: 'longenough1', confirmation: 'longenough2' }
 	];
 
 	for (const invalid of cases) {

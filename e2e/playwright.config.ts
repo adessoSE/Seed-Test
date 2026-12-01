@@ -18,7 +18,7 @@ export default defineConfig({
 		baseURL: BASE_URL,
 		storageState: STORAGE_STATE_PATH,
 		trace: 'retain-on-failure',
-		screenshot: 'only-on-failure',
+		screenshot: 'only-on-failure'
 	},
-	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }]
 });

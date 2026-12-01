@@ -1,4 +1,6 @@
-FROM node:22
+ARG NODE_VERSION=26
+# Pinned to bookworm: the MongoDB apt repo below is for bookworm; the default node:26 image is trixie.
+FROM node:${NODE_VERSION}-bookworm
 
 RUN apt-get update && \
     apt-get install -qq -y wget
@@ -108,6 +110,10 @@ RUN npm install --ignore-scripts
 RUN npm install --ignore-scripts -g @angular/cli
 
 COPY ./frontend .
+
+# Build the shared workspace package first: frontend and backend resolve @seed-test/shared to shared/dist
+COPY ./shared /usr/src/app/shared
+RUN cd /usr/src/app/shared && rm -f tsconfig.tsbuildinfo && npm install --ignore-scripts && npm run build
 
 EXPOSE 4200
 EXPOSE 27017-27019

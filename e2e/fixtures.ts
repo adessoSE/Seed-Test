@@ -56,7 +56,7 @@ export const test = base.extend<E2EFixtures>({
 		await page.addInitScript(seedLocalStorage, { repository: project.name, source: 'db', id: project.id });
 		await use(project);
 		await deleteProject(api, project.id);
-	},
+	}
 });
 
 export { expect } from '@playwright/test';

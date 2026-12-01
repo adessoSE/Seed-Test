@@ -3,18 +3,18 @@
  */
 export interface MultipleScenario{
 
-    /**
+	/**
      * example value
      */
-    values: string[];
+	values: string[];
 
-    /**
+	/**
      * checked 
      */
-    checked?: boolean;
+	checked?: boolean;
 
-    /**
+	/**
      * deactivate scenario(the entire row)
      */
-    deactivated?: boolean;
+	deactivated?: boolean;
 }

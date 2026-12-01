@@ -1,5 +1,5 @@
 # Use build argument for Node.js version
-ARG NODE_VERSION=22
+ARG NODE_VERSION=26
 FROM node:${NODE_VERSION}
 
 RUN apt-get update && \
@@ -72,6 +72,10 @@ RUN mkdir -p backend/features
 
 # Install backend and shared workspace dependencies exactly as locked (npm ci fails if package-lock.json is out of sync) and rebuild native modules
 RUN npm ci --ignore-scripts -w backend -w shared && npm rebuild bcrypt -w backend
+
+# Build shared: .dockerignore excludes **/dist, so shared/dist must be produced inside the image before backend tsc or start.
+# Remove the host's tsconfig.tsbuildinfo first: it is copied in, and tsc -b then skips emitting the .d.ts files.
+RUN rm -f shared/tsconfig.tsbuildinfo && npm run build -w shared
 
 # Run everything below from the backend package
 WORKDIR /usr/src/app/backend

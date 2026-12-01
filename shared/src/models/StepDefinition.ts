@@ -1,26 +1,26 @@
-import { StepType } from './StepType.js';
+import { type StepType } from './StepType.js';
 
 /**
  * Interface of a Step definition
  */
 export interface StepDefinition {
-    /**
+	/**
      * Given Steps
      */
-    given: StepType[];
+	given: StepType[];
 
-    /**
+	/**
      * When Steps
      */
-    when: StepType [];
+	when: StepType [];
 
-    /**
+	/**
      * Then Steps
      */
-    then: StepType[];
+	then: StepType[];
 
-    /**
+	/**
      * Example (multiple variables) Steps
      */
-    example?: StepType[];
+	example?: StepType[];
 }

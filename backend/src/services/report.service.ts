@@ -6,7 +6,7 @@ import { text as streamToText } from 'node:stream/consumers';
 import fs from 'node:fs';
 import pfs from 'node:fs/promises';
 import path from 'node:path';
-import reporter from 'cucumber-html-reporter'; // Import the reporter
+import { generate as generateHtml, type CucumberHtmlReporterOptions } from 'tolkira/compat/cucumber-html-reporter'; // Import the reporter
 import { type ReportContainer } from '@seed-test/shared/models/ReportContainer.js';
 import * as storyService from './story.service.js';
 import { type Story } from '@seed-test/shared/models/Story.js';
@@ -343,10 +343,8 @@ async function updateScenarioTestStatus(uploadedReport: ReportDoc): Promise<void
 
 // --- Report Generation Options (from reporting.ts) ---
 const baseHtmlReporterOptions = {
-	theme: 'bootstrap',
 	// jsonFile/jsonDir will be set dynamically
 	output: '', // Will be set dynamically
-	reportSuiteAsScenarios: true,
 	launchReport: false,
 	storeScreenshots: false,
 	screenshotsDirectory: path.join(reportPathBase, 'screenshots/'), // Use path.join
@@ -358,10 +356,11 @@ const baseHtmlReporterOptions = {
 	}
 };
 
-function setHtmlOptions(reportName: string, jsonPath: string, isGroup: boolean = false): reporter.Options {
-	const myOptions = JSON.parse(JSON.stringify(baseHtmlReporterOptions)) as reporter.Options;
+function setHtmlOptions(reportName: string, jsonPath: string, isGroup: boolean = false): CucumberHtmlReporterOptions {
+	const myOptions = JSON.parse(JSON.stringify(baseHtmlReporterOptions)) as CucumberHtmlReporterOptions;
 	(myOptions.metadata as Record<string, unknown>).Platform = process.platform;
-	myOptions.name = `Seed-Test Report: ${reportName}`;
+	// brandTitle (not name): the compat layer prefers it and warns when both differ. Logo is not supported by the compat API.
+	myOptions.brandTitle = `Seed-Test Report: ${reportName}`;
 	const outputPath = path.join(path.dirname(jsonPath), `${reportName}.html`); // Place HTML next to JSON
 
 	if (isGroup) {
@@ -413,13 +412,14 @@ function validateReportJsonFiles(dirPath: string): number {
 // ######## Analysis Functions ##########
 
 /**
- * Generates the HTML report from a JSON report file.
+ * Generates the HTML report from a JSON report file. Resolves once the HTML file is written.
+ * Tolkira rejects on failure, so a failed generation is caught here and resolves to null.
  * @param reportName - The base name for the report.
  * @param jsonPath - The full path to the cucumber JSON report file.
  * @param isGroup - Indicates if this is a group report (jsonDir mode).
- * @returns The options used for generation.
+ * @returns The options used for generation, or null if generation failed.
  */
-export function generateHtmlReport(reportName: string, jsonPath: string, isGroup: boolean = false): reporter.Options | null {
+export async function generateHtmlReport(reportName: string, jsonPath: string, isGroup: boolean = false): Promise<CucumberHtmlReporterOptions | null> {
 	const reportOptions = setHtmlOptions(reportName, jsonPath, isGroup);
 	try {
 		if (isGroup) {
@@ -434,7 +434,7 @@ export function generateHtmlReport(reportName: string, jsonPath: string, isGroup
 			// Validate single JSON file before generation
 			JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
 		
-		reporter.generate(reportOptions);
+		await generateHtml(reportOptions);
 		logger.info(`Generated HTML report at: ${reportOptions.output}`);
 		return reportOptions;
 	} catch (e) {
@@ -465,12 +465,12 @@ export async function resolveAndSaveReport(reportResult: ReportExecutionResult, 
 		jsonPath = path.join(reportPathBase, groupDirName, `${groupDirName}.html.json`); // Path for combined group JSON
 		isGroupReport = true;
 		// Generate HTML report — pass jsonPath so setHtmlOptions derives the correct group directory
-		generateHtmlReport(groupDirName, jsonPath, true);
+		await generateHtmlReport(groupDirName, jsonPath, true);
 		analysisResult = await analyzeGroupReport(groupDirName, stories, jsonPath);
 		reportName = groupDirName; // Use the group name as the final report name
 	} else {
 		jsonPath = path.join(reportPathBase, `${reportName}.json`);
-		generateHtmlReport(reportName, jsonPath, false);
+		await generateHtmlReport(reportName, jsonPath, false);
 		if (mode === ExecutionMode.SCENARIO)
 			analysisResult = await analyzeScenarioReport(stories, reportName, parseInt(String(reportResult.scenarioId), 10), jsonPath);
 		else  // ExecutionMode.STORY
@@ -481,7 +481,7 @@ export async function resolveAndSaveReport(reportResult: ReportExecutionResult, 
 	// Add common fields
 	analysisResult.reportTime = reportResult.reportTime;
 	analysisResult.mode = mode;
-	analysisResult.reportOptions = setHtmlOptions(reportName, jsonPath, isGroupReport) as unknown as typeof analysisResult.reportOptions;
+	analysisResult.reportOptions = setHtmlOptions(reportName, jsonPath, isGroupReport);
 	// For group reports, jsonFile is null in reportOptions (jsonDir mode) — set it explicitly
 	// so uploadReport knows which JSON to read
 	if (isGroupReport)

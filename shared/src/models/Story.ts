@@ -1,100 +1,100 @@
-import {Scenario} from './Scenario.js';
-import { Background } from './Background.js';
+import {type Scenario} from './Scenario.js';
+import { type Background } from './Background.js';
 
 /**
  * Interface of the story
  */
 export interface Story {
-    /**
+	/**
      * Object id of the story in the database
      */
-    _id?: string;
+	_id?: string;
 
-    /**
+	/**
      * Id of the story received from github
      */
-    issue_number?: number | string;
+	issue_number?: number | string;
 
-    /**
+	/**
      * Id of the story received from github
      * very similar to issue_number but is currently not used anymore
      */
-    story_id: number;
+	story_id: number;
 
-    /**
+	/**
      * Source of the story
      */
-    storySource: string;
+	storySource: string;
 
-    /**
+	/**
      * Background of the story
      */
-    background: Background;
+	background: Background;
 
-    /**
+	/**
      * Scenarios in the story
      */
-    scenarios: Scenario[];
-    oneDriver?: boolean;
+	scenarios: Scenario[];
+	oneDriver?: boolean;
 
-    /**
+	/**
      * Optimistic-lock counter, incremented on every story-level update. Missing in legacy documents (treated as 0).
      */
-    version?: number;
+	version?: number;
 
-    /**
+	/**
      * Title of the story
      */
-    title: string;
+	title: string;
 
-    /**
+	/**
      * Description of the story
      */
-    body: string;
+	body: string;
 
-    /**
+	/**
      * Xray (or equal solution) steps of the story
      */
-    sourceSteps?: string;
+	sourceSteps?: string;
 
-    repo_type: string;
+	repo_type: string;
 
-    /**
+	/**
      * State of the github issue
      */
-    state: string;
+	state: string;
 
-    /**
+	/**
      * Github user assigned to this issue
      */
-    assignee: string;
+	assignee: string;
 
-    /**
+	/**
      * Url of the assignee avatar
      */
-    assignee_avatar_url: string;
+	assignee_avatar_url: string;
 
-    /**
+	/**
      * If the last test was successful or not
      */
-    lastTestPassed?: boolean;
+	lastTestPassed?: boolean;
 
-    /*
+	/*
     * Xray preconditions
     */
-    preConditions?: {
-        preConditionKey: string;
-        preConditionName: string;
-        testSet: string[];
-    }[];
+	preConditions?: {
+		preConditionKey: string;
+		preConditionName: string;
+		testSet: string[];
+	}[];
 
-    /*
+	/*
     * Host
     */
-    host?: string;
+	host?: string;
 
-    /*
+	/*
     * Suggestions made by the AI
     */
-    aiSuggestion?: object;
+	aiSuggestion?: object;
 }   

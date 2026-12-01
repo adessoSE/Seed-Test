@@ -87,7 +87,7 @@ export class StepEditor {
 	async save(): Promise<void> {
 		const [response] = await Promise.all([
 			this.page.waitForResponse(r => r.request().method() === 'PUT' && SCENARIO_SAVE_PATH.test(new URL(r.url()).pathname)),
-			this.visible('button#saveButton[matTooltip="Save Scenario"]').click(),
+			this.visible('button#saveButton[matTooltip="Save Scenario"]').click()
 		]);
 		if (!response.ok())
 			throw new Error(`save scenario failed: HTTP ${response.status()} ${await response.text()}`);

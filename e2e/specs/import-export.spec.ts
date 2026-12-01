@@ -1,13 +1,13 @@
-import type { BlockRecord, ImportedStory } from '../helpers/import-export';
-import { getBlocks, getStories } from '../helpers/api';
+import { deleteProject, getBlocks, getStories } from '../helpers/api';
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { test, expect } from '../fixtures';
-import { deleteProject } from '../helpers/api';
 import { API_URL } from '../helpers/config';
 import { AppPage } from '../pages/app';
 import { StoriesBar } from '../pages/stories-bar';
 import {
+	type BlockRecord,
+	type ImportedStory,
 	FIXTURE_TITLES,
 	FIXTURE_ZIP,
 	findRepoId,
@@ -15,7 +15,7 @@ import {
 	listGroups,
 	openNewProjectImportModal,
 	unpackZipText,
-	uploadArchive,
+	uploadArchive
 } from '../helpers/import-export';
 
 /**
@@ -105,7 +105,7 @@ test('an imported project shows its 11 stories in fixture order, persists a step
 	const [putRequest, saved] = await Promise.all([
 		page.waitForRequest(r => r.method() === 'PUT' && r.url().endsWith(`/story/${lemma._id}/${scenarioId}`)),
 		page.waitForResponse(r => r.url().endsWith(`/story/${lemma._id}/${scenarioId}`) && r.request().method() === 'PUT'),
-		page.locator('button#saveButton[matTooltip="Save Scenario"]').locator('visible=true').first().click(),
+		page.locator('button#saveButton[matTooltip="Save Scenario"]').locator('visible=true').first().click()
 	]);
 	expect(saved.status()).toBeGreaterThanOrEqual(200);
 	expect(saved.status()).toBeLessThan(300);
@@ -142,12 +142,12 @@ test('exporting a project downloads a zip without secrets, and importing that ex
 	await page.getByRole('option', { name, exact: true }).click();
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
-		page.getByRole('button', { name: 'Export', exact: true }).click(),
+		page.getByRole('button', { name: 'Export', exact: true }).click()
 	]);
 	// WHY: Chromium replaces Windows-invalid filename characters (here the colons of the ISO timestamp) with "_"
 	expect(download.suggestedFilename()).toBe(`${name.replace(/[<>:"/\\|?*]/g, '_')}-export.zip`);
 
-	const zipBuffer = readFileSync((await download.path())!);
+	const zipBuffer = readFileSync((await download.path()));
 	const files = unpackZipText(zipBuffer);
 	const paths = [...files.keys()];
 	expect(paths.some(p => p.startsWith('stories/'))).toBe(true);
@@ -199,7 +199,7 @@ test('uploading a malformed file renamed to .zip shows a readable error and crea
 	await dialog.locator('input[type=file][name=fileInput]').setInputFiles({
 		name: 'not-a-zip.zip',
 		mimeType: 'application/zip',
-		buffer: Buffer.from('this is plain text, not a zip archive\n'),
+		buffer: Buffer.from('this is plain text, not a zip archive\n')
 	});
 	await dialog.locator('.projectNameInput').pressSequentially(name);
 	await dialog.locator('.modal-footer').getByRole('button', { name: 'Import', exact: true }).click();

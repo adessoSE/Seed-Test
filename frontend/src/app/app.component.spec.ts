@@ -268,6 +268,8 @@ describe('AppComponent', () => {
 		});
 
 		it('closes a hover-opened menu on Escape and keeps it closed until the pointer leaves', () => {
+			// Mouse user: Escape's programmatic focus on the trigger must not count as keyboard focus (jsdom 31 matches :focus-visible on any focus)
+			vi.spyOn(helpTrigger(), 'matches').mockReturnValue(false);
 			helpWrapper().dispatchEvent(new MouseEvent('mouseenter'));
 			fixture.detectChanges();
 			helpTrigger().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

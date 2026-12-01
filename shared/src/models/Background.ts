@@ -1,21 +1,21 @@
-import { StepDefinitionBackground } from './StepDefinitionBackground.js';
+import { type StepDefinitionBackground } from './StepDefinitionBackground.js';
 
 /**
  * Interface of the Background 
  */
 export interface Background {
-    /**
+	/**
      * Given name of the background
      */
-    name?: string;
+	name?: string;
 
-    /**
+	/**
      * Stepdefinitions included in the background
      */
-    stepDefinitions: StepDefinitionBackground;
+	stepDefinitions: StepDefinitionBackground;
 
-    /**
+	/**
      * If the background is saved
      */
-    saved?: boolean;
+	saved?: boolean;
 }

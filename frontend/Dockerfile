@@ -1,5 +1,5 @@
 # Use build argument for Node.js version
-ARG NODE_VERSION=22
+ARG NODE_VERSION=26
 FROM node:${NODE_VERSION}
 
 # Create app directory
@@ -20,7 +20,8 @@ RUN npm install --force --ignore-scripts -g @angular/cli
 RUN npm install --ignore-scripts esbuild 
 
 # Build shared first: the frontend resolves @seed-test/shared to shared/dist
-RUN npm run build -w shared
+# Drop the host's tsconfig.tsbuildinfo (copied in with the context): tsc -b would skip emitting the .d.ts files
+RUN rm -f shared/tsconfig.tsbuildinfo && npm run build -w shared
 
 WORKDIR /usr/src/app/frontend
 
