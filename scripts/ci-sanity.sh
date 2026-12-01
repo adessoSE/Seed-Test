@@ -5,12 +5,12 @@
 # docker-test.yml (or another compose file with a service named "frontend").
 #
 # Usage: scripts/ci-sanity.sh [report-file]   (default report file: sanityReport.txt)
-# Env:   SEED_API  backend API base URL (default http://localhost:8080/api)
+# Env:   SEED_API  backend API base URL (default http://localhost:8080/api/v1)
 # Exits non-zero when any request fails, when a step fails or when no step passed.
 # Needs: bash, curl, node, sha256sum.
 set -euo pipefail
 
-API="${SEED_API:-http://localhost:8080/api}"
+API="${SEED_API:-http://localhost:8080/api/v1}"
 REPORT="${1:-sanityReport.txt}"
 ZIP="$(cd "$(dirname "$0")/.." && pwd)/e2e/fixtures-data/SeedSanity.zip"
 # Git Bash curl on Windows (mingw) cannot open /c/... paths; it needs C:/... instead

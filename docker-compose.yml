@@ -85,7 +85,7 @@ services:
     environment:
       GITHUB_CLIENT_ID:
       VERSION:
-      API_SERVER: "http://localhost:8080/api"
+      API_SERVER: "http://localhost:8080/api/v1"
 
 volumes:
   seedDB:

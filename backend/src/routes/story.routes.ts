@@ -75,7 +75,7 @@ router.patch('/:story_id', canEditByStory, validate(updateScenarioListSchema), s
 
 // --- Base Story Routes (Most general routes last) ---
 /**
- * @route   GET /api/story/
+ * @route   GET /api/v1/story/
  * @desc    Get all stories for a specific repository (from DB, GitHub, or Jira)
  * @access  Private (repo access checked in controller via query param)
  */

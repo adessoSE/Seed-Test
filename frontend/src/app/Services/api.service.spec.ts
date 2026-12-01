@@ -18,8 +18,8 @@ describe('ApiService', () => {
 		});
 		service = TestBed.inject(ApiService);
 		httpMock = TestBed.inject(HttpTestingController);
-		sessionStorage.setItem('url_backend', 'http://localhost:8080/api');
-		localStorage.setItem('url_backend', 'http://localhost:8080/api');
+		sessionStorage.setItem('url_backend', 'http://localhost:8080/api/v1');
+		localStorage.setItem('url_backend', 'http://localhost:8080/api/v1');
 	});
 
 	afterEach(() => {
@@ -46,7 +46,7 @@ describe('ApiService', () => {
 			// issued before flushing the mocked 401 response.
 			let testReq: import('@angular/common/http/testing').TestRequest | undefined;
 			for (let i = 0; i < 100 && !testReq; i++) {
-				const match = httpMock.match('http://localhost:8080/api/user/update/user123');
+				const match = httpMock.match('http://localhost:8080/api/v1/user/update/user123');
 				if (match.length) testReq = match[0];
 				else await new Promise(r => setTimeout(r, 10));
 			}
@@ -67,7 +67,7 @@ describe('ApiService', () => {
 			// Regression: the backend answers { resolved: string }; the raw body was typed and used as a string.
 			const promise = firstValueFrom(service.resolveSpecialCommand('@@Day,1@@format:x€€'));
 
-			const req = httpMock.expectOne('http://localhost:8080/api/story/specialCommands/resolve');
+			const req = httpMock.expectOne('http://localhost:8080/api/v1/story/specialCommands/resolve');
 			expect(req.request.body).toEqual({ command: '@@Day,1@@format:x€€' });
 			req.flush({ resolved: 'Monday' });
 
@@ -87,7 +87,7 @@ describe('ApiService', () => {
 
 			const promise = service.getBackendInfo();
 			httpMock.expectOne(window.location.origin + '/backendInfo').flush({
-				url: 'http://localhost:8080/api',
+				url: 'http://localhost:8080/api/v1',
 				clientId: 'client',
 				version: '2.0.0',
 				gecko_enabled: 'true',
@@ -101,7 +101,7 @@ describe('ApiService', () => {
 			// The emulator request is issued inside the .then() that resolves this promise
 			await promise;
 
-			httpMock.expectOne('http://localhost:8080/api/playwright/device-names')
+			httpMock.expectOne('http://localhost:8080/api/v1/playwright/device-names')
 				.flush('boom', { status: 500, statusText: 'Internal Server Error' });
 
 			expect(notifyErrorSpy).toHaveBeenCalledTimes(1);
@@ -127,7 +127,7 @@ describe('ApiService', () => {
 				.flush('<!doctype html><html></html>');
 
 			await expect(promise).resolves.toBeUndefined();
-			expect(service.apiServer).toBe('http://localhost:8080/api');
+			expect(service.apiServer).toBe('http://localhost:8080/api/v1');
 			// urlReceived stays false so the next load or call retries /backendInfo instead of pinning the default
 			expect(service.urlReceived).toBe(false);
 			expect(warnSpy).toHaveBeenCalledTimes(1);
@@ -143,7 +143,7 @@ describe('ApiService', () => {
 				.flush('boom', { status: 500, statusText: 'Internal Server Error' });
 
 			await expect(promise).resolves.toBeUndefined();
-			expect(service.apiServer).toBe('http://localhost:8080/api');
+			expect(service.apiServer).toBe('http://localhost:8080/api/v1');
 			// Regression: the fallback persisted the default URL, so every later load skipped /backendInfo
 			expect(localStorage.getItem('url_backend')).toBeNull();
 			warnSpy.mockRestore();
@@ -162,7 +162,7 @@ describe('ApiService', () => {
 
 			const second = service.initializeBackendInfo();
 			httpMock.expectOne(window.location.origin + '/backendInfo').flush({
-				url: 'http://custom:9090/api',
+				url: 'http://custom:9090/api/v1',
 				clientId: 'client',
 				version: '2.0.0',
 				gecko_enabled: 'false',
@@ -174,9 +174,9 @@ describe('ApiService', () => {
 				edge_emulators: 'e'
 			});
 			await second;
-			httpMock.expectOne('http://custom:9090/api/playwright/device-names').flush(['Pixel 5']);
+			httpMock.expectOne('http://custom:9090/api/v1/playwright/device-names').flush(['Pixel 5']);
 
-			expect(localStorage.getItem('url_backend')).toBe('http://custom:9090/api');
+			expect(localStorage.getItem('url_backend')).toBe('http://custom:9090/api/v1');
 			warnSpy.mockRestore();
 		});
 
@@ -191,7 +191,7 @@ describe('ApiService', () => {
 			await init;
 
 			const promise = firstValueFrom(service.resolveSpecialCommand('@@Day,1@@format:x'));
-			httpMock.expectOne('http://localhost:8080/api/story/specialCommands/resolve').flush({ resolved: 'Monday' });
+			httpMock.expectOne('http://localhost:8080/api/v1/story/specialCommands/resolve').flush({ resolved: 'Monday' });
 			await expect(promise).resolves.toBe('Monday');
 			warnSpy.mockRestore();
 		});
@@ -201,7 +201,7 @@ describe('ApiService', () => {
 
 			const promise = service.initializeBackendInfo();
 			httpMock.expectOne(window.location.origin + '/backendInfo').flush({
-				url: 'http://custom:9090/api',
+				url: 'http://custom:9090/api/v1',
 				clientId: 'client',
 				version: '2.0.0',
 				gecko_enabled: 'false',
@@ -214,13 +214,13 @@ describe('ApiService', () => {
 			});
 			// The emulator request is issued inside the .then() that resolves the promise, so await first
 			await promise;
-			httpMock.expectOne('http://custom:9090/api/playwright/device-names').flush(['Pixel 5']);
+			httpMock.expectOne('http://custom:9090/api/v1/playwright/device-names').flush(['Pixel 5']);
 
 			await expect(promise).resolves.toBeUndefined();
-			expect(localStorage.getItem('url_backend')).toBe('http://custom:9090/api');
-			expect(localStorage.getItem('log_url')).toBe('http://custom:9090/api');
+			expect(localStorage.getItem('url_backend')).toBe('http://custom:9090/api/v1');
+			expect(localStorage.getItem('log_url')).toBe('http://custom:9090/api/v1');
 			// Regression: the in-memory apiServer was never updated on success, so API calls used the old URL
-			expect(service.apiServer).toBe('http://custom:9090/api');
+			expect(service.apiServer).toBe('http://custom:9090/api/v1');
 		});
 	});
 

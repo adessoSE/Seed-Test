@@ -20,7 +20,7 @@ describe('ProjectService', () => {
 		});
 		service = TestBed.inject(ProjectService);
 		httpController = TestBed.inject(HttpTestingController);
-		sessionStorage.setItem('url_backend', 'http://localhost:8080/api');
+		sessionStorage.setItem('url_backend', 'http://localhost:8080/api/v1');
 	});
 	afterEach(() => {
 		sessionStorage.removeItem('url_backend');
@@ -33,7 +33,7 @@ describe('ProjectService', () => {
      */
 	function fetchAndFlush(repos: unknown[]): { signalValue: unknown[] } {
 		service.getRepositories().subscribe();
-		const req = httpController.expectOne('http://localhost:8080/api/repository/');
+		const req = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 		req.flush(repos);
 		return { signalValue: service.repositoriesSignal() };
 	}
@@ -53,7 +53,7 @@ describe('ProjectService', () => {
 			service.getRepositories().subscribe(r => results1.push(r));
 			service.getRepositories().subscribe(r => results2.push(r)); // shares the in-flight request
 
-			const req = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			expect(req.request.method).toBe('GET');
 
 			const mockRepos = [{ _id: '1', repoName: 'RepoA' }];
@@ -67,20 +67,20 @@ describe('ProjectService', () => {
 		it('should give a late caller the cached list via firstValueFrom without a second HTTP request', async () => {
 			const mockRepos = [{ _id: '1', repoName: 'RepoA' }];
 			service.getRepositories().subscribe();
-			httpController.expectOne('http://localhost:8080/api/repository/').flush(mockRepos);
+			httpController.expectOne('http://localhost:8080/api/v1/repository/').flush(mockRepos);
 
 			// Regression: after a successful fetch, firstValueFrom(getRepositories()) threw EmptyError,
 			// which made parent.component.ts clear stories and groups.
 			const late = await firstValueFrom(service.getRepositories());
 
 			expect(late).toEqual(mockRepos);
-			httpController.expectNone('http://localhost:8080/api/repository/');
+			httpController.expectNone('http://localhost:8080/api/v1/repository/');
 		});
 
 		it('should write response to sessionStorage', () => {
 			service.getRepositories().subscribe();
 
-			const req = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			const mockRepos = [{ _id: '1', repoName: 'RepoA' }];
 			req.flush(mockRepos);
 
@@ -98,7 +98,7 @@ describe('ProjectService', () => {
 
 			// subscribe() required — the Observable is cold and only issues the HTTP request when subscribed
 			service.getRepositories().subscribe();
-			const req2 = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req2 = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			expect(req2.request.method).toBe('GET');
 			req2.flush([{ _id: '2', repoName: 'New' }]);
 		});
@@ -111,7 +111,7 @@ describe('ProjectService', () => {
 
 			const freshResults: unknown[] = [];
 			service.getRepositories().subscribe(r => freshResults.push(r));
-			const req2 = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req2 = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req2.flush([{ _id: '2', repoName: 'New' }]);
 			// Only emits the fresh response — signal is updated inside switchMap but not part of the chain.
 			expect(freshResults).toEqual([[{ _id: '2', repoName: 'New' }]]);
@@ -126,11 +126,11 @@ describe('ProjectService', () => {
 
 			// Request A is started before the refresh (e.g. an in-flight list fetch during create).
 			service.getRepositories().subscribe();
-			const reqOld = httpController.expectOne('http://localhost:8080/api/repository/');
+			const reqOld = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 
 			// The refresh after create starts request B, which must win.
 			service.updateRepositoryEmitter();
-			const reqNew = httpController.expectOne('http://localhost:8080/api/repository/');
+			const reqNew = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 
 			reqNew.flush(newer);
 			// Regression: the stale response used to overwrite repositoriesSignal with the old list.
@@ -149,10 +149,10 @@ describe('ProjectService', () => {
 			// Emit triggers refreshRepositories internally — then call getRepositories manually
 			service.getRepositoriesEmitter();
 			service.getRepositories();
-			httpController.expectOne('http://localhost:8080/api/repository/').flush([{ _id: '2', repoName: 'B' }]);
+			httpController.expectOne('http://localhost:8080/api/v1/repository/').flush([{ _id: '2', repoName: 'B' }]);
 
 			service.getRepositories().subscribe();
-			httpController.expectNone('http://localhost:8080/api/repository/');
+			httpController.expectNone('http://localhost:8080/api/v1/repository/');
 		});
 
 		it('should invalidate cache when updateRepositoryEmitter is called', () => {
@@ -161,10 +161,10 @@ describe('ProjectService', () => {
 			// Emit triggers refreshRepositories internally — then call getRepositories manually
 			service.updateRepositoryEmitter();
 			service.getRepositories();
-			httpController.expectOne('http://localhost:8080/api/repository/').flush([{ _id: '2', repoName: 'B' }]);
+			httpController.expectOne('http://localhost:8080/api/v1/repository/').flush([{ _id: '2', repoName: 'B' }]);
 
 			service.getRepositories().subscribe();
-			httpController.expectNone('http://localhost:8080/api/repository/');
+			httpController.expectNone('http://localhost:8080/api/v1/repository/');
 		});
 	});
 
@@ -216,7 +216,7 @@ describe('ProjectService', () => {
 			const initialTriggerValue = service.updateRepositoryTrigger();
 
 			service.getRepositories().subscribe();
-			const req = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req.flush([{ _id: '1', repoName: 'NoTrigger' }]);
 
 			expect(service.updateRepositoryTrigger()).toBe(initialTriggerValue);
@@ -231,7 +231,7 @@ describe('ProjectService', () => {
 		it('should retain signal value when getRepositories HTTP call fails (500)', () => {
 			// Seed the signal with good data via a successful fetch
 			service.getRepositories().subscribe();
-			const req1 = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req1 = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req1.flush([{ _id: 'cached-1', repoName: 'CachedRepo' }]);
 
 			// Now trigger a refresh — this clears the in-flight flag
@@ -243,7 +243,7 @@ describe('ProjectService', () => {
 				error: () => results.push('ERROR')
 			});
 
-			const req2 = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req2 = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req2.flush('Server Error', { status: 500, statusText: 'Internal Server Error' });
 
 			// Transient error — signal retains the last good value from the first fetch
@@ -259,7 +259,7 @@ describe('ProjectService', () => {
 				error: () => results.push('ERROR')
 			});
 
-			const req = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req.flush('Server Error', { status: 500, statusText: 'Internal Server Error' });
 
 			// Signal is empty (was never populated)
@@ -281,7 +281,7 @@ describe('ProjectService', () => {
 				error: () => results.push('ERROR')
 			});
 
-			const req = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
 
 			// Signal was cleared on 401 — no cached value to retain
@@ -296,7 +296,7 @@ describe('ProjectService', () => {
 				error: () => results.push('ERROR')
 			});
 
-			const req = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req.flush('Forbidden', { status: 403, statusText: 'Forbidden' });
 
 			expect(service.repositoriesSignal()).toEqual([]);
@@ -305,7 +305,7 @@ describe('ProjectService', () => {
 		it('should retain the last good value on a transient 500 and not clear the signal', () => {
 			// Seed the signal with good data first
 			service.getRepositories().subscribe();
-			const req1 = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req1 = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req1.flush([{ _id: 'cached-1', repoName: 'CachedRepo' }]);
 			expect(service.repositoriesSignal()).toEqual([{ _id: 'cached-1', repoName: 'CachedRepo' }]);
 
@@ -318,7 +318,7 @@ describe('ProjectService', () => {
 				error: () => results.push('ERROR')
 			});
 
-			const req2 = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req2 = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req2.flush('Server Error', { status: 500, statusText: 'Internal Server Error' });
 
 			// Transient errors must NOT masquerade as an empty project — the signal retains the last good list
@@ -328,7 +328,7 @@ describe('ProjectService', () => {
 		it('should retain the last good value on a network error (status 0)', () => {
 			// Seed the signal with good data first
 			service.getRepositories().subscribe();
-			const req1 = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req1 = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req1.flush([{ _id: 'cached-1', repoName: 'CachedRepo' }]);
 			expect(service.repositoriesSignal()).toEqual([{ _id: 'cached-1', repoName: 'CachedRepo' }]);
 
@@ -341,7 +341,7 @@ describe('ProjectService', () => {
 				error: () => results.push('ERROR')
 			});
 
-			const req2 = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req2 = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req2.error(new ProgressEvent('network error'));
 
 			// Network failures (status 0) are transient — the signal retains the last good list
@@ -353,7 +353,7 @@ describe('ProjectService', () => {
 			const old = [{ _id: '1', repoName: 'Stale' }];
 			// Seed with old data
 			service.getRepositories().subscribe();
-			const req1 = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req1 = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req1.flush(old);
 			expect(service.repositoriesSignal()).toEqual(old);
 
@@ -363,7 +363,7 @@ describe('ProjectService', () => {
 			const results: unknown[] = [];
 			service.getRepositories().subscribe(r => results.push(r));
 
-			const req2 = httpController.expectOne('http://localhost:8080/api/repository/');
+			const req2 = httpController.expectOne('http://localhost:8080/api/v1/repository/');
 			req2.flush(fresh);
 
 			// A successful response overwrites the signal
@@ -374,7 +374,7 @@ describe('ProjectService', () => {
 	});
 
 	describe('clearRepositories (logout / account switch in the same tab)', () => {
-		const url = 'http://localhost:8080/api/repository/';
+		const url = 'http://localhost:8080/api/v1/repository/';
 
 		it('should drop the previous user list so the next login fetches its own repositories', () => {
 			fetchAndFlush([{ _id: '1', repoName: 'UserA' }]);
@@ -406,7 +406,7 @@ describe('ProjectService', () => {
 	});
 
 	describe('fire-and-forget emitters (background fetch error handling)', () => {
-		const url = 'http://localhost:8080/api/repository/';
+		const url = 'http://localhost:8080/api/v1/repository/';
 
 		it('should not raise an unhandled RxJS error when the updateRepositoryEmitter fetch fails', async () => {
 			const onUnhandled = vi.fn();
@@ -478,7 +478,7 @@ describe('ProjectService', () => {
 			const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
 			service.updateRepositoryEmitter();
-			httpController.expectOne('http://localhost:8080/api/repository/')
+			httpController.expectOne('http://localhost:8080/api/v1/repository/')
 				.flush('boom', { status: 500, statusText: 'Internal Server Error' });
 
 			expect(notifyErrorSpy).toHaveBeenCalledTimes(1);
@@ -492,7 +492,7 @@ describe('ProjectService', () => {
 			const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
 			service.getRepositoriesEmitter();
-			httpController.expectOne('http://localhost:8080/api/repository/')
+			httpController.expectOne('http://localhost:8080/api/v1/repository/')
 				.flush('boom', { status: 500, statusText: 'Internal Server Error' });
 
 			expect(notifyErrorSpy).toHaveBeenCalledTimes(1);

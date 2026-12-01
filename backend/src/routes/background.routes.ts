@@ -14,14 +14,14 @@ const canEdit = authorizeByStory('storyID', { requireEdit: true });
 // --- Route Definitions ---
 
 /**
- * @route   PUT /api/background/:storyID
+ * @route   PUT /api/v1/background/:storyID
  * @desc    Update the background of a story
  * @access  Private (repo editor)
  */
 router.put('/:storyID', canEdit, validate(updateBackgroundSchema), backgroundController.updateBackground);
 
 /**
- * @route   DELETE /api/background/:storyID
+ * @route   DELETE /api/v1/background/:storyID
  * @desc    Delete/Reset the background of a story
  * @access  Private (repo editor)
  */

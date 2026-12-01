@@ -8,14 +8,14 @@ const router = express.Router();
 // --- Playwright Routes ---
 
 /**
- * @route   GET /api/playwright/devices
+ * @route   GET /api/v1/playwright/devices
  * @desc    Get all available Playwright device descriptors
  * @access  Public (or Private based on global auth)
  */
 router.get('/devices', playwrightController.getDevices);
 
 /**
- * @route   GET /api/playwright/device-names
+ * @route   GET /api/v1/playwright/device-names
  * @desc    Get only the names of available Playwright devices
  * @access  Public (or Private based on global auth)
  */

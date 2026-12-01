@@ -7,7 +7,7 @@ Monorepo (npm workspaces): `backend/` (Express 5, TypeScript, raw MongoDB driver
 - `docs/adr/`: recorded decisions. Read before changing a rule an ADR covers.
 - `backend/AGENTS.md`: editing `backend/`. Layering, Zod validation, rate limits, test runners.
 - `frontend/AGENTS.md`: editing `frontend/`. Signals, zoneless change detection, lint.
-- `docs/api-reference.md`: adding, changing, or calling an `/api` route.
+- `docs/api-reference.md`: adding, changing, or calling an `/api/v1` route.
 - `docs/shared-models.md`: changing a model or schema in `shared/`.
 - `docs/testing.md`: writing tests for Seed-Test itself, or Playwright MCP browser checks (`#playwright-mcp--browser-based-e2e-testing-via-agent`).
 - `docs/test-execution.md`: changing the product test engine in `backend/src/testing/`.
@@ -56,7 +56,7 @@ Gotchas:
 ## Environment
 - Node: `^22.23.4 || ^24.22.1 || ^26.12.1` (backend and frontend `engines`). All Dockerfiles use Node 22.
 - `backend/.env` (gitignored; template `backend/.env.example`). Validated by `backend/src/config.ts`. Required: `DATABASE_URI`, `ENCRYPTION_SECRET` (64 hex chars), `JIRA_SECRET`, `JIRA_SALT`. `SESSION_SECRET` is required unless `NODE_ENV` is `development` or `test` (an unset `NODE_ENV` counts as production). The backend image sets `NODE_ENV=production`; the compose files set `COOKIE_SECURE=false` and `TRUST_PROXY=false` because they serve plain HTTP without a reverse proxy.
-- `frontend/.env` (gitignored; template `frontend/.env.example`). Key: `API_SERVER`, default `http://localhost:8080/api`.
+- `frontend/.env` (gitignored; template `frontend/.env.example`). Key: `API_SERVER`, default `http://localhost:8080/api/v1`.
 - `docker-compose.yml` starts MongoDB under host `seedmongodb`, which resolves only inside the compose network. All compose files run MongoDB as a single-node replica set `rs0` (keyFile generated at container start, `rs.initiate` in the healthcheck), so transactions work; the backend URI carries `?replicaSet=rs0`. From the host, connect with `?directConnection=true`. The backend still falls back to non-transactional writes on a standalone server. The compose files hold no secret values. `ENCRYPTION_SECRET`, `SESSION_SECRET`, `JIRA_SECRET`, `JIRA_SALT`, `MONGO_ROOT_USERNAME` and `MONGO_ROOT_PASSWORD` are read from the root `.env` (template: root `.env.example`); compose refuses to start without them. `docker-test.yml` gets the same names from GitHub secrets, passed in by `.github/workflows/CI_Tests_and_Report.yaml`.
 - Container runtime: integration tests and `docker compose` need a Docker-API-compatible runtime. Docker or Podman both work (`podman machine start`; `docker compose` also runs through Podman). If Podman reports a win-sshproxy API forwarding failure, stop the machine, delete `%TEMP%\podman\podman-machine-default-api.sock`, and start it again.
 - Dev ports: frontend 4200, backend 8080.

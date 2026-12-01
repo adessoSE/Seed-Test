@@ -12,7 +12,7 @@ describe('LoginService', () => {
 		TestBed.configureTestingModule({
 			imports: [HttpClientTestingModule, MatSnackBarModule]
 		});
-		sessionStorage.setItem('url_backend', 'http://localhost:8080/api');
+		sessionStorage.setItem('url_backend', 'http://localhost:8080/api/v1');
 	});
 	afterEach(() => {
 		sessionStorage.removeItem('url_backend');
@@ -36,7 +36,7 @@ describe('LoginService', () => {
 			const redirectSpy = vi.spyOn(service as unknown as { redirectTo: (url: string) => void }, 'redirectTo').mockImplementation(() => {});
 
 			service.githubLogin().subscribe();
-			const req = httpController.expectOne('http://localhost:8080/api/user/github/state');
+			const req = httpController.expectOne('http://localhost:8080/api/v1/user/github/state');
 			expect(req.request.method).toBe('GET');
 			expect(req.request.withCredentials).toBe(true);
 			expect(redirectSpy).not.toHaveBeenCalled();
@@ -58,7 +58,7 @@ describe('LoginService', () => {
 			const onError = vi.fn();
 
 			service.githubLogin().subscribe({ error: onError });
-			httpController.expectOne('http://localhost:8080/api/user/github/state').flush('boom', { status: 500, statusText: 'Server Error' });
+			httpController.expectOne('http://localhost:8080/api/v1/user/github/state').flush('boom', { status: 500, statusText: 'Server Error' });
 
 			expect(redirectSpy).not.toHaveBeenCalled();
 			expect(onError).toHaveBeenCalled();
@@ -79,7 +79,7 @@ describe('LoginService', () => {
 			const httpController = TestBed.inject(HttpTestingController);
 
 			service.githubCallback('code-1', 'state-1').subscribe();
-			const req = httpController.expectOne(r => r.url === 'http://localhost:8080/api/user/callback');
+			const req = httpController.expectOne(r => r.url === 'http://localhost:8080/api/v1/user/callback');
 
 			expect(req.request.params.get('code')).toBe('code-1');
 			expect(req.request.params.get('state')).toBe('state-1');
@@ -97,7 +97,7 @@ describe('LoginService', () => {
 
 			service.registerUser('new@example.com', 'password123').subscribe();
 			// The password is hashed before the request is sent, so wait until it is issued
-			const req = await vi.waitFor(() => httpController.expectOne('http://localhost:8080/api/user/register'));
+			const req = await vi.waitFor(() => httpController.expectOne('http://localhost:8080/api/v1/user/register'));
 
 			expect(Object.keys(req.request.body).sort()).toEqual(['email', 'password']);
 			expect(req.request.body.password).not.toBe('password123');
@@ -119,9 +119,9 @@ describe('LoginService', () => {
 				const error = vi.fn();
 
 				service.loginUser({ email: 'a@example.com', password: 'wrong' }).subscribe({ next, error });
-				const hashed = await vi.waitFor(() => httpController.expectOne('http://localhost:8080/api/user/login'));
+				const hashed = await vi.waitFor(() => httpController.expectOne('http://localhost:8080/api/v1/user/login'));
 				hashed.flush(LEGACY_REJECTION, { status: 401, statusText: 'Unauthorized' });
-				const legacy = await vi.waitFor(() => httpController.expectOne('http://localhost:8080/api/user/login'));
+				const legacy = await vi.waitFor(() => httpController.expectOne('http://localhost:8080/api/v1/user/login'));
 				legacy.flush({ message: 'Wrong Username Or Password' }, { status: 401, statusText: 'Unauthorized' });
 
 				expect(next).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe('LoginService', () => {
 		// Regression: any failure of the hashed login (wrong password, 429, 500) resent the plaintext password.
 		// The plaintext fallback may only run when the backend marks the account as legacy (data.code LEGACY_PASSWORD).
 		describe('plaintext fallback', () => {
-			const LOGIN_URL = 'http://localhost:8080/api/user/login';
+			const LOGIN_URL = 'http://localhost:8080/api/v1/user/login';
 			let originalSecure: boolean;
 
 			beforeEach(() => {

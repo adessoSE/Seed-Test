@@ -30,7 +30,7 @@ export class HttpLoggerInterceptor implements HttpInterceptor {
 			catchError((err: HttpErrorResponse) => {
 				if (err.status === 429) {
 					console.warn('[RateLimit]', err.status, err.url);
-					const message = err.url?.includes('/api/log')
+					const message = err.url?.includes('/api/v1/log')
 						? 'Rate limit on logging — requests will be suppressed'
 						: 'Too many requests — please wait a moment';
 					this.notification.warning(message, 'Rate Limit Exceeded');

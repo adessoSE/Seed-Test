@@ -15,28 +15,28 @@ const canCreateBlock = authorizeRepo('repositoryId', { requireEdit: true, source
 // --- Route Definitions ---
 
 /**
- * @route   POST /api/block/
+ * @route   POST /api/v1/block/
  * @desc    Save a new custom block
  * @access  Private (Authenticated users)
  */
 router.post('/', validate(saveBlockSchema), canCreateBlock, blockController.saveBlock);
 
 /**
- * @route   GET /api/block/getBlocks/:repoId
+ * @route   GET /api/v1/block/getBlocks/:repoId
  * @desc    Get all blocks for a repository
  * @access  Private (repo member)
  */
 router.get('/getBlocks/:repoId', canRead, blockController.getBlocks);
 
 /**
- * @route   PUT /api/block/:blockId
+ * @route   PUT /api/v1/block/:blockId
  * @desc    Update an existing block by its ID
  * @access  Private (block ownership checked in service layer)
  */
 router.put('/:blockId', validate(updateBlockSchema), blockController.updateBlock);
 
 /**
- * @route   DELETE /api/block/:blockId
+ * @route   DELETE /api/v1/block/:blockId
  * @desc    Delete a block by its ID
  * @access  Private (block ownership checked in service layer)
  */

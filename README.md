@@ -152,7 +152,7 @@ To configure anything when running seed via docker, you can simply adjust the en
 | :--------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GITHUB_CLIENT_ID | GitHub integration. Check out GitHub´s Guide on Autorizing OAuth Apps.                                                                                                |
 | VERSION          | This controls if the demo warning is shown. Set this to "set" to make it disapear.                                                                                    |
-| API_SERVER       | The URL for the server or container hosting the backend. The default setting is 'http://localhost:8080/api' (which is the default location of the backend container). |
+| API_SERVER       | The URL for the server or container hosting the backend. The default setting is 'http://localhost:8080/api/v1' (which is the default location of the backend container). |
 
 ##### Database
 

@@ -26,7 +26,15 @@ interface BackendInfo {
  * Backend URL used when /backendInfo cannot be read. Equals the default in frontend/server.js.
  * Needed because `ng serve` has no server.js, so GET /backendInfo answers index.html there.
  */
-const DEFAULT_API_SERVER = 'http://localhost:8080/api';
+const DEFAULT_API_SERVER = 'http://localhost:8080/api/v1';
+
+// Migrate a backend URL cached by a pre-2.0 frontend (".../api") to the versioned root: the backend
+// no longer serves unversioned /api routes, and a stale url_backend would pin the browser to dead URLs.
+try {
+	const cachedBackendUrl = localStorage.getItem('url_backend');
+	if (cachedBackendUrl?.endsWith('/api'))
+		localStorage.setItem('url_backend', cachedBackendUrl + '/v1');
+} catch { /* storage unavailable: the in-memory default applies */ }
 
 /** GitHub issue submission payload */
 interface GitHubIssueRequest {

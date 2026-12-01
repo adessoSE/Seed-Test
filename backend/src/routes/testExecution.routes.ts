@@ -16,28 +16,28 @@ const canRunTempGroup = authorizeRepo('repositoryId', { requireEdit: true, sourc
 // --- Test Execution Routes ---
 
 /**
- * @route   POST /api/execute/Feature/:issueID
+ * @route   POST /api/v1/execute/Feature/:issueID
  * @desc    Run all scenarios in a single feature/story
  * @access  Private (repo edit access)
  */
 router.post('/Feature/:issueID', canRunByStory, validate(runTestSchema), testExecutionController.runFeature);
 
 /**
- * @route   POST /api/execute/Scenario/:issueID/:scenarioId
+ * @route   POST /api/v1/execute/Scenario/:issueID/:scenarioId
  * @desc    Run a single scenario within a feature/story
  * @access  Private (repo edit access)
  */
 router.post('/Scenario/:issueID/:scenarioId', canRunByStory, validate(runTestSchema), testExecutionController.runScenario);
 
 /**
- * @route   POST /api/execute/Group/:repoID/:groupID
+ * @route   POST /api/v1/execute/Group/:repoID/:groupID
  * @desc    Run all stories in a predefined group
  * @access  Private (repo edit access)
  */
 router.post('/Group/:repoID/:groupID', canRunGroup, testExecutionController.runGroup);
 
 /**
- * @route   POST /api/execute/TempGroup
+ * @route   POST /api/v1/execute/TempGroup
  * @desc    Run stories from a dynamically provided temporary group
  * @access  Private (repo edit access)
  */

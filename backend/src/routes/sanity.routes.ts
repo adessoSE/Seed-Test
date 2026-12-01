@@ -25,7 +25,7 @@ initializePassport(
 // --- Route Definition with Specific Authentication ---
 
 /**
- * @route   POST /api/sanity/test/:repoID/:groupID
+ * @route   POST /api/v1/sanity/test/:repoID/:groupID
  * @desc    Run a sanity test for a specific group (requires authentication)
  * @access  Private (Machine-to-Machine via specific passport strategy)
  */

@@ -4,7 +4,7 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 
 import { HighlightInputService } from './highlight-input.service';
 
-const RESOLVE_URL = 'http://localhost:8080/api/story/specialCommands/resolve';
+const RESOLVE_URL = 'http://localhost:8080/api/v1/story/specialCommands/resolve';
 
 describe('HighlightInputService', () => {
 	let service: HighlightInputService;
@@ -18,7 +18,7 @@ describe('HighlightInputService', () => {
 		service = TestBed.inject(HighlightInputService);
 		httpMock = TestBed.inject(HttpTestingController);
 		// resolveSpecialCommand reads the backend URL from localStorage
-		localStorage.setItem('url_backend', 'http://localhost:8080/api');
+		localStorage.setItem('url_backend', 'http://localhost:8080/api/v1');
 	});
 
 	afterEach(() => {

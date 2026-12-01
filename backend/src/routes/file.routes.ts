@@ -48,21 +48,21 @@ const canEdit = authorizeRepo('repoId', { requireEdit: true });
 // --- File Routes ---
 
 /**
- * @route   POST /api/files/:repoId
+ * @route   POST /api/v1/files/:repoId
  * @desc    Upload a new file to a repository
  * @access  Private (repo editor)
  */
 router.post('/:repoId', canEdit, upload.single('file'), fileController.fileUpload);
 
 /**
- * @route   GET /api/files/:repoId
+ * @route   GET /api/v1/files/:repoId
  * @desc    Get a list of all files for a repository
  * @access  Private (repo member)
  */
 router.get('/:repoId', canRead, fileController.getFileList);
 
 /**
- * @route   DELETE /api/files/:repoId/:fileId
+ * @route   DELETE /api/v1/files/:repoId/:fileId
  * @desc    Delete a specific file from a repository
  * @access  Private (repo editor)
  */

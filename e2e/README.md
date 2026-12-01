@@ -4,7 +4,7 @@ Playwright suite that walks through the core UI of Seed-Test against a running l
 
 ## Prerequisites
 
-- The stack runs locally: frontend on http://localhost:4200 (`cd frontend && npm start` or the dev server), backend on http://localhost:8080/api (`cd backend && npm start`).
+- The stack runs locally: frontend on http://localhost:4200 (`cd frontend && npm start` or the dev server), backend on http://localhost:8080/api/v1 (`cd backend && npm start`).
 - A local MongoDB replica set that the backend's `DATABASE_URI` points to. Never run the suite against MongoDB Atlas or any shared database: the suite creates and deletes users and projects.
 - Chromium for Playwright: `cd e2e && npx playwright install chromium` (once).
 - Install dependencies once at the repo root: `npm install`.
@@ -19,7 +19,7 @@ npm run test:headed                       # watch the browser
 npm run report                            # open the last HTML report
 ```
 
-Environment overrides: `E2E_BASE_URL` (default http://localhost:4200), `E2E_API_URL` (default http://localhost:8080/api), `E2E_MONGO_URI` (default mongodb://127.0.0.1:27017/?directConnection=true, used by the legacy-data helper; must point to the backend's database and a local host).
+Environment overrides: `E2E_BASE_URL` (default http://localhost:4200), `E2E_API_URL` (default http://localhost:8080/api/v1), `E2E_MONGO_URI` (default mongodb://127.0.0.1:27017/?directConnection=true, used by the legacy-data helper; must point to the backend's database and a local host).
 
 ## Rate limits
 

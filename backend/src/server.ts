@@ -160,20 +160,22 @@ app.use('/api', globalLimiter);
 app.use('/api', originGuard(process.env.FRONTEND_URL));
 
 // Public routes
-app.get('/api/health', (_, res) => res.status(200).send('OK'));
-app.get('/api/ai/available', async (_, res) => {
+// All routers live under one versioned parent so a future /api/v2 can run beside it
+const api = express.Router();
+api.get('/health', (_, res) => res.status(200).send('OK'));
+api.get('/ai/available', async (_, res) => {
 	const available = await aiService.isAiParserAvailable();
 	res.json({ available });
 });
-app.get('/api', (_, res) => res.sendFile('htmlresponse/apistandartresponse.html', { root: import.meta.dirname }));
-app.use('/api/log', logLimiter, loggingRouter);
+api.get('/', (_, res) => res.sendFile('htmlresponse/apistandartresponse.html', { root: import.meta.dirname }));
+api.use('/log', logLimiter, loggingRouter);
 // Auth rate limiting is applied per-route in user.routes.ts (login, register, reset only)
-app.use('/api/user', userRouter);
-app.use('/api/playwright', playwrightRouter);
+api.use('/user', userRouter);
+api.use('/playwright', playwrightRouter);
 
 
 // Protected routes (require authentication via isAuthenticated middleware)
-app.get('/api/stepTypes', isAuthenticated, async (_, res, next) => {
+api.get('/stepTypes', isAuthenticated, async (_, res, next) => {
 	try {
 		const result = await stepTypeService.showSteptypes();
 		res.status(200).json(result);
@@ -181,19 +183,20 @@ app.get('/api/stepTypes', isAuthenticated, async (_, res, next) => {
 		next(error); // Pass error to central handler
 	}
 });
-app.use('/api/repository', isAuthenticated, repositoryRouter);
-app.use('/api/story', isAuthenticated, storyRouter);
-app.use('/api/block', isAuthenticated, blockRouter);
-app.use('/api/group', isAuthenticated, groupRouter);
-app.use('/api/workgroup', isAuthenticated, workgroupRouter);
-app.use('/api/files', isAuthenticated, fileRouter);
-app.use('/api/jira', isAuthenticated, jiraRouter); // Contains linking which needs auth
-app.use('/api/github', isAuthenticated, githubRouter); // Contains linking/disconnect which needs auth
-app.use('/api/execute', isAuthenticated, testExecutionRouter); // Test execution needs auth
-app.use('/api/report', isAuthenticated, reportRouter); // Report management needs auth
-app.use('/api/background', isAuthenticated, backgroundRouter);
+api.use('/repository', isAuthenticated, repositoryRouter);
+api.use('/story', isAuthenticated, storyRouter);
+api.use('/block', isAuthenticated, blockRouter);
+api.use('/group', isAuthenticated, groupRouter);
+api.use('/workgroup', isAuthenticated, workgroupRouter);
+api.use('/files', isAuthenticated, fileRouter);
+api.use('/jira', isAuthenticated, jiraRouter); // Contains linking which needs auth
+api.use('/github', isAuthenticated, githubRouter); // Contains linking/disconnect which needs auth
+api.use('/execute', isAuthenticated, testExecutionRouter); // Test execution needs auth
+api.use('/report', isAuthenticated, reportRouter); // Report management needs auth
+api.use('/background', isAuthenticated, backgroundRouter);
 // No session guard: the CI sanity run posts credentials and the route authenticates them itself (passport 'normal-local', session: false)
-app.use('/api/sanity', sanityRouter);
+api.use('/sanity', sanityRouter);
+app.use('/api/v1', api);
 
 // --- Central Error Handling Middleware ---
 // This MUST be the last middleware added

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** POST /api/github/submitIssue */
+/** POST /api/v1/github/submitIssue */
 export const submitIssueSchema = z.object({
 	title: z.string().min(1, 'Issue title is required'),
 	body: z.string().optional(),

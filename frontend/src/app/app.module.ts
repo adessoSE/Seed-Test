@@ -101,7 +101,7 @@ import {MatCheckboxModule} from '@angular/material/checkbox';
 		MatProgressSpinnerModule,
 		CarouselModule,
 		LoggerModule.forRoot({
-			serverLoggingUrl: (localStorage.getItem('url_backend') ?? localStorage.getItem('log_url') ?? 'http://localhost:8080/api') + '/log',
+			serverLoggingUrl: (localStorage.getItem('url_backend') ?? localStorage.getItem('log_url') ?? 'http://localhost:8080/api/v1') + '/log',
 			level: NgxLoggerLevel.DEBUG,
 			// Only errors reach the backend: DEBUG shipped every request/debug line to POST /api/log,
 			// which exceeds the server's 60/min logLimiter and produced 429s on scenario/modal pages.

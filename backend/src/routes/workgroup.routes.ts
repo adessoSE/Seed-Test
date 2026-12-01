@@ -15,28 +15,28 @@ const ownerOnly = authorizeRepo('id', { ownerOnly: true });
 // --- Workgroup Member Routes ---
 
 /**
- * @route   GET /api/workgroup/:id/members
+ * @route   GET /api/v1/workgroup/:id/members
  * @desc    Get all members (including owner) for a repository's workgroup
  * @access  Private (repo member)
  */
 router.get('/:id/members', canRead, workgroupController.getMembers);
 
 /**
- * @route   POST /api/workgroup/:id/members
+ * @route   POST /api/v1/workgroup/:id/members
  * @desc    Add a member to a repository's workgroup
  * @access  Private (owner only)
  */
 router.post('/:id/members', ownerOnly, validate(addMemberSchema), workgroupController.addMember);
 
 /**
- * @route   PUT /api/workgroup/:id/members
+ * @route   PUT /api/v1/workgroup/:id/members
  * @desc    Update a member's status (e.g., canEdit) in a workgroup
  * @access  Private (owner only)
  */
 router.put('/:id/members', ownerOnly, validate(updateMemberSchema), workgroupController.updateMemberStatus);
 
 /**
- * @route   DELETE /api/workgroup/:id/members
+ * @route   DELETE /api/v1/workgroup/:id/members
  * @desc    Remove a member from a workgroup (using DELETE is more RESTful)
  * @access  Private (owner only)
  */
