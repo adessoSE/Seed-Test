@@ -325,7 +325,7 @@ describe('TestExecutionController', () => {
 
 			await controller.runGroup(req, res, next);
 
-			const params = vi.mocked(reportService.resolveAndSaveReport).mock.calls[0][3] as { name: string };
+			const params = vi.mocked(reportService.resolveAndSaveReport).mock.calls[0][3];
 			expect(params.name).toBe((req.body as { name: string }).name);
 			expect(params.name).not.toBe('My Group');
 		});
