@@ -145,15 +145,6 @@ interface ExecuteTestRequest {
 }
 ```
 
-## Script (automated execution without browser)
-
-| | Endpoint | Body | Response | Auth |
-|---|---------|------|----------|------|
-| POST | `/api/script/Group` | `{repoID, groupID, repository?, stayLoggedIn?, email, password}` | `handleReportResult` JSON | Session + body |
-| POST | `/api/script/Feature/:issueID` | `{issueID, repositoryId, stayLoggedIn?, email, password}` | `handleReportResult` JSON | Session + body |
-
-> The `script` router is mounted behind `isAuthenticated` (`server.ts`), so a session is required. Its routes also pass the body credentials to `authenticateAndProceed` (`script.routes.ts`).
-
 ## External Integrations
 
 ### Jira

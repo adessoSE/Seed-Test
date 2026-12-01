@@ -316,7 +316,6 @@ The request validation schemas are exported through the package root, `import { 
 | `logging.schemas.ts` | `logMessageSchema` | Frontend log endpoint |
 | `repository.schemas.ts` | `createRepositorySchema`, `updateSettingsSchema`, `transferOwnerSchema` | Repository create, settings, owner transfer |
 | `sanity.schemas.ts` | `sanityTestSchema` | Sanity test route |
-| `script.schemas.ts` | `scriptGroupSchema`, `scriptFeatureSchema` | Script runs |
 | `story.schemas.ts` | `createStorySchema`, `createScenarioSchema`, `setOneDriverSchema`, `updateStoryOrderSchema`, `resolveCommandSchema` | Story and scenario routes |
 | `testExecution.schemas.ts` | `runTestSchema`, `runTempGroupSchema` | Test execution routes |
 | `user.schemas.ts` | `loginSchema`, `registerSchema`, `forgotPasswordSchema`, `resetPasswordSchema`, `mergeGithubSchema`, `initiateMergeGithubSchema`, `updateUserSchema` | User routes |

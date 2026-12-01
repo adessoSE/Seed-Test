@@ -39,7 +39,6 @@ vi.mock('../services/workgroup.service.js', () => ({ getWorkgroup: mocks.getWork
 vi.mock('../services/report.service.js', () => ({}));
 vi.mock('../services/story.service.js', () => ({}));
 vi.mock('../logging.js', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
-vi.mock('../controllers/script.controller.js', () => ({ runGroupViaScript: mocks.controller, runFeatureViaScript: mocks.controller }));
 vi.mock('../controllers/sanity.controller.js', () => ({ runSanityTest: mocks.controller }));
 vi.mock('../controllers/testExecution.controller.js', () => ({
 	runFeature: mocks.controller,
@@ -48,7 +47,6 @@ vi.mock('../controllers/testExecution.controller.js', () => ({
 	runTempGroup: mocks.controller
 }));
 
-import scriptRouter from './script.routes.js';
 import sanityRouter from './sanity.routes.js';
 import testExecutionRouter from './testExecution.routes.js';
 
@@ -65,7 +63,6 @@ beforeAll(async () => {
 		(req as unknown as Record<string, unknown>).user = mocks.user;
 		next();
 	});
-	app.use('/script', scriptRouter);
 	app.use('/sanity', sanityRouter);
 	app.use('/execute', testExecutionRouter);
 	app.use(errorHandler);
@@ -88,8 +85,6 @@ const credentials = { email: 'stranger@seed.de', password: 'pw' };
 const runBody = { repositoryId: REPO_ID };
 
 const routes: Array<[string, string, Record<string, unknown>]> = [
-	['/script/Group', 'POST /script/Group', { ...credentials, repoID: REPO_ID, groupID: GROUP_ID }],
-	[`/script/Feature/${STORY_ID}`, 'POST /script/Feature/:issueID', { ...credentials, repositoryId: REPO_ID }],
 	[`/sanity/test/${REPO_ID}/${GROUP_ID}`, 'POST /sanity/test/:repoID/:groupID', credentials],
 	[`/execute/Feature/${STORY_ID}`, 'POST /execute/Feature/:issueID', runBody],
 	[`/execute/Scenario/${STORY_ID}/1`, 'POST /execute/Scenario/:issueID/:scenarioId', runBody],
@@ -112,9 +107,9 @@ describe('test-execution routes reject non-members', () => {
 	});
 });
 
-// Regression: script and sanity check a password from the body and had no login limiter
+// Regression: sanity checks a password from the body and had no login limiter
 describe('credential routes are rate limited', () => {
-	it.each(routes.slice(0, 3))('%s answers 429 after repeated attempts (%s)', async (path, _label, body) => {
+	it.each(routes.slice(0, 1))('%s answers 429 after repeated attempts (%s)', async (path, _label, body) => {
 		const statuses: number[] = [];
 		for (let i = 0; i < 25; i++) {
 			const res = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

@@ -36,7 +36,6 @@ import playwrightRouter from './routes/playwright.routes.js';
 import reportRouter from './routes/report.routes.js';
 import repositoryRouter from './routes/repository.routes.js';
 import sanityRouter from './routes/sanity.routes.js';
-import scriptRouter from './routes/script.routes.js';
 import storyRouter from './routes/story.routes.js';
 import testExecutionRouter from './routes/testExecution.routes.js';
 import userRouter from './routes/user.routes.js';
@@ -190,7 +189,6 @@ app.use('/api/workgroup', isAuthenticated, workgroupRouter);
 app.use('/api/files', isAuthenticated, fileRouter);
 app.use('/api/jira', isAuthenticated, jiraRouter); // Contains linking which needs auth
 app.use('/api/github', isAuthenticated, githubRouter); // Contains linking/disconnect which needs auth
-app.use('/api/script', isAuthenticated, scriptRouter); // Script execution needs auth
 app.use('/api/execute', isAuthenticated, testExecutionRouter); // Test execution needs auth
 app.use('/api/report', isAuthenticated, reportRouter); // Report management needs auth
 app.use('/api/background', isAuthenticated, backgroundRouter);

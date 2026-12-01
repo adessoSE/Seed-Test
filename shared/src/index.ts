@@ -6,7 +6,6 @@ export * from './schemas/story.schemas.js';
 export * from './schemas/group.schemas.js';
 export * from './schemas/background.schemas.js';
 export * from './schemas/testExecution.schemas.js';
-export * from './schemas/script.schemas.js';
 export * from './schemas/workgroup.schemas.js';
 export * from './schemas/block.schemas.js';
 export * from './schemas/sanity.schemas.js';
