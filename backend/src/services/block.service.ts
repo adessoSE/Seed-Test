@@ -3,8 +3,8 @@ import * as dbConnection from '../database/DbConnector.js';
 import { type Block } from '@seed-test/shared/models/Block.js';
 import { type BlockDoc, oid } from '../types/mongo.types.js';
 import { mongoSanitize } from '../utils/mongo-sanitize.js';
-
-const customBlocksCollection = 'CustomBlocks';
+import { COLLECTIONS } from '../database/collections.js';
+import { dbFor } from '../database/db.js';
 
 /**
  * Saves a new block to the database.
@@ -13,9 +13,7 @@ const customBlocksCollection = 'CustomBlocks';
  * @returns The result of the insertion operation.
  */
 export async function saveBlock(block: Block, session?: ClientSession, client?: MongoClient): Promise<unknown> {
-	const db = session
-		? client!.db('Seed', session)
-		: dbConnection.getConnection();
+	const db = dbFor(client);
 	const sanitizedBlock = mongoSanitize(block);
 	// Convert string IDs to ObjectId for MongoDB storage
 	const doc: BlockDoc = {
@@ -24,7 +22,7 @@ export async function saveBlock(block: Block, session?: ClientSession, client?: 
 		repositoryId: sanitizedBlock.repositoryId ? oid(sanitizedBlock.repositoryId) : undefined,
 		owner: sanitizedBlock.owner ? oid(sanitizedBlock.owner) : undefined
 	};
-	return db.collection<BlockDoc>(customBlocksCollection).insertOne(doc, { session });
+	return db.collection<BlockDoc>(COLLECTIONS.CustomBlocks).insertOne(doc, { session });
 }
 
 /**
@@ -34,7 +32,7 @@ export async function saveBlock(block: Block, session?: ClientSession, client?: 
  */
 export async function getBlock(blockId: string): Promise<Block | null> {
 	const db = dbConnection.getConnection();
-	return await db.collection<BlockDoc>(customBlocksCollection).findOne({ _id: oid(blockId) }) as unknown as Block | null;
+	return await db.collection<BlockDoc>(COLLECTIONS.CustomBlocks).findOne({ _id: oid(blockId) }) as unknown as Block | null;
 }
 
 /**
@@ -44,7 +42,7 @@ export async function getBlock(blockId: string): Promise<Block | null> {
  */
 export async function getBlocks(repoId: string): Promise<Block[]> {
 	const db = dbConnection.getConnection();
-	return await db.collection<BlockDoc>(customBlocksCollection).find({ repositoryId: oid(repoId) }).toArray() as unknown as Block[];
+	return await db.collection<BlockDoc>(COLLECTIONS.CustomBlocks).find({ repositoryId: oid(repoId) }).toArray() as unknown as Block[];
 }
 
 /**
@@ -80,18 +78,16 @@ function pickEditableFields(block: Block): Partial<Block> {
  * @returns The updated block document, or null when no block matches the ID and owner.
  */
 export async function updateBlock(blockId: string, updatedBlock: Block, userId: string, session?: ClientSession, client?: MongoClient): Promise<unknown> {
-	const db = session
-		? client!.db('Seed', session)
-		: dbConnection.getConnection();
+	const db = dbFor(client);
 	const fields = pickEditableFields(updatedBlock);
 	// CASE 1: no editable field in the request. MongoDB rejects an empty $set, so the stored block is read and returned unchanged.
 	if (Object.keys(fields).length === 0)
-		return db.collection<BlockDoc>(customBlocksCollection).findOne({ _id: oid(blockId), owner: oid(userId) }, { session });
+		return db.collection<BlockDoc>(COLLECTIONS.CustomBlocks).findOne({ _id: oid(blockId), owner: oid(userId) }, { session });
 
 	// $set with only the provided editable fields: a whole-document replace would drop repositoryId
 	// whenever the caller omits it (the update schema strips it from the request body).
 	// Convert string IDs to ObjectId for MongoDB storage
-	return db.collection<BlockDoc>(customBlocksCollection).findOneAndUpdate(
+	return db.collection<BlockDoc>(COLLECTIONS.CustomBlocks).findOneAndUpdate(
 		{ _id: oid(blockId), owner: oid(userId) },
 		{ $set: mongoSanitize(fields) as Partial<BlockDoc> },
 		{ returnDocument: 'after', session }
@@ -111,15 +107,13 @@ export async function updateBlock(blockId: string, updatedBlock: Block, userId: 
  * @returns The overwritten block document, or null when no block matches the ID and owner.
  */
 export async function overwriteBlock(blockId: string, archiveBlock: Block, userId: string, repository: string, session?: ClientSession, client?: MongoClient): Promise<unknown> {
-	const db = session
-		? client!.db('Seed', session)
-		: dbConnection.getConnection();
+	const db = dbFor(client);
 	const fields = pickEditableFields(archiveBlock);
 	// CASE 1: an editable field missing from the archive block is unset, not kept, so the stored block matches the archive.
 	const missingFields = editableBlockFields.filter(key => archiveBlock[key] === undefined);
 	const unset = Object.fromEntries(missingFields.map(key => [key, ''])) as Record<string, ''>;
 
-	return db.collection<BlockDoc>(customBlocksCollection).findOneAndUpdate(
+	return db.collection<BlockDoc>(COLLECTIONS.CustomBlocks).findOneAndUpdate(
 		{ _id: oid(blockId), owner: oid(userId) },
 		{
 			$set: mongoSanitize({ ...fields, repository }) as Partial<BlockDoc>,
@@ -138,7 +132,7 @@ export async function overwriteBlock(blockId: string, archiveBlock: Block, userI
  */
 export async function deleteBlock(blockId: string, userId: string): Promise<unknown> {
 	const db = dbConnection.getConnection();
-	return db.collection<BlockDoc>(customBlocksCollection).deleteOne({
+	return db.collection<BlockDoc>(COLLECTIONS.CustomBlocks).deleteOne({
 		_id: oid(blockId),
 		owner: oid(userId)
 	});

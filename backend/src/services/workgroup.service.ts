@@ -3,9 +3,7 @@ import * as dbConnection from '../database/DbConnector.js';
 import { getUserById } from './user.service.js';
 import { oid, type RepositoryDoc } from '../types/mongo.types.js';
 import { AppError } from '../helpers/AppError.js';
-
-const repositoriesCollection = 'Repositories';
-const workgroupsCollection = 'Workgroups';
+import { COLLECTIONS } from '../database/collections.js';
 
 export interface Workgroup {
 	_id?: ObjectId;
@@ -22,7 +20,7 @@ export interface Workgroup {
  */
 export async function getWorkgroup(repoId: string): Promise<Workgroup | null> {
 	const db = dbConnection.getConnection();
-	return db.collection<Workgroup>(workgroupsCollection).findOne({ Repo: new ObjectId(repoId) });
+	return db.collection<Workgroup>(COLLECTIONS.Workgroups).findOne({ Repo: new ObjectId(repoId) });
 }
 
 /**
@@ -32,13 +30,13 @@ export async function getWorkgroup(repoId: string): Promise<Workgroup | null> {
  */
 export async function getMembers(repoId: string): Promise<{ owner: { email: string | undefined, canEdit: true }, member: Workgroup['Members'] }> {
 	const db = dbConnection.getConnection();
-	const repo = await db.collection<RepositoryDoc>(repositoriesCollection).findOne({ _id: oid(repoId) });
+	const repo = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne({ _id: oid(repoId) });
 	if (!repo)
 		throw AppError.notFound('Repository not found');
 
 
 	const owner = await getUserById(repo.owner);
-	const workgroup = await db.collection<Workgroup>(workgroupsCollection).findOne({ Repo: new ObjectId(repoId) });
+	const workgroup = await db.collection<Workgroup>(COLLECTIONS.Workgroups).findOne({ Repo: new ObjectId(repoId) });
 
 	return {
 		owner: { email: owner?.email, canEdit: true },
@@ -54,8 +52,8 @@ export async function getMembers(repoId: string): Promise<{ owner: { email: stri
  */
 export async function addMember(repoId: string, user: { email: string, canEdit: boolean }): Promise<{ owner: { email: string | undefined, canEdit: true }, member: Workgroup['Members'] }> {
 	const db = dbConnection.getConnection();
-	const workgroupCollection = db.collection<Workgroup>(workgroupsCollection);
-	const repo = await db.collection<RepositoryDoc>(repositoriesCollection).findOne({ _id: oid(repoId) });
+	const workgroupCollection = db.collection<Workgroup>(COLLECTIONS.Workgroups);
+	const repo = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne({ _id: oid(repoId) });
 	if (!repo)
 		throw AppError.notFound('Repository not found');
 
@@ -94,7 +92,7 @@ export async function addMember(repoId: string, user: { email: string, canEdit: 
  */
 export async function updateMemberStatus(repoId: string, user: { email: string, canEdit: boolean }): Promise<{ owner: { email: string | undefined, canEdit: true }, member: Workgroup['Members'] }> {
 	const db = dbConnection.getConnection();
-	await db.collection<Workgroup>(workgroupsCollection).updateOne(
+	await db.collection<Workgroup>(COLLECTIONS.Workgroups).updateOne(
 		{ Repo: new ObjectId(repoId), 'Members.email': user.email },
 		{ $set: { 'Members.$.canEdit': user.canEdit } }
 	);
@@ -109,7 +107,7 @@ export async function updateMemberStatus(repoId: string, user: { email: string, 
  */
 export async function transferOwnership(repoId: string, newOwnerEmail: string, oldOwnerEmail: string): Promise<void> {
 	const db = dbConnection.getConnection();
-	const workgroupCollection = db.collection<Workgroup>(workgroupsCollection);
+	const workgroupCollection = db.collection<Workgroup>(COLLECTIONS.Workgroups);
 
 	// Set new owner and remove them from the members list
 	await workgroupCollection.updateOne(
@@ -133,7 +131,7 @@ export async function transferOwnership(repoId: string, newOwnerEmail: string, o
  */
 export async function promoteNewOwner(repoId: string, newOwnerEmail: string): Promise<void> {
 	const db = dbConnection.getConnection();
-	await db.collection<Workgroup>(workgroupsCollection).updateOne(
+	await db.collection<Workgroup>(COLLECTIONS.Workgroups).updateOne(
 		{ Repo: new ObjectId(repoId) },
 		{
 			$set: { owner: newOwnerEmail },
@@ -150,7 +148,7 @@ export async function promoteNewOwner(repoId: string, newOwnerEmail: string): Pr
  */
 export async function removeFromWorkgroup(repoId: string, user: { email: string }): Promise<{ owner: { email: string | undefined, canEdit: true }, member: Workgroup['Members'] }> {
 	const db = dbConnection.getConnection();
-	await db.collection<Workgroup>(workgroupsCollection).updateOne(
+	await db.collection<Workgroup>(COLLECTIONS.Workgroups).updateOne(
 		{ Repo: new ObjectId(repoId) },
 		{ $pull: { Members: { email: user.email } } as unknown as Record<string, unknown> }
 	);
@@ -165,7 +163,7 @@ export async function removeFromWorkgroup(repoId: string, user: { email: string 
  */
 export async function removeUserFromAllWorkgroups(email: string): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<Workgroup>(workgroupsCollection).updateMany(
+	return db.collection<Workgroup>(COLLECTIONS.Workgroups).updateMany(
 		{ 'Members.email': email },
 		{ $pull: { Members: { email } } as unknown as Record<string, unknown> }
 	);

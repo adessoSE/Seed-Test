@@ -13,6 +13,8 @@ import { type Repository } from '@seed-test/shared/models/Repository.js';
 import { oid } from '../types/mongo.types.js';
 import { AppError } from '../helpers/AppError.js';
 import { logger } from '../logging.js';
+import { COLLECTIONS } from '../database/collections.js';
+import { dbFor } from '../database/db.js';
 
 // --- Main Import/Export Functions ---
 
@@ -412,7 +414,7 @@ async function discardFailedImportRepo(repoId: string, ownerId: string): Promise
  * writing a story without a number.
  */
 async function readAssignedIssueNumber(client: MongoClient, session: ClientSession | undefined, storyId: ObjectId): Promise<Story['issue_number']> {
-	const doc = await client.db('Seed').collection(storyService.storiesCollection)
+	const doc = await dbFor(client).collection(COLLECTIONS.Stories)
 		.findOne({ _id: storyId }, { session, projection: { issue_number: 1 } }) as { issue_number?: Story['issue_number'] } | null;
 	if (!doc)
 		throw new Error(`Story ${storyId.toHexString()} was created but could not be read back.`);

@@ -1,7 +1,6 @@
 ﻿import * as dbConnection from '../database/DbConnector.js';
 import { type StepType } from '@seed-test/shared/models/StepType.js';
-
-const stepTypesCollection = 'stepTypes';
+import { COLLECTIONS } from '../database/collections.js';
 
 /**
  * Fetches all available step type definitions from the database.
@@ -9,5 +8,5 @@ const stepTypesCollection = 'stepTypes';
  */
 export async function showSteptypes(): Promise<StepType[]> {
 	const db = dbConnection.getConnection();
-	return db.collection<StepType>(stepTypesCollection).find({}).toArray();
+	return db.collection<StepType>(COLLECTIONS.StepTypes).find({}).toArray();
 }

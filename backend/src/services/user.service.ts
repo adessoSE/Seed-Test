@@ -10,12 +10,10 @@ import { mongoSanitize } from '../utils/mongo-sanitize.js';
 import { encrypt, decrypt } from '../helpers/cryptoHelper.js';
 import { logger } from '../logging.js';
 import { isDuplicateKeyError } from '../utils/mongo-errors.js';
+import { COLLECTIONS } from '../database/collections.js';
 
-const userCollection = 'User';
-const PwResetReqCollection = 'PwResetRequests';
-const repositoriesCollection = 'Repositories';
 // connect-mongo session store collection; server.ts uses this same constant for its store config
-export const SESSION_COLLECTION = 'Sessions';
+export const SESSION_COLLECTION = COLLECTIONS.Sessions;
 
 // Password reset request document shape
 interface PwResetRequestDoc {
@@ -83,25 +81,25 @@ export function isResetRequestExpired(createdAt: Date, now: number = Date.now())
 /** Stores a new password reset request (uuid + email + createdAt) for later redemption via /reset. */
 export async function createResetRequest(request: PwResetRequestDoc): Promise<InsertOneResult<PwResetRequestDoc>> {
 	const db = dbConnection.getConnection();
-	return db.collection<PwResetRequestDoc>(PwResetReqCollection).insertOne(request);
+	return db.collection<PwResetRequestDoc>(COLLECTIONS.PwResetRequests).insertOne(request);
 }
 
 /** Finds a reset request by its uuid. Returns null when the token is unknown or already used. */
 export async function getResetRequest(id: string): Promise<PwResetRequestDoc | null> {
 	const db = dbConnection.getConnection();
-	return db.collection<PwResetRequestDoc>(PwResetReqCollection).findOne({ uuid: id.toString() });
+	return db.collection<PwResetRequestDoc>(COLLECTIONS.PwResetRequests).findOne({ uuid: id.toString() });
 }
 
 /** Finds the pending reset request for an email address. */
 export async function getResetRequestByEmail(mail: string): Promise<PwResetRequestDoc | null> {
 	const db = dbConnection.getConnection();
-	return db.collection<PwResetRequestDoc>(PwResetReqCollection).findOne({ email: mail.toString() });
+	return db.collection<PwResetRequestDoc>(COLLECTIONS.PwResetRequests).findOne({ email: mail.toString() });
 }
 
 /** Deletes the pending reset request for an email address (used on reuse, expiry and after a successful reset). */
 export async function deleteRequest(mail: string): Promise<DeleteResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<PwResetRequestDoc>(PwResetReqCollection).deleteOne({ email: mail.toString() });
+	return db.collection<PwResetRequestDoc>(COLLECTIONS.PwResetRequests).deleteOne({ email: mail.toString() });
 }
 
 /**
@@ -126,7 +124,7 @@ export async function deleteUserSessions(userId: string | ObjectId): Promise<Del
 export function getUserById(userId: string | ObjectId) {
 	const db = dbConnection.getConnection();
 	const filter = { _id: oid(userId) };
-	return db.collection<UserDoc>(userCollection).findOne(filter).then(v => withReadableGithubToken(v as unknown as User | null));
+	return db.collection<UserDoc>(COLLECTIONS.User).findOne(filter).then(v => withReadableGithubToken(v as unknown as User | null));
 }
 
 /**
@@ -135,7 +133,7 @@ export function getUserById(userId: string | ObjectId) {
  */
 export function getUserByEmail(email: string) {
 	const db = dbConnection.getConnection();
-	return db.collection<UserDoc>(userCollection).findOne({ email: email.toString() }).then(v => withReadableGithubToken(v as unknown as User | null));
+	return db.collection<UserDoc>(COLLECTIONS.User).findOne({ email: email.toString() }).then(v => withReadableGithubToken(v as unknown as User | null));
 }
 
 /**
@@ -146,7 +144,7 @@ export function getUserByEmail(email: string) {
  */
 export async function registerUser(user: Partial<User>): Promise<InsertOneResult<UserDoc>> {
 	const db = dbConnection.getConnection();
-	const collection = db.collection<UserDoc>(userCollection);
+	const collection = db.collection<UserDoc>(COLLECTIONS.User);
 	const dbUser = await getUserByEmail(user.email!);
 	if (dbUser)
 		throw AppError.conflict('User already exists');
@@ -177,7 +175,7 @@ export async function updateUser(userId: string | ObjectId | undefined, updatedU
 	if (updatedUser.github?.githubToken)
 		updateFields.github = { ...updatedUser.github, githubToken: toStoredToken(updatedUser.github.githubToken) };
 	try {
-		const v = await db.collection<UserDoc>(userCollection).findOneAndUpdate(
+		const v = await db.collection<UserDoc>(COLLECTIONS.User).findOneAndUpdate(
 			filter,
 			{ $set: updateFields },
 			{ returnDocument: 'after' }
@@ -198,7 +196,7 @@ export async function updateUser(userId: string | ObjectId | undefined, updatedU
  */
 export async function unsetUserFields(userId: string | ObjectId, fields: string[]): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection(userCollection).updateOne(
+	return db.collection(COLLECTIONS.User).updateOne(
 		{ _id: oid(userId) },
 		{ $unset: Object.fromEntries(fields.map(field => [field, ''])) }
 	);
@@ -214,12 +212,12 @@ export async function unsetUserFields(userId: string | ObjectId, fields: string[
  */
 export async function deleteUser(userId: string | ObjectId): Promise<DeleteResult> {
 	const db = dbConnection.getConnection();
-	const user = await db.collection<UserDoc>(userCollection).findOne({ _id: oid(userId) }) as unknown as User | null;
+	const user = await db.collection<UserDoc>(COLLECTIONS.User).findOne({ _id: oid(userId) }) as unknown as User | null;
 	if (!user)
 		throw AppError.notFound(`User with ID ${String(userId)} not found`);
 
 	// 1. Handle all repositories owned by the user
-	const ownedRepositories = await db.collection<RepositoryDoc>(repositoriesCollection).find({ owner: oid(userId) }).toArray();
+	const ownedRepositories = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).find({ owner: oid(userId) }).toArray();
 
 	// Sequential on purpose: Promise.all would start every deletion and leave an unpredictable partial state on failure
 	for (const repo of ownedRepositories)
@@ -229,7 +227,7 @@ export async function deleteUser(userId: string | ObjectId): Promise<DeleteResul
 	await workgroupService.removeUserFromAllWorkgroups(user.email);
 
 	// 3. Finally, delete the user document
-	return db.collection<UserDoc>(userCollection).deleteOne({ _id: oid(userId) });
+	return db.collection<UserDoc>(COLLECTIONS.User).deleteOne({ _id: oid(userId) });
 }
 
 // --- GitHub Account Management ---
@@ -241,7 +239,7 @@ export async function deleteUser(userId: string | ObjectId): Promise<DeleteResul
 function getUserByGithub(login: string, id: number) {
 	const db = dbConnection.getConnection();
 	const query = { 'github.id': id, 'github.login': login };
-	return db.collection<UserDoc>(userCollection).findOne(query).then(v => withReadableGithubToken(v as unknown as User | null));
+	return db.collection<UserDoc>(COLLECTIONS.User).findOne(query).then(v => withReadableGithubToken(v as unknown as User | null));
 }
 
 /**
@@ -251,7 +249,7 @@ export async function registerGithubUser(githubProfile: GithubProfile): Promise<
 	const db = dbConnection.getConnection();
 	const sanitizedProfile = mongoSanitize({ ...githubProfile, githubToken: toStoredToken(githubProfile.githubToken) });
 	const userToInsert: Partial<User> = { github: sanitizedProfile };
-	return db.collection<UserDoc>(userCollection).insertOne(userToInsert as unknown as UserDoc);
+	return db.collection<UserDoc>(COLLECTIONS.User).insertOne(userToInsert as unknown as UserDoc);
 }
 
 /**
@@ -273,7 +271,7 @@ export async function findOrRegisterGithub(githubProfile: GithubProfile): Promis
 /** Replaces the GitHub token of an account. The token is stored encrypted. */
 export async function updateGithubToken(userId: string | ObjectId, token: string): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<UserDoc>(userCollection).updateOne(
+	return db.collection<UserDoc>(COLLECTIONS.User).updateOne(
 		{ _id: oid(userId) },
 		{ $set: { 'github.githubToken': toStoredToken(token) } }
 	);
@@ -313,7 +311,7 @@ export async function attachCredentialsToGithubStub(userId: string | ObjectId, e
 	// Untyped collection: the typed filter does not accept null, and null is the point of this match
 	let result: UpdateResult;
 	try {
-		result = await db.collection(userCollection).updateOne(
+		result = await db.collection(COLLECTIONS.User).updateOne(
 			passwordlessStubFilter(userId),
 			{ $set: { email, password: hashedPassword, transitioned: true, hashVersion: 2 } }
 		);
@@ -417,7 +415,7 @@ export async function mergeGithub(seedUserId: string, githubLogin: string, githu
 	if (!isGithubOnlyStub(githubAccount))
 		throw AppError.conflict('This GitHub account already has its own Seed-Test login and cannot be merged. Log in with that login instead.');
 
-	const usersCollection = db.collection<UserDoc>(userCollection);
+	const usersCollection = db.collection<UserDoc>(COLLECTIONS.User);
 	const sourceId = oid(githubAccount._id);
 	// Kept for compensation. githubAccount.github is already decrypted, so restoring it through updateUser re-encrypts the token.
 	const originalGithub = githubAccount.github;
@@ -438,7 +436,7 @@ export async function mergeGithub(seedUserId: string, githubLogin: string, githu
 
 	try {
 		// Step B: repositories move, so no data stays behind on the source
-		await db.collection<RepositoryDoc>(repositoriesCollection).updateMany(
+		await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).updateMany(
 			{ owner: sourceId },
 			{ $set: { owner: oid(seedAccount._id) } }
 		);

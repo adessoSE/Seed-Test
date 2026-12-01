@@ -10,16 +10,14 @@ import * as workgroupService from './workgroup.service.js';
 import { encrypt } from '../helpers/cryptoHelper.js';
 import { AppError } from '../helpers/AppError.js';
 import { isDuplicateKeyError } from '../utils/mongo-errors.js';
+import { COLLECTIONS } from '../database/collections.js';
+import { dbFor } from '../database/db.js';
 
 // Note: ObjectId casts needed — shared models use string, MongoDB uses ObjectId
 const ENCRYPTED_FORMAT = /^[0-9a-f]{24}:[0-9a-f]+:[0-9a-f]{32}$/;
 function isAlreadyEncrypted(value: string): boolean {
 	return ENCRYPTED_FORMAT.test(value);
 }
-
-const repositoriesCollection = 'Repositories';
-const userCollection = 'User';
-const customBlocksCollection = 'CustomBlocks';
 
 /**
  * Returns a group's member_stories, defaulting to [] for inbound data. TypeScript declares
@@ -41,16 +39,16 @@ function memberStoriesOrEmpty(group: { member_stories?: string[] }): string[] {
  */
 export async function getRepository(userId: string): Promise<RepositoryContainer[]> {
 	const db = dbConnection.getConnection();
-	const user = await db.collection<UserDoc>(userCollection).findOne({ _id: oid(userId) });
+	const user = await db.collection<UserDoc>(COLLECTIONS.User).findOne({ _id: oid(userId) });
 	if (!user) return [];
 
-	const ownerRepos: (RepositoryDoc & { canEdit: boolean })[] = (await db.collection<RepositoryDoc>(repositoriesCollection).find({ owner: oid(userId) }).toArray()).map(repo => ({ ...repo, canEdit: true }));
+	const ownerRepos: (RepositoryDoc & { canEdit: boolean })[] = (await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).find({ owner: oid(userId) }).toArray()).map(repo => ({ ...repo, canEdit: true }));
 
 	// Workgroup docs shape — not in mongo.types.ts, only accessed via Repo field
-	const memberWorkgroups = await db.collection('Workgroups').find({ 'Members.email': user.email }).toArray() as unknown as { Repo: ObjectId, Members: { email: string, canEdit: boolean }[] }[];
+	const memberWorkgroups = await db.collection(COLLECTIONS.Workgroups).find({ 'Members.email': user.email }).toArray() as unknown as { Repo: ObjectId, Members: { email: string, canEdit: boolean }[] }[];
 	const repoIds = memberWorkgroups.map(wg => oid(wg.Repo));
 
-	const memberRepos: (RepositoryDoc & { canEdit: boolean })[] = (await db.collection<RepositoryDoc>(repositoriesCollection).find({ _id: { $in: repoIds } }).toArray()).map(repo => {
+	const memberRepos: (RepositoryDoc & { canEdit: boolean })[] = (await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).find({ _id: { $in: repoIds } }).toArray()).map(repo => {
 		const memberInfo = memberWorkgroups.find(wg => wg.Repo.toString() === repo._id.toString())?.Members.find(m => m.email === user.email);
 		return { ...repo, canEdit: memberInfo ? memberInfo.canEdit : false };
 	});
@@ -116,7 +114,7 @@ export function uniqueRepositories(repositories: Partial<RepositoryContainer>[])
  */
 export async function getOneRepositoryById(repoId: string, session?: ClientSession): Promise<Repository | null> {
 	const db = dbConnection.getConnection();
-	return await db.collection<RepositoryDoc>(repositoriesCollection).findOne({ _id: oid(repoId) }, { session }) as unknown as Repository | null;
+	return await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne({ _id: oid(repoId) }, { session }) as unknown as Repository | null;
 }
 
 /**
@@ -125,31 +123,31 @@ export async function getOneRepositoryById(repoId: string, session?: ClientSessi
  */
 export async function getRepoByStoryId(storyId: string): Promise<Repository | null> {
 	const db = dbConnection.getConnection();
-	return await db.collection<RepositoryDoc>(repositoriesCollection).findOne(
+	return await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne(
 		{ stories: oid(storyId) }
 	) as unknown as Repository | null;
 }
 
 export async function getOneRepository(ownerId: string, name: string): Promise<Repository | null> {
 	const db = dbConnection.getConnection();
-	return await db.collection<RepositoryDoc>(repositoriesCollection).findOne({ owner: oid(ownerId), repoName: name }) as unknown as Repository | null;
+	return await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne({ owner: oid(ownerId), repoName: name }) as unknown as Repository | null;
 }
 
 export async function getRepoSettingsById(repoId: string): Promise<Repository['settings'] | null> {
 	const db = dbConnection.getConnection();
-	const repo = await db.collection<RepositoryDoc>(repositoriesCollection).findOne({ _id: oid(repoId) });
+	const repo = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne({ _id: oid(repoId) });
 	return repo?.settings ?? null;
 }
 
 export async function getRepoAiConfigById(repoId: string): Promise<AiConfig | null> {
 	const db = dbConnection.getConnection();
-	const repo = await db.collection<RepositoryDoc>(repositoriesCollection).findOne({ _id: oid(repoId) });
+	const repo = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne({ _id: oid(repoId) });
 	return repo?.aiConfig ?? null;
 }
 
 export async function createRepo(ownerId: string, name: string, session?: ClientSession, client?: MongoClient): Promise<ObjectId> {
-	const db = session ? client!.db('Seed') : dbConnection.getConnection();
-	const existingRepo = await db.collection<RepositoryDoc>(repositoriesCollection).findOne({ owner: oid(ownerId), repoName: name }, { session });
+	const db = dbFor(client);
+	const existingRepo = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne({ owner: oid(ownerId), repoName: name }, { session });
 	if (existingRepo) 
 		throw AppError.conflict('You already own a repository with this name!');
     
@@ -166,7 +164,7 @@ export async function createRepo(ownerId: string, name: string, session?: Client
 	// CASE 1: a parallel request inserted the same name after the check above. The unique index rejects this insert,
 	// and it is mapped to the same 409 the check returns, so the race is not reported as a 500.
 	try {
-		const result = await db.collection<RepositoryDoc>(repositoriesCollection).insertOne(emptyRepo, { session });
+		const result = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).insertOne(emptyRepo, { session });
 		return result.insertedId;
 	} catch (error) {
 		if (isDuplicateKeyError(error))
@@ -193,7 +191,7 @@ export async function updateRepository(repoId: string, newName?: string, globalS
 	let db: Db;
 	if (session) {
 		if (!client) throw new Error('updateRepository: a session requires its client');
-		db = client.db('Seed');
+		db = dbFor(client);
 	} else
 		db = dbConnection.getConnection();
 	const updateFields: Partial<Repository> = {};
@@ -223,7 +221,7 @@ export async function updateRepository(repoId: string, newName?: string, globalS
 	// CASE 1: renaming onto a name another repository of the same owner already uses. The unique index rejects it; mapped to the 409 used by createRepo.
 	// CASE 2: no rename (settings or AI config only). A duplicate-key error cannot come from these fields, so it is rethrown unchanged.
 	try {
-		const result = await db.collection<RepositoryDoc>(repositoriesCollection).findOneAndUpdate(
+		const result = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOneAndUpdate(
 			{ _id: oid(repoId) },
 			{ $set: updateFields } as unknown as UpdateFilter<RepositoryDoc>,
 			{ returnDocument: 'after', session }
@@ -245,7 +243,7 @@ export async function updateOwnerInRepo(repoId: string, newOwnerId: string, oldO
     
 
 	// Update repository owner
-	await dbConnection.getConnection().collection<RepositoryDoc>(repositoriesCollection).updateOne(
+	await dbConnection.getConnection().collection<RepositoryDoc>(COLLECTIONS.Repositories).updateOne(
 		{ _id: oid(repoId) },
 		{ $set: { owner: oid(newOwnerId) } }
 	);
@@ -264,7 +262,7 @@ export async function updateOwnerInRepo(repoId: string, newOwnerId: string, oldO
  */
 export async function deleteRepository(repoId: string, ownerId: string): Promise<{ status: string, message: string, newOwner?: string }> {
 	const db = dbConnection.getConnection();
-	const repoCollection = db.collection<RepositoryDoc>(repositoriesCollection);
+	const repoCollection = db.collection<RepositoryDoc>(COLLECTIONS.Repositories);
 
 	const repo = await repoCollection.findOne({ _id: oid(repoId), owner: oid(ownerId) });
 	if (!repo) 
@@ -278,7 +276,7 @@ export async function deleteRepository(repoId: string, ownerId: string): Promise
 	if (workgroup && Array.isArray(workgroup.Members) && workgroup.Members.length > 0) {
 		const members = await workgroupService.getMembers(repoId);
 		const newOwnerMember = members.member.find(m => m.canEdit) ?? members.member[0];
-		const newOwnerUser = await db.collection<UserDoc>('User').findOne({ email: newOwnerMember.email });
+		const newOwnerUser = await db.collection<UserDoc>(COLLECTIONS.User).findOne({ email: newOwnerMember.email });
 
 		if (!newOwnerUser) throw AppError.notFound('Could not find user to promote to new owner.');
 
@@ -301,9 +299,9 @@ export async function deleteRepository(repoId: string, ownerId: string): Promise
 	await Promise.all(deletePromises);
 
 
-	await db.collection(customBlocksCollection).deleteMany({ repositoryId: oid(repoId) });
+	await db.collection(COLLECTIONS.CustomBlocks).deleteMany({ repositoryId: oid(repoId) });
 	if (workgroup)
-		await db.collection('Workgroups').deleteOne({ _id: oid(workgroup._id!) }); // Direct DB call for now
+		await db.collection(COLLECTIONS.Workgroups).deleteOne({ _id: oid(workgroup._id!) }); // Direct DB call for now
     
 	await repoCollection.deleteOne({ _id: oid(repoId) });
 
@@ -319,10 +317,10 @@ export async function deleteRepository(repoId: string, ownerId: string): Promise
  * @returns The raw update result.
  */
 export async function insertStoryIdIntoRepo(storyId: string, repoId: string, client?: MongoClient, session?: ClientSession): Promise<UpdateResult> {
-	const db = session ? client!.db('Seed', session) : dbConnection.getConnection();
+	const db = dbFor(client);
 
 	// $addToSet instead of $push: a retried insert (e.g. after a dropped response) must not list the story twice
-	return db.collection<RepositoryDoc>(repositoriesCollection).updateOne(
+	return db.collection<RepositoryDoc>(COLLECTIONS.Repositories).updateOne(
 		{ _id: oid(repoId) },
 		{ $addToSet: { stories: oid(storyId) } },
 		{ session }
@@ -345,7 +343,7 @@ export async function updateStoriesArrayInRepo(repoId: string, storiesArray: str
 	// CASE 1: the client list is applied in client order, but only ids still stored. A story deleted in the meantime is not revived as a dangling id.
 	// CASE 2: stored ids the client did not send are appended in stored order. A story created in the meantime is kept instead of dropped.
 	// An aggregation pipeline reads and writes '$stories' in one atomic update, so no concurrent insert is overwritten.
-	const result = await db.collection<RepositoryDoc>(repositoriesCollection).findOneAndUpdate(
+	const result = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOneAndUpdate(
 		{ _id: oid(repoId) },
 		[{ $set: { stories: { $concatArrays: [
 			{ $filter: { input: { $literal: sortedStoriesArray }, as: 'id', cond: { $in: ['$$id', '$stories'] } } },
@@ -362,7 +360,7 @@ export async function updateStoriesArrayInRepo(repoId: string, storiesArray: str
 
 export async function getAllStoryGroups(repoId: string): Promise<Group[]> {
 	const db = dbConnection.getConnection();
-	const repo = await db.collection<RepositoryDoc>(repositoriesCollection).findOne({ _id: oid(repoId) }, { projection: { groups: 1 } });
+	const repo = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne({ _id: oid(repoId) }, { projection: { groups: 1 } });
 	// Convert ObjectId fields to proper types — MongoDB returns _id as ObjectId and member_stories as ObjectId[]
 	// but shared Group model expects _id: string and member_stories: string[]
 	return (repo?.groups ?? []).map(g => ({
@@ -378,7 +376,7 @@ export async function getOneStoryGroup(repoId: string, groupId: string): Promise
 }
 
 export async function createStoryGroup(repoId: string, name: string, members: string[], sequence: boolean, xrayTestSet: boolean = false, client?: MongoClient, session?: ClientSession): Promise<ObjectId> {
-	const db = client ? client.db('Seed', session) : dbConnection.getConnection();
+	const db = dbFor(client);
 	const newGroup: GroupDoc = {
 		_id: new ObjectId(),
 		name,
@@ -387,7 +385,7 @@ export async function createStoryGroup(repoId: string, name: string, members: st
 		xrayTestSet
 	};
 
-	const result = await db.collection<RepositoryDoc>(repositoriesCollection).findOneAndUpdate(
+	const result = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOneAndUpdate(
 		{ _id: oid(repoId) },
 		{ $push: { groups: newGroup } },
 		{ upsert: false, projection: { groups: 1 }, session, returnDocument: 'after' }
@@ -401,7 +399,7 @@ export async function createStoryGroup(repoId: string, name: string, members: st
 }
 
 export async function updateStoryGroup(repoId: string, groupId: string, updatedGroup: Group, client?: MongoClient, session?: ClientSession): Promise<Group> {
-	const db = session && client ? client.db('Seed', session) : dbConnection.getConnection();
+	const db = dbFor(session ? client : undefined);
 	// Group model uses string for _id, but MongoDB stores ObjectId — cast preserves runtime behaviour
 	updatedGroup._id = oid(groupId) as unknown as string;
 	// Convert member_stories strings to ObjectIds — frontend sends string[] but MongoDB GroupDoc expects ObjectId[]
@@ -409,7 +407,7 @@ export async function updateStoryGroup(repoId: string, groupId: string, updatedG
 	// CASE 1: group not in this repo (or repo missing) → 404. The filter matches only when both hold, so matchedCount 0 covers both.
 	// CASE 2: group found. The positional $set replaces just this element; a read-modify-write of the whole groups array would
 	// silently drop a group added or removed by a concurrent request between the read and the write.
-	const result = await db.collection<RepositoryDoc>(repositoriesCollection).updateOne(
+	const result = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).updateOne(
 		{ _id: oid(repoId), 'groups._id': oid(groupId) },
 		{ $set: { 'groups.$': updatedGroup as unknown as GroupDoc } },
 		{ session }
@@ -423,7 +421,7 @@ export async function updateStoryGroup(repoId: string, groupId: string, updatedG
 
 export async function deleteStoryGroup(repoId: string, groupId: string): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<RepositoryDoc>(repositoriesCollection).updateOne(
+	return db.collection<RepositoryDoc>(COLLECTIONS.Repositories).updateOne(
 		{ _id: oid(repoId) },
 		{ $pull: { groups: { _id: oid(groupId) } } }
 	);
@@ -431,7 +429,7 @@ export async function deleteStoryGroup(repoId: string, groupId: string): Promise
 
 export async function addToStoryGroup(repoId: string, groupId: string, storyId: string): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<RepositoryDoc>(repositoriesCollection).updateOne(
+	return db.collection<RepositoryDoc>(COLLECTIONS.Repositories).updateOne(
 		{ _id: oid(repoId), 'groups._id': oid(groupId) },
 		// $addToSet: a story already in the group stays listed once, so retried or repeated adds are harmless
 		{ $addToSet: { 'groups.$.member_stories': oid(storyId) } }
@@ -440,7 +438,7 @@ export async function addToStoryGroup(repoId: string, groupId: string, storyId: 
 
 export async function removeFromStoryGroup(repoId: string, groupId: string, storyId: string): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<RepositoryDoc>(repositoriesCollection).updateOne(
+	return db.collection<RepositoryDoc>(COLLECTIONS.Repositories).updateOne(
 		{ _id: oid(repoId), 'groups._id': oid(groupId) },
 		{ $pull: { 'groups.$.member_stories': oid(storyId) } }
 	);
@@ -454,7 +452,7 @@ export async function updateStoryGroupsArray(repoId: string, groupsArray: Group[
 		_id: group._id ? oid(group._id) as unknown as string : undefined,
 		member_stories: memberStoriesOrEmpty(group).map(id => (id ? oid(id) : undefined))
 	})) as unknown as GroupDoc[];
-	return db.collection<RepositoryDoc>(repositoriesCollection).updateOne(
+	return db.collection<RepositoryDoc>(COLLECTIONS.Repositories).updateOne(
 		{ _id: oid(repoId) },
 		{ $set: { groups: syncedGroups } }
 	);
@@ -463,17 +461,17 @@ export async function updateStoryGroupsArray(repoId: string, groupsArray: Group[
 // --- Source specific Functions ---
 export async function getOneGitRepository(name: string): Promise<Repository | null> {
 	const db = dbConnection.getConnection();
-	return await db.collection<RepositoryDoc>(repositoriesCollection).findOne({ repoName: name, repoType: 'github' }) as unknown as Repository | null;
+	return await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne({ repoName: name, repoType: 'github' }) as unknown as Repository | null;
 }
 
 export async function getOneJiraRepository(name: string): Promise<Repository | null> {
 	const db = dbConnection.getConnection();
-	return await db.collection<RepositoryDoc>(repositoriesCollection).findOne({ repoName: name, repoType: 'jira' }) as unknown as Repository | null;
+	return await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne({ repoName: name, repoType: 'jira' }) as unknown as Repository | null;
 }
 
 export async function getAllSourceReposFromDb(source: 'db' | 'github' | 'jira'): Promise<Repository[]> {
 	const db = dbConnection.getConnection();
-	return await db.collection<RepositoryDoc>(repositoriesCollection).find({ repoType: source }).toArray() as unknown as Repository[];
+	return await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).find({ repoType: source }).toArray() as unknown as Repository[];
 }
 
 export async function createJiraRepo(repoName: string): Promise<InsertOneResult<RepositoryDoc> & { _id?: ObjectId }> {
@@ -485,7 +483,7 @@ export async function createJiraRepo(repoName: string): Promise<InsertOneResult<
 		stories: [],
 		repoType: 'jira'
 	};
-	return db.collection<RepositoryDoc>(repositoriesCollection).insertOne(newRepo as RepositoryDoc);
+	return db.collection<RepositoryDoc>(COLLECTIONS.Repositories).insertOne(newRepo as RepositoryDoc);
 }
 
 export async function createGitRepo(gitOwnerId: string, repoName: string, userGithubId: number, userId: string): Promise<InsertOneResult<RepositoryDoc> & { _id?: ObjectId }> {
@@ -501,5 +499,5 @@ export async function createGitRepo(gitOwnerId: string, repoName: string, userGi
 	if (userGithubId.toString() === gitOwnerId) 
 		newRepo.owner = oid(userId);
     
-	return db.collection<RepositoryDoc>(repositoriesCollection).insertOne(newRepo as RepositoryDoc);
+	return db.collection<RepositoryDoc>(COLLECTIONS.Repositories).insertOne(newRepo as RepositoryDoc);
 }

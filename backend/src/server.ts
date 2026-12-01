@@ -43,6 +43,7 @@ import workgroupRouter from './routes/workgroup.routes.js';
 
 import * as stepTypeService from './services/step-type.service.js';
 import * as aiService from './services/ai.service.js';
+import { getDatabaseName } from './database/db.js';
 
 // Initialize Passport
 initializePassport(
@@ -79,7 +80,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 const sessionConfig: session.SessionOptions = {
 	store: MongoStore.create({
 		mongoUrl: requireDatabaseUri(),
-		dbName: 'Seed',
+		dbName: getDatabaseName(),
 		collectionName: userService.SESSION_COLLECTION
 	}),
 	// validateConfig() requires SESSION_SECRET unless NODE_ENV is development or test. In that opt-in a random
