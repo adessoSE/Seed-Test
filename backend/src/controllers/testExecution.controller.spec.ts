@@ -311,6 +311,25 @@ describe('TestExecutionController', () => {
 			expect(next).not.toHaveBeenCalled();
 		});
 
+		// Regression: group.name spread into the parameters overwrote the sanitized directory name,
+		// so reports were looked up in features/<group name>, which is never created (HTTP 500).
+		it('should pass the sanitized directory name, not the group name, to report resolution', async () => {
+			const story = setupReportMocks();
+			vi.mocked(repositoryService.getOneStoryGroup).mockResolvedValue({
+				name: 'My Group',
+				member_stories: [new ObjectId(VALID_ID)],
+				isSequential: true
+			} as any);
+			vi.mocked(storyService.getOneStory).mockResolvedValue(story as any);
+			const req = createReq({ params: { groupID: VALID_ID_2, repoID: VALID_ID } });
+
+			await controller.runGroup(req, res, next);
+
+			const params = vi.mocked(reportService.resolveAndSaveReport).mock.calls[0][3] as { name: string };
+			expect(params.name).toBe((req.body as { name: string }).name);
+			expect(params.name).not.toBe('My Group');
+		});
+
 		it('should run stories in parallel when group.isSequential is false', async () => {
 			const story = setupReportMocks();
 			const story2 = mockStory({ _id: new ObjectId(VALID_ID_2), title: 'Story 2' });

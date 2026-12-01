@@ -207,7 +207,8 @@ export async function runGroup(req: Request, res: Response, next: NextFunction):
 		(req.body as Record<string, unknown>).name = featureFileService.cleanFileName(`group_${group.name}_${Date.now()}`);
 		fs.mkdirSync(path.join(process.cwd(), 'features', (req.body as Record<string, unknown>).name as string), { recursive: true });
 
-		const parameters = { ...group, repositoryId: repoId, stories: validStories, repository: (req.body as Record<string, unknown>).repository }; // Pass necessary info
+		// name last: it must be the sanitized directory created above, not group.name (report.service reads features/<name>)
+		const parameters = { ...group, name: (req.body as Record<string, unknown>).name, repositoryId: repoId, stories: validStories, repository: (req.body as Record<string, unknown>).repository }; // Pass necessary info
 		let lastReportResult: TestExecutionResult | undefined;
 
 		if (group.isSequential) 
@@ -245,7 +246,8 @@ export async function runTempGroup(req: Request, res: Response, next: NextFuncti
 		body.name = featureFileService.cleanFileName(`temp_group_${Date.now()}`);
 		fs.mkdirSync(path.join(process.cwd(), 'features', body.name as string), { recursive: true });
 
-		const parameters = { ...tempGroup, repositoryId: repoInfo.repoId, stories: validStories, repository: repoInfo.repositoryName };
+		// name last: tempGroup.name must not override the directory created above
+		const parameters = { ...tempGroup, name: body.name, repositoryId: repoInfo.repoId, stories: validStories, repository: repoInfo.repositoryName };
 		let lastReportResult: TestExecutionResult | undefined;
 
 		if (tempGroup?.isSequential) 
