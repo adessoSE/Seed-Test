@@ -1,8 +1,9 @@
 ﻿import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, from } from 'rxjs';
+import { sha256Hex } from './crypto';
 import { ApiService } from '../Services/api.service';
 import { HttpClient } from '@angular/common/http';
-import { catchError, tap } from 'rxjs/operators';
+import { catchError, switchMap, tap } from 'rxjs/operators';
 import { User } from '@seed-test/shared/models/User';
 
 /** Jira account link request payload */
@@ -70,18 +71,15 @@ export class ManagementService {
    * Deletes a seed-test user
    * @returns
    */
-	deleteUser() {
-		return this.http
-			.delete<User>(
+	deleteUser(currentPassword: string) {
+		// The password is hashed like at login. No catchError(handleStoryError): it would turn a 401 (wrong password)
+		// into an empty success and the UI would report a deletion that did not happen.
+		return from(sha256Hex(currentPassword)).pipe(
+			switchMap(digest => this.http.delete<User>(
 				this.apiService.apiServer + '/user/',
-				ApiService.getOptions()
-			)
-			.pipe(
-				tap((_) => {
-					//
-				}),
-				catchError(this.apiService.handleStoryError)
-			);
+				{ ...ApiService.getOptions(), body: { currentPassword: digest } }
+			))
+		);
 	}
 	/**
    * Disconnects the user from github

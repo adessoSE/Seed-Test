@@ -46,7 +46,7 @@ export class DeleteAccountComponent {
 	deleteAccount(form: NgForm) {
 		const insertedEmail = form.value.insertedEmail;
 		if (insertedEmail !== undefined && insertedEmail === this.email) {
-			this.managmentService.deleteUser().subscribe({
+			this.managmentService.deleteUser(form.value.currentPassword ?? '').subscribe({
 				next: _resp => {
 					this.notify.info('', 'User Deleted');
 					this.loginService.logoutEmitter();

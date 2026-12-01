@@ -3,7 +3,7 @@ import * as userController from '../controllers/user.controller.js';
 import { isAuthenticated } from '../middleware/authenticate.js';
 import { validate } from '../middleware/validate.js';
 import { createAuthLimiter } from '../middleware/authLimiter.js';
-import { loginSchema, registerSchema, forgotPasswordSchema, resetPasswordSchema, mergeGithubSchema, updateUserSchema, initiateMergeGithubSchema } from '@seed-test/shared/schemas/user.schemas.js';
+import { loginSchema, registerSchema, forgotPasswordSchema, resetPasswordSchema, mergeGithubSchema, updateUserSchema, initiateMergeGithubSchema, deleteUserSchema } from '@seed-test/shared/schemas/user.schemas.js';
 
 const router = express.Router();
 
@@ -102,7 +102,7 @@ router.get('/', isAuthenticated, userController.getUser);
  * @desc    Delete the logged-in user's account
  * @access  Private
  */
-router.delete('/', passwordLimiter, isAuthenticated, userController.deleteUser);
+router.delete('/', passwordLimiter, isAuthenticated, validate(deleteUserSchema), userController.deleteUser);
 
 /**
  * @route   POST /api/user/update/:userID

@@ -196,8 +196,12 @@ export async function register(req: Request, res: Response, next: NextFunction):
 export function logout(req: Request, res: Response, next: NextFunction): void {
 	req.logout((err) => {
 		if (err) return next(err);
-		res.clearCookie('connect.sid', { path: '/' });
-		res.status(200).json({ message: 'Logged out' });
+		// Destroy the stored session, not only the login: a copied session cookie must stop working
+		req.session.destroy((destroyErr) => {
+			if (destroyErr) logger.error(`Error destroying session on logout: ${String(destroyErr)}`);
+			res.clearCookie('connect.sid', { path: '/' });
+			res.status(200).json({ message: 'Logged out' });
+		});
 	});
 }
 
@@ -399,7 +403,9 @@ export function getUser(req: Request, res: Response, _next: NextFunction): void 
 }
 
 /**
- * Deletes the currently logged-in user's account.
+ * Deletes the currently logged-in user's account after re-verifying the password.
+ * Irreversible: cascades to every repository the user owns. A session alone is not enough,
+ * otherwise a hijacked or unattended session could wipe the account.
  */
 export async function deleteUser(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
@@ -407,12 +413,23 @@ export async function deleteUser(req: Request, res: Response, next: NextFunction
 		if (!user)
 			throw AppError.unauthorized('Not authenticated');
 
+		// CASE 1: account has a password — it must match (the client sends the same SHA-256 digest as at login)
+		// CASE 2: GitHub-only account without a stored hash — nothing to verify, the session is the only credential
+		if (user.password) {
+			const { currentPassword } = req.body as { currentPassword?: string };
+			if (!currentPassword || !(await bcrypt.compare(currentPassword, user.password)))
+				throw AppError.unauthorized('Current password is incorrect');
+		}
+
 		await userService.deleteUser(user._id!);
 
 		req.logout((err) => {
 			if (err) logger.error(`Error during logout after user deletion: ${err}`);
-			res.clearCookie('connect.sid', { path: '/' });
-			res.status(200).json({ message: 'User deleted successfully' });
+			req.session.destroy((destroyErr) => {
+				if (destroyErr) logger.error(`Error destroying session after user deletion: ${String(destroyErr)}`);
+				res.clearCookie('connect.sid', { path: '/' });
+				res.status(200).json({ message: 'User deleted successfully' });
+			});
 		});
 	} catch (error) {
 		next(error);

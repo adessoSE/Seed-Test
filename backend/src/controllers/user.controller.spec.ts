@@ -124,7 +124,8 @@ function mockReqResNext(overrides: {
 		isAuthenticated: () => !!(overrides.user !== undefined ? overrides.user : null),
 		session: {
 			cookie: { maxAge: null },
-			regenerate: vi.fn((cb: (err: any) => void) => cb(null))
+			regenerate: vi.fn((cb: (err: any) => void) => cb(null)),
+			destroy: vi.fn((cb: (err: any) => void) => cb(null))
 		},
 		logIn: vi.fn((_user: any, cb: (err: any) => void) => cb(null)),
 		logout: vi.fn((cb: (err: any) => void) => cb(null))
@@ -731,18 +732,44 @@ describe('UserController', () => {
 	describe('deleteUser', () => {
 		it('should delete the authenticated user, clear session, and respond 200', async () => {
 			vi.mocked(userService.deleteUser).mockResolvedValue({ deletedCount: 1 });
+			vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
 
 			const { req, res, next } = mockReqResNext({
-				user: { ...fakeUser }
+				user: { ...fakeUser },
+				body: { currentPassword: 'digest' }
 			});
 
 			await userController.deleteUser(req, res, next);
 
 			expect(userService.deleteUser).toHaveBeenCalledWith(fakeUser._id);
 			expect(req.logout).toHaveBeenCalled();
+			expect(req.session.destroy).toHaveBeenCalled();
 			expect(res.clearCookie).toHaveBeenCalledWith('connect.sid', { path: '/' });
 			expect(res.status).toHaveBeenCalledWith(200);
 			expect(res.json).toHaveBeenCalledWith({ message: 'User deleted successfully' });
+			expect(next).not.toHaveBeenCalled();
+		});
+
+		it('should reject with 401 and delete nothing when the current password is wrong or missing', async () => {
+			vi.mocked(bcrypt.compare).mockResolvedValue(false as never);
+			for (const body of [{ currentPassword: 'wrong' }, {}]) {
+				const { req, res, next } = mockReqResNext({ user: { ...fakeUser }, body });
+
+				await userController.deleteUser(req, res, next);
+
+				expect(next.mock.calls[0][0].statusCode).toBe(401);
+			}
+			expect(userService.deleteUser).not.toHaveBeenCalled();
+		});
+
+		it('should delete when the current password matches', async () => {
+			vi.mocked(userService.deleteUser).mockResolvedValue({ deletedCount: 1 });
+			vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
+			const { req, res, next } = mockReqResNext({ user: { ...fakeUser }, body: { currentPassword: 'digest' } });
+
+			await userController.deleteUser(req, res, next);
+
+			expect(userService.deleteUser).toHaveBeenCalledWith(fakeUser._id);
 			expect(next).not.toHaveBeenCalled();
 		});
 

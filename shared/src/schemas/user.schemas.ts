@@ -55,6 +55,12 @@ export const initiateMergeGithubSchema = z.object({
  * Requires the current password (verified against the stored hash) before a new
  * one is applied. Unknown keys (e.g. email) are rejected with a 400 by .strict().
  */
+/**
+ * DELETE /api/user — the current password (client SHA-256 digest, as at login) re-confirms the irreversible deletion.
+ * Optional in the schema because GitHub-only accounts have no password; the controller enforces it for the rest.
+ */
+export const deleteUserSchema = z.object({ currentPassword: z.string().optional() }).strict();
+
 export const updateUserSchema = z
 	.object({
 		currentPassword: z.string().min(8, 'Current password must be at least 8 characters'),
