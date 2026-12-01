@@ -33,11 +33,16 @@ services:
       args:
         NODE_VERSION: ${NODE_VERSION}
     ports:
-      - 8080:8080
+      # Host ports are overridable so a local run does not collide with a dev stack on 8080/4200
+      - ${BACKEND_HOST_PORT:-8080}:8080
     container_name: "Seed-backend"
     restart: on-failure
     environment:
-      DATABASE_URI: ${DB_URI_FROM_WORKFLOW}
+      # The stack's own db service; the credentials must be URL-safe (the workflow generates hex values)
+      DATABASE_URI: mongodb://${MONGO_ROOT_USERNAME_FROM_WORKFLOW}:${MONGO_ROOT_PASSWORD_FROM_WORKFLOW}@db:27017/?replicaSet=rs0
+      # Plain HTTP without a reverse proxy, as in docker-compose.yml: a Secure cookie is never set over HTTP and login fails
+      COOKIE_SECURE: "false"
+      TRUST_PROXY: "false"
       EMAIL_AUTH: ${EMAIL_AUTH_FROM_WORKFLOW}
       EMAIL_PW: ${EMAIL_PW_FROM_WORKFLOW}
       EMAIL_PORT: ${EMAIL_PORT_FROM_WORKFLOW}
@@ -67,7 +72,7 @@ services:
       args:
         NODE_VERSION: ${NODE_VERSION}
     ports:
-      - 4200:4200
+      - ${FRONTEND_HOST_PORT:-4200}:4200
     container_name: "Seed-frontend"
     restart: on-failure
     environment:
