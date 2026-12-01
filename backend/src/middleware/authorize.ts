@@ -29,26 +29,23 @@ function getIdFromRequest(req: Request, name: string, source: IdSource): string 
  * @param options.source - Where to read the ID from: 'params' (default), 'body', or 'query'.
  */
 export function authorizeRepo(repoParamName: string, options: { requireEdit?: boolean; ownerOnly?: boolean; source?: IdSource } = {}) {
-	return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+	return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
 		try {
 			// req.user is undefined for unauthenticated requests, so the type must admit it (no suppression needed)
 			const user = req.user as User | undefined;
-			if (!user?._id) {
-				res.status(401).json({ error: 'Unauthorized' });
-				return;
-			}
+			if (!user?._id) 
+				throw AppError.unauthorized('Unauthorized');
+			
 
 			const repoId = getIdFromRequest(req, repoParamName, options.source ?? 'params');
-			if (!repoId || !ObjectId.isValid(repoId)) {
-				res.status(400).json({ error: `Invalid or missing repository ID parameter: ${repoParamName}` });
-				return;
-			}
+			if (!repoId || !ObjectId.isValid(repoId)) 
+				throw AppError.badRequest(`Invalid or missing repository ID parameter: ${repoParamName}`);
+			
 
 			const repo = await repositoryService.getOneRepositoryById(repoId);
-			if (!repo) {
-				res.status(404).json({ error: 'Repository not found' });
-				return;
-			}
+			if (!repo) 
+				throw AppError.notFound('Repository not found');
+			
 
 			const userId = user._id.toString();
 			const repoOwnerId = repo.owner.toString();
@@ -58,25 +55,22 @@ export function authorizeRepo(repoParamName: string, options: { requireEdit?: bo
 				return next();
 
 			// Owner-only routes reject all non-owners
-			if (options.ownerOnly) {
-				res.status(403).json({ error: 'Forbidden: Only the repository owner can perform this action.' });
-				return;
-			}
+			if (options.ownerOnly) 
+				throw AppError.forbidden('Forbidden: Only the repository owner can perform this action.');
+			
 
 			// Check workgroup membership
 			const workgroup = await workgroupService.getWorkgroup(repoId);
 			const member = workgroup?.Members.find(m => m.email === user.email);
 
-			if (!member) {
-				res.status(403).json({ error: 'Forbidden: You do not have access to this repository.' });
-				return;
-			}
+			if (!member) 
+				throw AppError.forbidden('Forbidden: You do not have access to this repository.');
+			
 
 			// Write operations require canEdit permission
-			if (options.requireEdit && !member.canEdit) {
-				res.status(403).json({ error: 'Forbidden: You do not have edit permissions for this repository.' });
-				return;
-			}
+			if (options.requireEdit && !member.canEdit) 
+				throw AppError.forbidden('Forbidden: You do not have edit permissions for this repository.');
+			
 
 			next();
 		} catch (error) {
@@ -94,27 +88,24 @@ export function authorizeRepo(repoParamName: string, options: { requireEdit?: bo
  * @param options.source - Where to read the ID from: 'params' (default), 'body', or 'query'.
  */
 export function authorizeByStory(storyParamName: string, options: { requireEdit?: boolean; source?: IdSource } = {}) {
-	return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+	return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
 		try {
 			// req.user is undefined for unauthenticated requests, so the type must admit it (no suppression needed)
 			const user = req.user as User | undefined;
-			if (!user?._id) {
-				res.status(401).json({ error: 'Unauthorized' });
-				return;
-			}
+			if (!user?._id) 
+				throw AppError.unauthorized('Unauthorized');
+			
 
 			const storyId = getIdFromRequest(req, storyParamName, options.source ?? 'params');
-			if (!storyId || !ObjectId.isValid(storyId)) {
-				res.status(400).json({ error: `Invalid or missing story ID parameter: ${storyParamName}` });
-				return;
-			}
+			if (!storyId || !ObjectId.isValid(storyId)) 
+				throw AppError.badRequest(`Invalid or missing story ID parameter: ${storyParamName}`);
+			
 
 			// Find which repository contains this story
 			const repo = await repositoryService.getRepoByStoryId(storyId);
-			if (!repo) {
-				res.status(404).json({ error: 'Story not found in any repository' });
-				return;
-			}
+			if (!repo) 
+				throw AppError.notFound('Story not found in any repository');
+			
 
 			const userId = user._id.toString();
 			const repoOwnerId = repo.owner.toString();
@@ -126,15 +117,13 @@ export function authorizeByStory(storyParamName: string, options: { requireEdit?
 			const workgroup = await workgroupService.getWorkgroup(repoId);
 			const member = workgroup?.Members.find(m => m.email === user.email);
 
-			if (!member) {
-				res.status(403).json({ error: 'Forbidden: You do not have access to this repository.' });
-				return;
-			}
+			if (!member) 
+				throw AppError.forbidden('Forbidden: You do not have access to this repository.');
+			
 
-			if (options.requireEdit && !member.canEdit) {
-				res.status(403).json({ error: 'Forbidden: You do not have edit permissions for this repository.' });
-				return;
-			}
+			if (options.requireEdit && !member.canEdit) 
+				throw AppError.forbidden('Forbidden: You do not have edit permissions for this repository.');
+			
 
 			next();
 		} catch (error) {
@@ -177,14 +166,13 @@ export function extractStoryIdFromReport(report: Record<string, unknown>): strin
  *                           'name' fetches by report name string.
  */
 export function authorizeByReport(paramName: string, options: { requireEdit?: boolean; lookupBy?: 'id' | 'name' } = {}) {
-	return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+	return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
 		try {
 			// req.user is undefined for unauthenticated requests, so the type must admit it (no suppression needed)
 			const user = req.user as User | undefined;
-			if (!user?._id) {
-				res.status(401).json({ error: 'Unauthorized' });
-				return;
-			}
+			if (!user?._id) 
+				throw AppError.unauthorized('Unauthorized');
+			
 
 			const paramValue = param(req, paramName);
 			const lookupBy = options.lookupBy ?? 'id';
@@ -192,17 +180,15 @@ export function authorizeByReport(paramName: string, options: { requireEdit?: bo
 			let report: ReportDoc | null;
 			if (lookupBy === 'id') {
 				// Validate ObjectId format to prevent injection
-				if (!paramValue || !ObjectId.isValid(paramValue)) {
-					res.status(400).json({ error: `Invalid or missing report ID parameter: ${paramName}` });
-					return;
-				}
+				if (!paramValue || !ObjectId.isValid(paramValue)) 
+					throw AppError.badRequest(`Invalid or missing report ID parameter: ${paramName}`);
+				
 				report = await reportService.getReportDataById(paramValue);
 			} else {
 				// Name-based lookup — needs a non-empty string
-				if (!paramValue) {
-					res.status(400).json({ error: `Missing report name parameter: ${paramName}` });
-					return;
-				}
+				if (!paramValue) 
+					throw AppError.badRequest(`Missing report name parameter: ${paramName}`);
+				
 				try {
 					// getReportByName throws AppError.notFound when the report doesn't exist
 					const fullReport = await reportService.getReportByName(paramValue);
@@ -217,23 +203,20 @@ export function authorizeByReport(paramName: string, options: { requireEdit?: bo
 				}
 			}
 
-			if (!report) {
-				res.status(404).json({ error: 'Report not found' });
-				return;
-			}
+			if (!report) 
+				throw AppError.notFound('Report not found');
+			
 
 			// Resolve report → storyId → repository
 			const storyId = extractStoryIdFromReport(report as unknown as Record<string, unknown>);
-			if (!storyId) {
-				res.status(404).json({ error: 'Could not determine story from report' });
-				return;
-			}
+			if (!storyId) 
+				throw AppError.notFound('Could not determine story from report');
+			
 
 			const repo = await repositoryService.getRepoByStoryId(storyId);
-			if (!repo) {
-				res.status(404).json({ error: 'Story not found in any repository' });
-				return;
-			}
+			if (!repo) 
+				throw AppError.notFound('Story not found in any repository');
+			
 
 			const userId = user._id.toString();
 			const repoOwnerId = repo.owner.toString();
@@ -245,15 +228,13 @@ export function authorizeByReport(paramName: string, options: { requireEdit?: bo
 			const workgroup = await workgroupService.getWorkgroup(repoId);
 			const member = workgroup?.Members.find(m => m.email === user.email);
 
-			if (!member) {
-				res.status(403).json({ error: 'Forbidden: You do not have access to this repository.' });
-				return;
-			}
+			if (!member) 
+				throw AppError.forbidden('Forbidden: You do not have access to this repository.');
+			
 
-			if (options.requireEdit && !member.canEdit) {
-				res.status(403).json({ error: 'Forbidden: You do not have edit permissions for this repository.' });
-				return;
-			}
+			if (options.requireEdit && !member.canEdit) 
+				throw AppError.forbidden('Forbidden: You do not have edit permissions for this repository.');
+			
 
 			next();
 		} catch (error) {
@@ -270,34 +251,30 @@ export function authorizeByReport(paramName: string, options: { requireEdit?: bo
  * @param paramName - Parameter containing the issue key (e.g. 'issue_key').
  */
 export function authorizeByIssueKey(paramName: string) {
-	return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+	return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
 		try {
 			// req.user is undefined for unauthenticated requests, so the type must admit it (no suppression needed)
 			const user = req.user as User | undefined;
-			if (!user?._id) {
-				res.status(401).json({ error: 'Unauthorized' });
-				return;
-			}
+			if (!user?._id) 
+				throw AppError.unauthorized('Unauthorized');
+			
 
 			const issueKey = param(req, paramName);
-			if (!issueKey || typeof issueKey !== 'string') {
-				res.status(400).json({ error: `Invalid or missing issue key parameter: ${paramName}` });
-				return;
-			}
+			if (!issueKey || typeof issueKey !== 'string') 
+				throw AppError.badRequest(`Invalid or missing issue key parameter: ${paramName}`);
+			
 
 			// Look up the story by its external issue key (Jira/GitHub)
 			const story = await storyService.getOneStoryByIssueKey(issueKey);
-			if (!story?._id) {
-				res.status(404).json({ error: 'Story not found for this issue key' });
-				return;
-			}
+			if (!story?._id) 
+				throw AppError.notFound('Story not found for this issue key');
+			
 
 			// Find which repository contains this story
 			const repo = await repositoryService.getRepoByStoryId(story._id.toString());
-			if (!repo) {
-				res.status(404).json({ error: 'Story not found in any repository' });
-				return;
-			}
+			if (!repo) 
+				throw AppError.notFound('Story not found in any repository');
+			
 
 			const userId = user._id.toString();
 			const repoOwnerId = repo.owner.toString();
@@ -309,10 +286,9 @@ export function authorizeByIssueKey(paramName: string) {
 			const workgroup = await workgroupService.getWorkgroup(repoId);
 			const member = workgroup?.Members.find(m => m.email === user.email);
 
-			if (!member) {
-				res.status(403).json({ error: 'Forbidden: You do not have access to this repository.' });
-				return;
-			}
+			if (!member) 
+				throw AppError.forbidden('Forbidden: You do not have access to this repository.');
+			
 
 			next();
 		} catch (error) {

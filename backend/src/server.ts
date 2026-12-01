@@ -13,6 +13,7 @@ import { logger, httpLog } from './logging.js';
 import { isAuthenticated } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { originGuard } from './middleware/originGuard.js';
+import { AppError } from './helpers/AppError.js';
 import { ensureFeaturesDirectory } from './helpers/featuresDirectory.js';
 
 import * as dbConnector from './database/DbConnector.js';
@@ -116,11 +117,11 @@ app.use(express.urlencoded({ limit: '500kb', extended: true }));
 // Sanitize request data against MongoDB operator injection ($gt, $ne, etc.)
 // Express 5 makes req.query a read-only getter, so we sanitize body/params in place
 // and reject requests with dangerous operators in query strings.
-app.use((req: Request, res: Response, next: NextFunction) => {
+app.use((req: Request, _res: Response, next: NextFunction) => {
 	sanitize(req.body);
 	sanitize(req.params);
 	if (hasDangerousKeys(req.query)) {
-		res.status(400).json({ error: 'Invalid query parameters' });
+		next(AppError.badRequest('Invalid query parameters'));
 		return;
 	}
 	next();
@@ -139,7 +140,7 @@ const globalLimiter = rateLimit({
 	max: 500, // 500 req/min/IP — generous for project setup (~70 page-loads at 7 calls each)
 	standardHeaders: true,
 	legacyHeaders: false,
-	message: { error: 'Too many requests, please try again later.' },
+	message: { error: 'Too many requests, please try again later.', code: 'RATE_LIMITED' },
 	validate: { ip: false }
 });
 
@@ -148,7 +149,7 @@ const logLimiter = rateLimit({
 	max: 60, // 60 log messages per minute per IP
 	standardHeaders: true,
 	legacyHeaders: false,
-	message: { error: 'Too many log requests.' },
+	message: { error: 'Too many log requests.', code: 'RATE_LIMITED' },
 	validate: { ip: false }
 });
 

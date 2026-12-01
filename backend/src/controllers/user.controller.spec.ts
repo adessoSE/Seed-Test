@@ -513,7 +513,7 @@ describe('UserController', () => {
 			const error = next.mock.calls[0][0] as AppError;
 			expect(error).toBeInstanceOf(AppError);
 			expect(error.statusCode).toBe(401);
-			expect(error.data).toEqual({ code: 'LEGACY_PASSWORD' });
+			expect(error.code).toBe('LEGACY_PASSWORD');
 		});
 
 		it('answers 401 without a code for an account that already uses the new hash', () => {

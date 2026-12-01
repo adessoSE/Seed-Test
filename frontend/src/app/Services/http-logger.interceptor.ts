@@ -47,12 +47,14 @@ export class HttpLoggerInterceptor implements HttpInterceptor {
 				// whereas a missing/expired session is rejected by the isAuthenticated
 				// middleware with { error: 'Unauthorized: Please log in.' } *before* the
 				// controller runs. Only the latter may trigger the re-auth redirect.
-					const body = err.error as { error?: string } | undefined;
+					const body = err.error as { error?: string; code?: string } | undefined;
 					const isWrongCurrentPassword =
 						req.method === 'POST' &&
 						/\/user\/update\/[A-Za-z0-9]+$/.test(req.url) &&
 						body?.error === 'Current password is incorrect';
-					if (!isWrongCurrentPassword) {
+					// Jira rejecting the linked credentials is not a session expiry either (code JIRA_AUTH_FAILED)
+					const isJiraCredentialRejection = body?.code === 'JIRA_AUTH_FAILED';
+					if (!isWrongCurrentPassword && !isJiraCredentialRejection) {
 						window.localStorage.removeItem('login');
 						if (
 							window.location.pathname != '/login' &&

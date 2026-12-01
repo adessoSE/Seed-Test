@@ -57,11 +57,11 @@ describe('validate middleware', () => {
 		const { req, res, next } = mockReqResNext({ email: 'not-an-email', name: '' });
 		validate(testSchema)(req, res, next);
 
-		expect(next).not.toHaveBeenCalled();
-		expect(res.status).toHaveBeenCalledWith(400);
-		expect(res.json).toHaveBeenCalledWith(
+		expect(next).toHaveBeenCalledWith(
 			expect.objectContaining({
-				error: 'Validation failed',
+				statusCode: 400,
+				code: 'VALIDATION_FAILED',
+				message: 'Validation failed',
 				details: expect.arrayContaining([
 					expect.objectContaining({ path: 'email' }),
 					expect.objectContaining({ path: 'name' })
@@ -74,17 +74,14 @@ describe('validate middleware', () => {
 		const { req, res, next } = mockReqResNext({});
 		validate(testSchema)(req, res, next);
 
-		expect(next).not.toHaveBeenCalled();
-		expect(res.status).toHaveBeenCalledWith(400);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400 }));
 	});
 
 	it('returns 400 on wrong types', () => {
 		const { req, res, next } = mockReqResNext({ email: 'a@b.com', name: 'Test', age: 'not-a-number' });
 		validate(testSchema)(req, res, next);
 
-		expect(next).not.toHaveBeenCalled();
-		expect(res.status).toHaveBeenCalledWith(400);
-		const details = res.json.mock.calls[0][0].details;
+		const details = next.mock.calls[0][0].details;
 		expect(details).toEqual(
 			expect.arrayContaining([expect.objectContaining({ path: 'age' })])
 		);

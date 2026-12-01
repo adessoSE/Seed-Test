@@ -1,6 +1,6 @@
 import { type Request, type Response, type NextFunction } from 'express';
 import multer from 'multer';
-import { AppError } from '../helpers/AppError.js';
+import { AppError, defaultCodeForStatus } from '../helpers/AppError.js';
 import { logger } from '../logging.js';
 
 /**
@@ -45,11 +45,13 @@ export function errorHandler(err: Error, _req: Request, res: Response, _next: Ne
 	else
 		logger.warn(`Operational error [${statusCode}]: ${err.message}`);
 
-	const responseBody: Record<string, unknown> = {
-		error: statusCode === 500 ? 'Internal Server Error' : err.message
+	// The one error body of the API: { error, code, details? }
+	const responseBody: { error: string; code: string; details?: unknown } = {
+		error: statusCode === 500 ? 'Internal Server Error' : err.message,
+		code: err instanceof AppError ? err.code : defaultCodeForStatus(statusCode)
 	};
 	// Attach structured error data when available (e.g. field-level details from AppError)
-	if (err instanceof AppError && err.data)
-		Object.assign(responseBody, { data: err.data });
+	if (err instanceof AppError && err.details !== undefined)
+		responseBody.details = err.details;
 	res.status(statusCode).json(responseBody);
 }

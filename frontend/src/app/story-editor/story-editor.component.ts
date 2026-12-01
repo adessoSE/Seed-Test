@@ -2320,7 +2320,7 @@ export class StoryEditorComponent implements OnInit, AfterViewChecked {
 								console.error('Error receiving AI results:', err);
 								this.snackBar.open(
 									`Error during AI generation: ${
-										err.error?.message || 'An unknown error occurred.'
+										err.error?.error || 'An unknown error occurred.'
 									}`,
 									'Close',
 									{ duration: 7000 }
@@ -2331,7 +2331,7 @@ export class StoryEditorComponent implements OnInit, AfterViewChecked {
 					error: (err) => {
 						this.aiLoadingStories.delete(storyId);
 						console.error('Failed to queue AI job:', err);
-						this.snackBar.open(err.error?.message || 'Could not start the AI generation task.', 'Close', { duration: 5000 });
+						this.snackBar.open(err.error?.error || 'Could not start the AI generation task.', 'Close', { duration: 5000 });
 					}
 				});
 			},

@@ -2,6 +2,10 @@
 
 All endpoints are routed under `/api/v1/`. `backend/src/server.ts` mounts every router behind `isAuthenticated` except the public ones: `/api/v1/health`, `/api/v1/ai/available`, `/api/v1` (HTML), `/api/v1/log`, `/api/v1/playwright/*`, and under `/api/v1/user` only `login`, `register`, `logout`, `resetpassword`, `reset`, and `callback`. Each table below marks auth per endpoint.
 
+## Error responses
+
+Every 4xx/5xx response has one body, written only by `errorHandler` (`backend/src/middleware/errorHandler.ts`): `{ "error": string, "code": string, "details"?: unknown }`. `error` is a human-readable message (generic for unexpected 500s), `code` is a stable machine-readable identifier (for example `UNAUTHORIZED`, `NOT_FOUND`, `VALIDATION_FAILED`, `LEGACY_PASSWORD`, `JIRA_AUTH_FAILED`, `RATE_LIMITED`), and `details` carries structured data such as field-level validation issues or the upstream status and body of a failed GitHub/Jira call (502). Middleware and controllers throw or forward `AppError`; they never write error bodies themselves.
+
 ## Authentication
 
 | | Endpoint | Body | Response | Auth |

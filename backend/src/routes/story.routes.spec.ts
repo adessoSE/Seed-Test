@@ -32,17 +32,12 @@ function runValidation(method: string, path: string, body: unknown): { status?: 
 	if (stack.length !== 3)
 		throw new Error(`Route ${method.toUpperCase()} ${path} has no validate() before its controller`);
 	const req = { body, method: method.toUpperCase(), originalUrl: path } as unknown as Request;
-	let status: number | undefined;
-	const res = {
-		status: (code: number) => {
-			status = code;
-			return res;
-		},
-		json: () => res
-	} as unknown as Response;
+	const res = {} as unknown as Response;
 	const next = vi.fn();
 	stack[1].handle(req, res, next);
-	return { status, passed: next.mock.calls.length > 0, body: req.body };
+	// validate() forwards an AppError to next(err) on failure; next() without an argument means the controller would run
+	const error = next.mock.calls[0]?.[0] as { statusCode?: number } | undefined;
+	return { status: error?.statusCode, passed: error === undefined, body: req.body };
 }
 
 // A scenario as the frontend sends it: DB-only fields (lastTestPassed, testKey, testRunSteps) and

@@ -42,9 +42,9 @@ export async function submitIssue(req: Request, res: Response, next: NextFunctio
 		});
 
 		if (!response.ok) {
-			// Forward GitHub's error status and potentially message
+			// Wrap GitHub's error instead of passing its body through: the client sees one error shape, the upstream body travels as details
 			const errorData = await (response.json() as Promise<Record<string, unknown>>).catch(() => ({ message: 'Failed to submit issue to GitHub' }));
-			res.status(response.status).json(errorData);
+			throw AppError.badGateway(typeof errorData.message === 'string' ? errorData.message : 'Failed to submit issue to GitHub', { details: { upstreamStatus: response.status, upstream: errorData } });
 		} else {
 			const responseData = await response.json() as Record<string, unknown>;
 			res.status(200).json(responseData);

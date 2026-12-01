@@ -4,7 +4,7 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { LoginService } from './login.service';
 
 /** Body the backend sends with a 401 when the account still has a legacy (plaintext-bcrypt) password */
-const LEGACY_REJECTION = { error: 'Password incorrect', data: { code: 'LEGACY_PASSWORD' } };
+const LEGACY_REJECTION = { error: 'Password incorrect', code: 'LEGACY_PASSWORD' };
 
 describe('LoginService', () => {
 
@@ -132,7 +132,7 @@ describe('LoginService', () => {
 		});
 
 		// Regression: any failure of the hashed login (wrong password, 429, 500) resent the plaintext password.
-		// The plaintext fallback may only run when the backend marks the account as legacy (data.code LEGACY_PASSWORD).
+		// The plaintext fallback may only run when the backend marks the account as legacy (code LEGACY_PASSWORD).
 		describe('plaintext fallback', () => {
 			const LOGIN_URL = 'http://localhost:8080/api/v1/user/login';
 			let originalSecure: boolean;

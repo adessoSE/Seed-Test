@@ -3,6 +3,7 @@ import passport from 'passport';
 import initializePassport from '../passport-config.js';
 import * as userService from '../services/user.service.js';
 import * as sanityController from '../controllers/sanity.controller.js';
+import { AppError } from '../helpers/AppError.js';
 import { validate } from '../middleware/validate.js';
 import { createAuthLimiter } from '../middleware/authLimiter.js';
 import { authorizeRepo } from '../middleware/authorize.js';
@@ -39,7 +40,7 @@ router.post(
 			if (err)  return next(err); 
 			if (!user) 
 			// Authentication failed
-				return res.status(401).json({ error: info?.message ?? 'Authentication failed' });
+				return next(AppError.unauthorized(info?.message ?? 'Authentication failed'));
             
 			// Manually attach user to request if needed by the controller
 			req.user = user;

@@ -33,27 +33,27 @@ describe('errorHandler', () => {
 		const res = createRes();
 		errorHandler(AppError.notFound('Story not found'), req, res, next);
 		expect(res.status).toHaveBeenCalledWith(404);
-		expect(res.json).toHaveBeenCalledWith({ error: 'Story not found' });
+		expect(res.json).toHaveBeenCalledWith({ error: 'Story not found', code: 'NOT_FOUND' });
 	});
 
-	it('attaches AppError data to the response body', () => {
+	it('attaches AppError details to the response body', () => {
 		const res = createRes();
-		errorHandler(AppError.badRequest('Invalid', undefined, { data: { field: 'x' } }), req, res, next);
-		expect(res.json).toHaveBeenCalledWith({ error: 'Invalid', data: { field: 'x' } });
+		errorHandler(AppError.badRequest('Invalid', undefined, { details: { field: 'x' } }), req, res, next);
+		expect(res.json).toHaveBeenCalledWith({ error: 'Invalid', code: 'BAD_REQUEST', details: { field: 'x' } });
 	});
 
 	it('keeps body-parser 400 for malformed JSON', () => {
 		const res = createRes();
 		errorHandler(bodyParserError('Unexpected token } in JSON', 400), req, res, next);
 		expect(res.status).toHaveBeenCalledWith(400);
-		expect(res.json).toHaveBeenCalledWith({ error: 'Unexpected token } in JSON' });
+		expect(res.json).toHaveBeenCalledWith({ error: 'Unexpected token } in JSON', code: 'BAD_REQUEST' });
 	});
 
 	it('keeps body-parser 413 for a payload that is too large', () => {
 		const res = createRes();
 		errorHandler(bodyParserError('request entity too large', 413), req, res, next);
 		expect(res.status).toHaveBeenCalledWith(413);
-		expect(res.json).toHaveBeenCalledWith({ error: 'request entity too large' });
+		expect(res.json).toHaveBeenCalledWith({ error: 'request entity too large', code: 'PAYLOAD_TOO_LARGE' });
 	});
 
 	it('maps a multer file-size error to 413 and other multer errors to 400', () => {
@@ -70,7 +70,7 @@ describe('errorHandler', () => {
 		const res = createRes();
 		errorHandler(new Error('db password is wrong'), req, res, next);
 		expect(res.status).toHaveBeenCalledWith(500);
-		expect(res.json).toHaveBeenCalledWith({ error: 'Internal Server Error' });
+		expect(res.json).toHaveBeenCalledWith({ error: 'Internal Server Error', code: 'INTERNAL_ERROR' });
 		expect(mockLogger.error).toHaveBeenCalled();
 	});
 

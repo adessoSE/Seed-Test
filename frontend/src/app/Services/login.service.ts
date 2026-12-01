@@ -26,14 +26,14 @@ interface MergeInitiateResponse {
 
 /**
  * True when the backend rejected the hashed login because the account still has a legacy password
- * (401 with data.code LEGACY_PASSWORD, see user.controller login). Only this response may trigger the plaintext fallback.
+ * (401 with code LEGACY_PASSWORD, see user.controller login). Only this response may trigger the plaintext fallback.
  * @param err error from the hashed login request
  * @returns true for a legacy-account rejection
  */
 function isLegacyPasswordRejection(err: unknown): boolean {
 	if (!(err instanceof HttpErrorResponse) || err.status !== 401) return false;
-	const body = err.error as { data?: { code?: unknown } } | null;
-	return body?.data?.code === 'LEGACY_PASSWORD';
+	const body = err.error as { code?: unknown } | null;
+	return body?.code === 'LEGACY_PASSWORD';
 }
 
 /** Credentials payload for login endpoints */
@@ -187,7 +187,7 @@ export class LoginService {
 				const req1: Observable<User> = this.http.post<User>(str, { ...user, password: hash }, ApiService.getOptions());
 				return req1.pipe(
 					tap(ab=> {if (ab._id) return ab; else throw Error('unsuccessfull');}),
-					// Only a legacy-account rejection (data.code LEGACY_PASSWORD) retries with the plaintext password.
+					// Only a legacy-account rejection (code LEGACY_PASSWORD) retries with the plaintext password.
 					// Wrong password, 429 and 500 are rethrown, so the plaintext is never sent for them.
 					catchError((err: unknown) => isLegacyPasswordRejection(err) ? this.loginUserLegacy(user) : throwError(() => err))
 				);

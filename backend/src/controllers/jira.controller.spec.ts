@@ -137,6 +137,17 @@ describe('JiraController', () => {
 			expect(res.json).toHaveBeenCalledWith({ message: 'Jira credentials updated successfully.' });
 		});
 
+		// Regression: bad Jira credentials are the caller's problem (401), not a 5xx
+		it('answers 401 JIRA_AUTH_FAILED when Jira rejects the credentials', async () => {
+			mockedExternalAccountService.buildAuthString.mockReturnValue('Bearer bad');
+			vi.mocked(fetch).mockResolvedValue(mockFetchResponse({ ok: false, status: 401, statusText: 'Unauthorized' }));
+
+			await controller.linkJiraCredentials(createReq({ body: { ...validBody } }), res, next);
+
+			expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 401, code: 'JIRA_AUTH_FAILED' }));
+			expect(mockedExternalAccountService.updateJiraCredential).not.toHaveBeenCalled();
+		});
+
 		it('defaults jiraAuthMethod to "bearer" when not provided', async () => {
 			mockedExternalAccountService.buildAuthString.mockReturnValue('Bearer tok');
 			vi.mocked(fetch).mockResolvedValue(mockFetchResponse());

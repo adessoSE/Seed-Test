@@ -187,7 +187,7 @@ describe('GithubController', () => {
 			expect(fetch).not.toHaveBeenCalled();
 		});
 
-		it('forwards GitHub error status when API returns non-ok response', async () => {
+		it('wraps the GitHub error as a 502 when API returns non-ok response', async () => {
 			const errorData = { message: 'Validation Failed' };
 			vi.mocked(fetch).mockResolvedValue(mockFetchResponse({
 				ok: false,
@@ -198,10 +198,12 @@ describe('GithubController', () => {
 			const req = createReq({ body: { title: 'Bad issue' } });
 			await controller.submitIssue(req, res, next);
 
-			// Controller forwards GitHub's status code directly to the client
-			expect(res.status).toHaveBeenCalledWith(422);
-			expect(res.json).toHaveBeenCalledWith(errorData);
-			expect(next).not.toHaveBeenCalled();
+			// GitHub's body is wrapped into the one error shape; its status travels as details
+			const error = next.mock.calls[0][0] as AppError;
+			expect(error.statusCode).toBe(502);
+			expect(error.message).toBe('Validation Failed');
+			expect(error.details).toEqual({ upstreamStatus: 422, upstream: errorData });
+			expect(res.status).not.toHaveBeenCalled();
 		});
 	});
 

@@ -104,7 +104,7 @@ export function login(req: Request, res: Response, next: NextFunction): void {
 		if (!user)
 			// CASE: legacy account — the code lets the frontend retry once with the plaintext password. It travels in
 			// AppError data because the error middleware forwards only error and data. Other failures carry no code.
-			return next(AppError.unauthorized(info?.message ?? 'Authentication failed', info?.code ? { data: { code: info.code } } : undefined));
+			return next(AppError.unauthorized(info?.message ?? 'Authentication failed', info?.code ? { code: info.code } : undefined));
 
 		// Session fixation prevention — regenerate before establishing new identity
 		req.session.regenerate((regenerateErr) => {

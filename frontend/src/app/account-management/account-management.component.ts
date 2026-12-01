@@ -508,11 +508,11 @@ export class AccountManagementComponent {
 			this.notify.success('Password changed successfully.');
 		} catch (err: unknown) {
 			// Backend returns 401 when currentPassword is incorrect
-			const httpErr = err as { status?: number; error?: { message?: string } };
+			const httpErr = err as { status?: number; error?: { error?: string } };
 			if (httpErr.status === 401)
 				this.passwordError.set('Current password is incorrect.');
 			else
-				this.passwordError.set(httpErr?.error?.message ?? 'Password change failed.');
+				this.passwordError.set(httpErr?.error?.error ?? 'Password change failed.');
 		} finally {
 			this.loadingPassword.set(false);
 		}

@@ -32,6 +32,10 @@ export async function linkJiraCredentials(req: Request, res: Response, next: Nex
 		const options = { method: 'GET', headers: { 'Authorization': authString }};
 		const jiraURL = `https://${jiraHost}/rest/auth/1/session`;
 		const response = await fetch(jiraURL, options);
+		// CASE 1: Jira rejected the credentials, which is the caller's problem (401), not an upstream outage
+		if (response.status === 401 || response.status === 403)
+			throw AppError.unauthorized('Jira credential verification failed: invalid credentials.', { code: 'JIRA_AUTH_FAILED' });
+		// CASE 2: any other upstream failure
 		if (!response.ok)
 			throw AppError.badGateway(`Jira credential verification failed: ${response.statusText}`);
         
@@ -49,13 +53,7 @@ export async function linkJiraCredentials(req: Request, res: Response, next: Nex
 
 	} catch (error) {
 		logger.error(`Error linking Jira credentials: ${String(error)}`);
-		// Provide more specific feedback if possible
-
-		if (error instanceof Error && error.message.includes('verification failed')) 
-			next(new Error('Invalid Jira username, password, or host.')); // Pass specific error
-		else 
-			next(error); // Pass other errors to central handler
-        
+		next(error);
 	}
 }
 
@@ -105,7 +103,7 @@ export async function jiraLogin(req: Request, res: Response, next: NextFunction)
 
 		if (!response.ok) {
 			logger.info('Failed to log in to Jira-Server.');
-			throw AppError.unauthorized('Failed to log in to Jira-Server.');
+			throw AppError.unauthorized('Failed to log in to Jira-Server.', { code: 'JIRA_AUTH_FAILED' });
 		}
 
 		// Extract session cookie if present (often JSESSIONID)
@@ -166,7 +164,7 @@ export async function updateXrayStatus(req: Request, res: Response, next: NextFu
 
 		if (!response.ok) {
 			const errorBody = await response.text();
-			throw AppError.badGateway(`HTTP error! status: ${response.status}, body: ${errorBody}`);
+			throw AppError.badGateway(`Jira responded with status ${response.status}`, { details: { upstreamStatus: response.status, upstream: errorBody } });
 		}
 
 		// Check content type before parsing JSON

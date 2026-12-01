@@ -59,7 +59,7 @@ export async function handleReportResult(res: Response, reportResult: TestExecut
 		res.json({ htmlFile: htmlContent, reportId: report._id, report });
 	} catch (readError: unknown) {
 		logger.error(`Error reading HTML report: ${readError instanceof Error ? readError.message : String(readError)}`);
-		throw new AppError('Failed to read HTML report file.', 500, undefined, { data: { reportId: report._id } });
+		throw new AppError('Failed to read HTML report file.', 500, undefined, { details: { reportId: report._id } });
 	} finally {
 		// Clean up temporary files after a delay
 		const deletionTime = parseInt(process.env.REPORT_DELETION_TIME ?? '5') * 60000;

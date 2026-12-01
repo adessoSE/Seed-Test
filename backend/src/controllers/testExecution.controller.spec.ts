@@ -488,8 +488,8 @@ describe('TestExecutionController', () => {
 			expect(error).toBeInstanceOf(AppError);
 			expect(error.statusCode).toBe(500);
 			expect(error.message).toContain('Failed to read HTML');
-			// AppError carries reportId in its data property
-			expect(error.data).toEqual({ reportId: 'reportId' });
+			// AppError carries reportId in its details property
+			expect(error.details).toEqual({ reportId: 'reportId' });
 			// scheduleReportDeletion still called in the finally block
 			expect(reportService.scheduleReportDeletion).toHaveBeenCalled();
 		});
