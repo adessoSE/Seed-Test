@@ -378,4 +378,25 @@ describe('AccountManagementComponent', () => {
 			expect(component.searchList()).toContainEqual(appended);
 		});
 	});
+
+	// Regression: a refresh with equal content recreated the project options, which cleared the selected download project
+	describe('download project selection', () => {
+		it('keeps the selected download project when the repository list is refreshed with equal content', async () => {
+			await fixture.whenStable();
+			component.ngSelect()!.options.find(option => option.value === '2')!.select();
+			await fixture.whenStable();
+			expect(component.downloadRepoID).toBe('2');
+			const optionBefore = component.ngSelect()!.options.toArray()[1];
+
+			projectService.repositoriesSignal.set(repositories.map(repo => ({ ...repo })));
+			TestBed.flushEffects();
+			fixture.detectChanges();
+			await fixture.whenStable();
+
+			// Same option instance: the @for is tracked by id, so equal content must not recreate the options
+			expect(component.ngSelect()!.options.toArray()[1]).toBe(optionBefore);
+			expect(component.downloadRepoID).toBe('2');
+			expect(component.ngSelect()!.value).toBe('2');
+		});
+	});
 });

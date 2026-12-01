@@ -342,7 +342,8 @@ export class AccountManagementComponent {
 				},
 				error: (err) => this.notifyFailure('Could not download the project features.', err)
 			});
-		}
+		// Without this message, Download does nothing visible when no project is selected
+		} else this.notify.error('Select a project to download first.');
 	}
 
 	exportProject(repo_id: string) {

@@ -32,7 +32,7 @@
           <div id="DBRepositoriesList">
             <span class="MediumHeadline5">Custom Projects:</span>
             <ul class="st-list">
-              @for (repository of repositories(); track repository; let i = $index) {
+              @for (repository of repositories(); track repository._id; let i = $index) {
                 @if (this.apiService.isCustomRepo(repository)) {
                   <li class="projectListItem">
                     <div class="db-item-list">
@@ -71,7 +71,8 @@
                 <mat-form-field appearance="outline" style="width: 100%;">
                   <mat-label>Project</mat-label>
                   <mat-select #ngSelect [(ngModel)]="downloadRepoID">
-                    @for (repo of searchList(); track repo; let odd = $odd) {
+                    <!-- WHY: track by id, not object: a refresh with equal content must keep the option, or the select drops the selected download project -->
+                    @for (repo of searchList(); track repo._id; let odd = $odd) {
                       <mat-option [value]="repo._id" [class]="{'even-row-mat-option': odd, 'odd-row-mat-option': !odd}">{{repo.repoName}}</mat-option>
                     }
                   </mat-select>
@@ -181,7 +182,7 @@
           <div id="GitHubRepositoriesList">
             <span class="MediumHeadline5">Github Projects:</span>
             <ul class="st-list">
-              @for (repository of repositories(); track repository; let i = $index) {
+              @for (repository of repositories(); track repository._id; let i = $index) {
                 @if (this.apiService.isGithubRepo(repository)) {
                   <li class="projectListItem">
                     <div class="db-item-list">
@@ -231,7 +232,7 @@
           <div id="JiraRepositoriesList">
             <span class="MediumHeadline5">Jira Projects:</span>
             <ul class="st-list">
-              @for (repository of repositories(); track repository; let i = $index) {
+              @for (repository of repositories(); track repository._id; let i = $index) {
                 @if (this.apiService.isJiraRepo(repository)) {
                   <li class="projectListItem">
                     <div class="db-item-list">
