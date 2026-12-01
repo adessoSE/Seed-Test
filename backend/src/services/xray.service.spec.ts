@@ -30,12 +30,10 @@ describe('XrayService', () => {
 		_id: 'user-id',
 		email: 'test@test.com',
 		jira: {
-			AccountName: 'jira-user',
-			AuthMethod: 'basic',
-			Host: 'jira.example.com',
-			Password: Buffer.from('enc'),
-			Password_Nonce: Buffer.from('nonce'),
-			Password_Tag: Buffer.from('tag')
+			accountName: 'jira-user',
+			authMethod: 'basic',
+			host: 'jira.example.com',
+			password: 'enc'
 		}
 	};
 
@@ -48,7 +46,7 @@ describe('XrayService', () => {
 		it('should send DELETE request to correct XRay URL', async () => {
 			mockFetch.mockResolvedValue({ ok: true });
 
-			await xrayService.deleteXrayStep(mockUser as any, 'JIRA-123', 5);
+			await xrayService.deleteXrayStep(mockUser, 'JIRA-123', 5);
 
 			expect(mockFetch).toHaveBeenCalledWith(
 				'https://jira.example.com/rest/raven/1.0/api/test/JIRA-123/step/5/',

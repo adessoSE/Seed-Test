@@ -57,20 +57,18 @@ export interface User {
         /**
          * Account name of the user
          */
-        AccountName: string;
+        accountName: string;
 
         /**
          * Password of the user usually hashed
          */
-        Password: { $binary: { base64: string, subType: string } };
-        Password_Nonce: { $binary: { base64: string, subType: string } };
-        Password_Tag: { $binary: { base64: string, subType: string } };
+        password: string;
 
         /**
          * Address of the jira host
          */
-        Host: string;
+        host: string;
 
-        AuthMethod: string;
+        authMethod: string;
     };
 }

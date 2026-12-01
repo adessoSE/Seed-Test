@@ -34,8 +34,6 @@ jobs:
           # Secrets required by docker-test.yml (no values in the repo)
           ENCRYPTION_SECRET_FROM_WORKFLOW: ${{ secrets.ENCRYPTION_SECRET }}
           SESSION_SECRET_FROM_WORKFLOW: ${{ secrets.SESSION_SECRET }}
-          JIRA_SECRET_FROM_WORKFLOW: ${{ secrets.JIRA_SECRET }}
-          JIRA_SALT_FROM_WORKFLOW: ${{ secrets.JIRA_SALT }}
 
           # Frontend Variables
           API_SERVER_FROM_WORKFLOW: ${{ secrets.API_SERVER }}

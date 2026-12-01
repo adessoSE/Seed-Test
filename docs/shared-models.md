@@ -77,8 +77,6 @@ interface Block {
     name?: string;
     stepDefinitions: StepDefinition;
     repositoryId?: string;
-    repository?: string;
-    source?: string;
     isBackground?: boolean;
     usedAsReference?: boolean;
     multipleScenarios?: MultipleScenario[];
@@ -206,7 +204,7 @@ interface User {
     password?: string;
     transitioned?: boolean;
     github?: { githubToken: string; login: string; id: number; githubRepo?: string };
-    jira?: { AccountName: string; Password: { $binary: { base64: string; subType: string } }; Password_Nonce: { $binary: { base64: string; subType: string } }; Password_Tag: { $binary: { base64: string; subType: string } }; Host: string; AuthMethod: string };
+    jira?: { accountName: string; password: string /* AES-256-GCM, user _id as AAD */; host: string; authMethod: string };
 }
 ```
 
@@ -250,7 +248,7 @@ interface ScenarioReport {
     scenarioId: string;
     overallTestStatus: boolean;
     isSaved?: boolean;
-    scenarioStatuses: ScenarioStatus;
+    scenarioStatuses: ScenarioStatus[];
 }
 ```
 
@@ -323,3 +321,14 @@ The request validation schemas are exported through the package root, `import { 
 | `workgroup.schemas.ts` | `addMemberSchema`, `updateMemberSchema`, `removeMemberSchema` | Workgroup member routes |
 
 The directory listing is the source of truth for the exact set of files.
+
+## Stored data shape, schemaVersion and frozen names
+
+The stored document shapes are versioned by `schemaVersion` in the `_meta` collection and changed only by ordered migrations in `backend/src/database/migrations/` (see the file header there). Rules for changing a stored field: add a migration, bump nothing by hand (the last migration id is the version), update this file, keep import back-compat for 1.x archives.
+
+Cleaned up in 2.0.0 (migrations 002-004): `User.jira` fields are camelCase and the password is one AES-256-GCM string; `Block` references its project only by `repositoryId`; `ScenarioReport.scenarioStatuses` is typed as an array like `StoryReport` (stored data was already an array); `Scenario.testKey` is `string`.
+
+Legacy names, frozen. They match 1.x data and the archive format; do not rename them casually:
+- Collections `User` (singular) and `stepTypes` (lower camel); all others are PascalCase plural (`database/collections.ts`).
+- Story: `issue_number`, `story_id`, `storySource` (domain terms, see CONTEXT.md). `issue_number` stays `number | string` because Jira stories carry string keys such as `PROJ-123`.
+- Story/Repository: `repo_type` on stories versus `repoType` on repositories; Group `member_stories` next to `isSequential`; Workgroup `Repo` and `Members`.

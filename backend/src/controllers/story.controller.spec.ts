@@ -197,7 +197,7 @@ describe('StoryController', () => {
 		it('should return stories from Jira source', async () => {
 			const stories = [{ title: 'Jira Story' }];
 			req.query = { source: 'jira', id: '456' };
-			req.user = { _id: 'user1', jira: { AccountName: 'test' } };
+			req.user = { _id: 'user1', jira: { accountName: 'test' } };
 
 			vi.mocked(externalSyncService.getStoriesFromSource).mockResolvedValue(stories as any);
 
@@ -692,7 +692,7 @@ describe('StoryController', () => {
 		it('should delete from both DB and XRay when xray-enabled header is true', async () => {
 			req.params = { story_id: VALID_STORY_ID, _id: '2' };
 			req.headers = { 'x-xray-enabled': 'true', 'x-test-key': 'TEST-123' };
-			req.user = { _id: 'user1', jira: { AccountName: 'test', Host: 'jira.example.com' } };
+			req.user = { _id: 'user1', jira: { accountName: 'test', host: 'jira.example.com' } };
 
 			vi.mocked(storyService.deleteScenario).mockResolvedValue(undefined);
 			vi.mocked(featureFileService.updateFeatureFile).mockResolvedValue(undefined);
@@ -730,7 +730,7 @@ describe('StoryController', () => {
 		it('should throw when XRay deletion fails', async () => {
 			req.params = { story_id: VALID_STORY_ID, _id: '3' };
 			req.headers = { 'x-xray-enabled': 'true', 'x-test-key': 'TEST-456' };
-			req.user = { _id: 'user1', jira: { AccountName: 'test', Host: 'jira.example.com' } };
+			req.user = { _id: 'user1', jira: { accountName: 'test', host: 'jira.example.com' } };
 
 			vi.mocked(storyService.deleteScenario).mockResolvedValue(undefined);
 			vi.mocked(featureFileService.updateFeatureFile).mockResolvedValue(undefined);
@@ -742,7 +742,7 @@ describe('StoryController', () => {
 		it('should not call XRay when xray-enabled header is absent', async () => {
 			req.params = { story_id: VALID_STORY_ID, _id: '1' };
 			req.headers = {};
-			req.user = { _id: 'user1', jira: { AccountName: 'test' } };
+			req.user = { _id: 'user1', jira: { accountName: 'test' } };
 
 			vi.mocked(storyService.deleteScenario).mockResolvedValue(undefined);
 			vi.mocked(featureFileService.updateFeatureFile).mockResolvedValue(undefined);

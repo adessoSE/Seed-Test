@@ -31,15 +31,6 @@ export interface Block {
     repositoryId?: string;
 
     /**
-     * Name of the repository which the block belongs to
-     */
-    repository?: string;
-
-    /**
-     * Source of the repository the block belongs to
-     */
-    source?: string;  
-    /**
      * If block was saved as a background 
      */
     isBackground ?: boolean;

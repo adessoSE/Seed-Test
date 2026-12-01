@@ -27,17 +27,13 @@ export async function deleteXrayStep(user: User, testKey: string, stepId: number
 
 	try {
 		// 1. Get credentials and build auth header
-		const { AccountName, AuthMethod, Host, Password, Password_Nonce, Password_Tag } = user.jira;
-		const clearPass = externalAccountService.jiraDecryptPassword(
-			Password,
-			Password_Nonce,
-			Password_Tag
-		);
-		const authString = externalAccountService.buildAuthString(AccountName, clearPass, AuthMethod);
-        
+		const { accountName, authMethod, host, password } = user.jira;
+		const clearPass = externalAccountService.jiraDecryptPassword(password, String(user._id));
+		const authString = externalAccountService.buildAuthString(accountName, clearPass, authMethod);
+
 		// 2. Construct XRay API URL — validate host to guard against DB-level tampering
-		requireSafeExternalHost(Host);
-		const url = `https://${Host}/rest/raven/1.0/api/test/${testKey}/step/${stepId}/`;
+		requireSafeExternalHost(host);
+		const url = `https://${host}/rest/raven/1.0/api/test/${testKey}/step/${stepId}/`;
 
 		const options = {
 			method: 'DELETE',

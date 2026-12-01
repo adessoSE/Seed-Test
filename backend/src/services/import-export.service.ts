@@ -279,13 +279,15 @@ async function processImport(archive: ImportArchive, isRenameMode: boolean, repo
 		// An imported block belongs to the user who imports it, not to the owner recorded in the archive
 		blockObject.owner = userId;
 		blockObject.repositoryId = repoId;
-		blockObject.repository = repoName;
+		// 1.x archives carry the project name and source on each block; 2.x stores neither, so they are dropped before any write
+		delete (blockObject as { repository?: unknown }).repository;
+		delete (blockObject as { source?: unknown }).source;
 		const hasConflict = existingBlockNames.has(blockObject.name!);
 
 		if (!isRenameMode && hasConflict) { // OVERWRITE
 			const existingBlock = existingBlocks.find(b => b.name === blockObject.name);
-			// overwriteBlock, not updateBlock: the archive block replaces the stored one, and its project name is the target's
-			await blockService.overwriteBlock(existingBlock!._id!, blockObject, userId, repoName, session, client);
+			// overwriteBlock, not updateBlock: the archive block replaces the stored one
+			await blockService.overwriteBlock(existingBlock!._id!, blockObject, userId, session, client);
 		} else { // RENAME or NO CONFLICT
 			if (isRenameMode && hasConflict) 
 				blockObject.name = findAvailableName(blockObject.name!, existingBlockNames);

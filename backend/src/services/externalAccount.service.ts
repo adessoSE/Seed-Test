@@ -1,70 +1,26 @@
-﻿import { type ObjectId, Binary } from 'mongodb';
-import { scryptSync, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+﻿import { type ObjectId } from 'mongodb';
 import * as userService from './user.service.js'; // To fetch/update the user document
 import { type User } from '@seed-test/shared/models/User.js';
 import { logger } from '../logging.js';
 import { AppError } from '../helpers/AppError.js';
-import { validatedConfig } from '../config.js';
-
-const cryptoAlgorithm = 'aes-256-ccm';
-
-// JIRA_SECRET and JIRA_SALT validated at startup by config.validateConfig();
-// lazy accessor ensures the scrypt key is only derived after validateConfig() runs
-
-function getJiraKey(): Buffer {
-	return scryptSync(validatedConfig.value!.JIRA_SECRET, validatedConfig.value!.JIRA_SALT, 32);
-}
-
-/**
- * Represents the BSON format for binary data
- * (often seen in manual queries or stringified output).
- */
-type BsonBinary = {
-	$binary: {
-		base64: string;
-		subType: string;
-	}
-};
-
-/**
- * Defines the possible input types for the encrypted data, which can be:
- * 1. A raw Buffer.
- * 2. A BSON object (from stringify/parse).
- * 3. A Binary object (directly from the mongodb 6.x+ driver).
- */
-type CipherInput = Buffer | BsonBinary | Binary;
+import { encrypt, decrypt } from '../helpers/cryptoHelper.js';
 
 // --- Jira Credential Encryption/Decryption (Specific to this service) ---
 
-function jiraEncryptPassword(pass: string): { ciphertext: Buffer, nonce: Buffer, tag: Buffer } {
-	const nonce = randomBytes(13);
-	const cipher = createCipheriv(cryptoAlgorithm, getJiraKey(), nonce, { authTagLength: 16 });
-	const ciphertext = Buffer.concat([cipher.update(pass, 'utf8'), cipher.final()]);
-	const tag = cipher.getAuthTag();
-	return { ciphertext, nonce, tag };
-}
-
-export function jiraDecryptPassword(
-	ciphertext: CipherInput,
-	nonce: CipherInput,
-	tag: CipherInput
-): string {
-    
-	// Ensure all inputs are Buffers using the helper
-	const cipherBuffer = toBuffer(ciphertext);
-	const nonceBuffer = toBuffer(nonce);
-	const tagBuffer = toBuffer(tag);
-
-	try {
-		const decipher = createDecipheriv(cryptoAlgorithm, getJiraKey(), nonceBuffer, { authTagLength: 16 });
-		decipher.setAuthTag(tagBuffer);
-		const receivedPlaintext = Buffer.concat([decipher.update(cipherBuffer), decipher.final()]).toString('utf8');
-		return receivedPlaintext;
-	} catch (err) {
-		logger.error(`Jira Decryption Failed: ${String(err)}`);
-		throw new Error('Jira password decryption failed!', { cause: err });
+/**
+ * Decrypts a stored Jira password with AES-256-GCM.
+ * @param password Stored value in 'nonce:cipher:tag' format, as written by updateJiraCredential.
+ * @param userId Owner of the credential. It is the GCM AAD, so the id must match the one used at encryption.
+ * @returns The clear-text Jira password or API token.
+ * @throws Error when authentication fails (wrong user id, tampered data or wrong key).
+ */
+export function jiraDecryptPassword(password: string, userId: string | ObjectId): string {
+	const clearPassword = decrypt(password, userId.toString());
+	if (clearPassword === null) {
+		logger.error('Jira Decryption Failed: authentication failed (wrong user id or tampered data)');
+		throw new Error('Jira password decryption failed!');
 	}
-
+	return clearPassword;
 }
 
 /**
@@ -92,14 +48,16 @@ export async function updateJiraCredential(
 	host: string,
 	jiraAuthMethod: string
 ): Promise<void> {
-	const { ciphertext, nonce, tag } = jiraEncryptPassword(jiraClearPassword);
+	// The owner id is the GCM AAD: a password copied onto another user's record fails to decrypt
+	const encryptedPassword = encrypt(jiraClearPassword, userId.toString());
+	if (!encryptedPassword)
+		throw AppError.badRequest('Jira password must not be empty.');
+
 	const jiraCredentials = {
-		AccountName: username,
-		Password: ciphertext, // Store Buffer directly if possible, or handle binary structure
-		Password_Nonce: nonce,
-		Password_Tag: tag,
-		Host: host,
-		AuthMethod: jiraAuthMethod
+		accountName: username,
+		password: encryptedPassword,
+		host: host,
+		authMethod: jiraAuthMethod
 	};
 
 	const user = await userService.getUserById(userId);
@@ -108,7 +66,7 @@ export async function updateJiraCredential(
 
 
 	// Only the jira key is sent: spreading the full user would re-write the password and could revert a concurrent password change.
-	const updatedFields: Partial<User> = { jira: jiraCredentials as unknown as User['jira'] }; // Cast needed due to Buffer/Binary discrepancy
+	const updatedFields: Partial<User> = { jira: jiraCredentials };
 	await userService.updateUser(userId, updatedFields);
 }
 
@@ -126,9 +84,9 @@ export async function disconnectJira(userId: string | ObjectId): Promise<void> {
 
 export async function updateGithubToken(userId: string | ObjectId, token: string, githubProfile: { login: string; id: number }): Promise<void> {
 	const user = await userService.getUserById(userId);
-	if (!user) 
+	if (!user)
 		throw AppError.notFound('User not found for updating GitHub token.');
-    
+
 	// Only the github key is sent: spreading the full user would re-write the password and could revert a concurrent password change.
 	const updatedFields: Partial<User> = {
 		github: {
@@ -160,30 +118,4 @@ export function checkValidGithubFormat(userName?: string, repoName?: string): bo
 	const githubUsernameCheck = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
 	const githubReponameCheck = /^([a-z\d._-]){0,100}$/i;
 	return !!(githubUsernameCheck.test(userName) && githubReponameCheck.test(repoName));
-}
-
-// --- Helper functions ---
-/**
- * Helper function to safely convert any supported crypto input type into a Buffer.
- * @param input The data to convert.
- * @returns A Buffer instance.
- */
-function toBuffer(input: CipherInput): Buffer {
-	// Priority 1: Already a Buffer
-	if (Buffer.isBuffer(input)) 
-		return input;
-    
-    
-	// Priority 2: MongoDB v6+ Binary type (has a .buffer property)
-	// We check for 'instanceof' for robustness.
-	if (input instanceof Binary) 
-	// input.buffer is a standard Uint8Array. We must convert it to a full Node.js Buffer
-		return Buffer.from(input.buffer);
-    
-
-	// Priority 3: BSON object structure (e.g., from logs or older drivers)
-	// Check if input is a plain object and has the $binary key
-	return Buffer.from(input.$binary.base64, 'base64');
-    
-
 }

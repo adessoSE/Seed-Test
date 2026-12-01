@@ -121,12 +121,12 @@ describe('BlockService', () => {
 
 		it('writes only the editable fields that were provided', async () => {
 			mockBlockCollection.findOneAndUpdate.mockResolvedValue({ _id: new ObjectId(blockId) });
-			const body = { name: 'Renamed', source: 'src', isBackground: true, stepDefinitions: {} } as any;
+			const body = { name: 'Renamed', isBackground: true, stepDefinitions: {} } as any;
 
 			await blockService.updateBlock(blockId, body, userId);
 
 			const update = mockBlockCollection.findOneAndUpdate.mock.calls[0][1];
-			expect(update.$set).toEqual({ name: 'Renamed', source: 'src', isBackground: true, stepDefinitions: {} });
+			expect(update.$set).toEqual({ name: 'Renamed', isBackground: true, stepDefinitions: {} });
 		});
 
 		it('ignores ownership fields even when a caller sends them', async () => {
@@ -166,22 +166,21 @@ describe('BlockService', () => {
 	});
 
 	describe('overwriteBlock (import overwrite)', () => {
-		it('sets the target repository name and never writes ownership fields', async () => {
+		it('never writes ownership fields or the project name', async () => {
 			mockBlockCollection.findOneAndUpdate.mockResolvedValue({ _id: new ObjectId(blockId) });
-			// The archive carries the source project's name and ownership fields of its own
+			// The archive carries ownership fields of its own
 			const archiveBlock = {
 				name: 'Shared',
 				stepDefinitions: {},
-				repository: 'SourceProject',
 				repositoryId: repoId,
 				owner: new ObjectId().toHexString()
 			} as any;
 
-			await blockService.overwriteBlock(blockId, archiveBlock, userId, 'ExistingProject');
+			await blockService.overwriteBlock(blockId, archiveBlock, userId);
 
 			const [filter, update] = mockBlockCollection.findOneAndUpdate.mock.calls[0];
 			expect(filter).toEqual({ _id: new ObjectId(blockId), owner: new ObjectId(userId) });
-			expect(update.$set).toEqual({ name: 'Shared', stepDefinitions: {}, repository: 'ExistingProject' });
+			expect(update.$set).toEqual({ name: 'Shared', stepDefinitions: {} });
 			expect(update.$set).not.toHaveProperty('repositoryId');
 			expect(update.$set).not.toHaveProperty('owner');
 			expect(update.$set).not.toHaveProperty('_id');
@@ -191,11 +190,11 @@ describe('BlockService', () => {
 			mockBlockCollection.findOneAndUpdate.mockResolvedValue({ _id: new ObjectId(blockId) });
 			const archiveBlock = { name: 'Shared', stepDefinitions: {} } as any;
 
-			await blockService.overwriteBlock(blockId, archiveBlock, userId, 'ExistingProject');
+			await blockService.overwriteBlock(blockId, archiveBlock, userId);
 
 			// A stored multipleScenarios or usedAsReference from before the import must not survive it
 			const update = mockBlockCollection.findOneAndUpdate.mock.calls[0][1];
-			expect(update.$unset).toEqual({ source: '', isBackground: '', usedAsReference: '', multipleScenarios: '' });
+			expect(update.$unset).toEqual({ isBackground: '', usedAsReference: '', multipleScenarios: '' });
 			expect(update.$set).not.toHaveProperty('multipleScenarios');
 		});
 
@@ -203,14 +202,13 @@ describe('BlockService', () => {
 			mockBlockCollection.findOneAndUpdate.mockResolvedValue({ _id: new ObjectId(blockId) });
 			const archiveBlock = {
 				name: 'Full',
-				source: 'src',
 				isBackground: false,
 				usedAsReference: true,
 				stepDefinitions: {},
 				multipleScenarios: []
 			} as any;
 
-			await blockService.overwriteBlock(blockId, archiveBlock, userId, 'ExistingProject');
+			await blockService.overwriteBlock(blockId, archiveBlock, userId);
 
 			// MongoDB rejects an empty $unset, so the operator is left out
 			const update = mockBlockCollection.findOneAndUpdate.mock.calls[0][1];

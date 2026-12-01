@@ -37,26 +37,20 @@ enum Sources {
  * @param jiraUser User's Jira credentials object.
  * @returns Array of repository objects { _id, repoName, source }.
  */
-export async function getJiraRepos(jiraUser: User['jira']): Promise<{ _id: string; repoName: string; source: string }[]> {
+export async function getJiraRepos(jiraUser: User['jira'], userId: string): Promise<{ _id: string; repoName: string; source: string }[]> {
 	if (!jiraUser) return [];
 	const {
-		Host,
-		AccountName,
-		Password,
-		Password_Nonce,
-		Password_Tag,
-		AuthMethod
+		host,
+		accountName,
+		password,
+		authMethod
 	} = jiraUser;
-	const jiraClearPassword = jiraDecryptPassword(
-		Password,
-		Password_Nonce,
-		Password_Tag
-	);
+	const jiraClearPassword = jiraDecryptPassword(password, userId);
 	const repoNames = await requestJiraRepos(
-		Host,
-		AccountName,
+		host,
+		accountName,
 		jiraClearPassword,
-		AuthMethod
+		authMethod
 	);
 	return storeJiraRepos(repoNames);
 }
@@ -281,9 +275,9 @@ export async function getStoriesFromSource(user: User, query: { [key: string]: s
 		if (!/^[A-Za-z][A-Za-z0-9_-]+$/.test(projectKey)) 
 			throw AppError.badRequest('Invalid Jira project key format');
         
-		const { AccountName, AuthMethod, Host, Password, Password_Nonce, Password_Tag } = user.jira;
-		const clearPass = jiraDecryptPassword(Password, Password_Nonce, Password_Tag);
-		const authString = buildAuthString(AccountName, clearPass, AuthMethod);
+		const { accountName, authMethod, host, password } = user.jira;
+		const clearPass = jiraDecryptPassword(password, String(user._id));
+		const authString = buildAuthString(accountName, clearPass, authMethod);
 
 		const options: RequestInit = { method: 'GET', headers: { 'cache-control': 'no-cache', Authorization: authString } };
 
@@ -294,9 +288,9 @@ export async function getStoriesFromSource(user: User, query: { [key: string]: s
 		const preConditionMap: JiraPreCondition[] = [];
 
 		// Defense-in-depth: validate host before constructing outbound URL
-		requireSafeExternalHost(Host);
+		requireSafeExternalHost(host);
 		const jql = `project="${projectKey}" AND (labels=Seed-Test OR issuetype=Test OR issuetype="Test Set" OR issuetype="Pre-Condition")`;
-		const searchUrl = `https://${Host}/rest/api/2/search?jql=${encodeURIComponent(jql)}&startAt=0&maxResults=200`;
+		const searchUrl = `https://${host}/rest/api/2/search?jql=${encodeURIComponent(jql)}&startAt=0&maxResults=200`;
 		const response = await fetch(searchUrl, options);
 		if (!response.ok) throw AppError.badGateway(`Jira API error: ${response.status}`);
         
@@ -326,7 +320,7 @@ export async function getStoriesFromSource(user: User, query: { [key: string]: s
 			}
 
 			if (issue.fields.issuetype.name === 'Test') {
-				const { scenarioList, testStepDescription } = await xrayService.handleTestIssue(issue, options, Host);
+				const { scenarioList, testStepDescription } = await xrayService.handleTestIssue(issue, options, host);
                 
 				const finalPreConditions = (issue.fields.customfield_14229 ?? [])
 					.map((preConKey: string) => preConditionMap.find(p => p.preConditionKey === preConKey))
@@ -341,7 +335,7 @@ export async function getStoriesFromSource(user: User, query: { [key: string]: s
 					issue_number: issue.key,
 					storySource: 'jira',
 					sourceSteps: testStepDescription,
-					host: Host,
+					host: host,
 					preConditions: finalPreConditions,
 					assignee: issue.fields.assignee?.name ?? 'unassigned',
 					// Shared Story model declares this as `string`, but the frontend relies on an

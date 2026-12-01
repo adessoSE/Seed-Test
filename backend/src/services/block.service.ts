@@ -46,12 +46,11 @@ export async function getBlocks(repoId: string): Promise<Block[]> {
 }
 
 /**
- * Block fields a client may change through an update. Ownership fields (owner, repositoryId,
- * repository) are intentionally absent: they are set once at creation. Writing them on update
+ * Block fields a client may change through an update. Ownership fields (owner, repositoryId) are intentionally absent: they are set once at creation. Writing them on update
  * would let a rename that omits repositoryId erase the block's repository link, so it would
  * disappear from getBlocks.
  */
-const editableBlockFields = ['name', 'source', 'isBackground', 'usedAsReference', 'stepDefinitions', 'multipleScenarios'] as const;
+const editableBlockFields = ['name', 'isBackground', 'usedAsReference', 'stepDefinitions', 'multipleScenarios'] as const;
 
 /**
  * Picks the editable fields that are defined on a block. Ownership fields are never copied.
@@ -97,16 +96,14 @@ export async function updateBlock(blockId: string, updatedBlock: Block, userId: 
 /**
  * Overwrites an existing block with the content of an imported block. Unlike updateBlock, the archive is the
  * complete state of the block: editable fields the archive lacks are removed, so no stale value survives the import.
- * The repository field is set to the target project, because the archive carries the source project's name.
  * Ownership fields (_id, owner, repositoryId) are never written; the filter checks the stored owner.
  * @param blockId The ID of the existing block to overwrite.
  * @param archiveBlock The block read from the archive. Only its editable fields are used.
  * @param userId The ID of the importing user; must match the stored owner.
- * @param repository The name of the target project, written to the block's repository field.
  * @param session Optional ClientSession for transaction support.
  * @returns The overwritten block document, or null when no block matches the ID and owner.
  */
-export async function overwriteBlock(blockId: string, archiveBlock: Block, userId: string, repository: string, session?: ClientSession, client?: MongoClient): Promise<unknown> {
+export async function overwriteBlock(blockId: string, archiveBlock: Block, userId: string, session?: ClientSession, client?: MongoClient): Promise<unknown> {
 	const db = dbFor(client);
 	const fields = pickEditableFields(archiveBlock);
 	// CASE 1: an editable field missing from the archive block is unset, not kept, so the stored block matches the archive.
@@ -116,7 +113,7 @@ export async function overwriteBlock(blockId: string, archiveBlock: Block, userI
 	return db.collection<BlockDoc>(COLLECTIONS.CustomBlocks).findOneAndUpdate(
 		{ _id: oid(blockId), owner: oid(userId) },
 		{
-			$set: mongoSanitize({ ...fields, repository }) as Partial<BlockDoc>,
+			$set: mongoSanitize(fields) as Partial<BlockDoc>,
 			// MongoDB rejects an empty $unset, so the operator is only added when a field is missing
 			...(missingFields.length > 0 ? { $unset: unset } : {})
 		},
