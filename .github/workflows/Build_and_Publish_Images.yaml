@@ -76,20 +76,3 @@ jobs:
       - name: Push Docker Image to Docker Hub as latest
         if: ${{ startsWith(github.event.release.name, 'Seed-Test_v') }}
         run: docker push ${{ secrets.DOCKER_USERNAME }}/seed-test-demo:latest
-
-      - name: Post success message
-        uses: ./actions/notifyTeams
-        with:
-          title: "Publish Release DockerHub 🐳🌐"
-          text: "Publishing Images for release ${{ github.event.release.name }} successfully."
-          style: "success"
-          webhook: ${{ secrets.MS_TEAMS_WEBHOOK_URI }}
-
-      - name: Post error message
-        if: ${{ failure() }}
-        uses: ./actions/notifyTeams
-        with:
-          title: "Publish Release DockerHub 🐳🌐❌"
-          text: "Publishing Images for release ${{ github.event.release.name }} failed."
-          style: "failure"
-          webhook: ${{ secrets.MS_TEAMS_WEBHOOK_URI }}

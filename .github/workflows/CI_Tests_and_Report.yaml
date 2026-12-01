@@ -53,21 +53,6 @@ jobs:
           docker compose -f docker-test.yml up -d --wait
           
 
-      - name: Send failure notification
-        if: ${{ failure() }}
-        continue-on-error: true
-        uses: ./actions/fullReport
-        with:
-          prnumber: ${{ github.event.pull_request.number }}
-          originBranch: ${{ github.event.pull_request.head.ref }}
-          destinationBranch: ${{ github.event.pull_request.base.ref }}
-          requestor: ${{ github.event.pull_request.user.login }}
-          date: ${{ github.event.pull_request.created_at }}
-          description: ${{ github.event.pull_request.body }}
-          dockerStatus: "failed"
-          workflowLink: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          webhook: ${{ secrets.MS_TEAMS_WEBHOOK_URI_TEST }}
-
       # Execute npm test in the backend container
       - name: Run npm test backend
         run: |
@@ -180,35 +165,3 @@ jobs:
       - name: Show backend container logs
         run: docker logs Seed-backend
         if: ${{ failure() }}
-
-      # SEND FULL REPORT
-      - name: Send Teams Message
-        # Notification only: a broken Teams webhook must not fail the build
-        continue-on-error: true
-        uses: ./actions/fullReport
-        with:
-          prnumber: ${{ github.event.pull_request.number }}
-          prlink: ${{ github.event.pull_request.html_url }}
-          originBranch: ${{ github.event.pull_request.head.ref }}
-          destinationBranch: ${{ github.event.pull_request.base.ref }}
-          requestor: ${{ github.event.pull_request.user.login }}
-          date: ${{ github.event.pull_request.created_at }}
-          description: ${{ github.event.pull_request.body }}
-          dockerStatus: "success"
-          frontendSuitsPassed: ${{ steps.passed-total-frontend.outputs.passedSuites }}
-          frontendSuitsFailed: ${{ steps.passed-total-frontend.outputs.failedSuites }}
-          frontendTestsPassed: ${{ steps.passed-total-frontend.outputs.passedTests }}
-          frontendTestsFailed: ${{ steps.passed-total-frontend.outputs.failedTests }}
-          frontendBottomText: ${{ steps.passed-total-frontend.outputs.bottomText }}
-          backendSuitsPassed: ${{ steps.passed-total-backend.outputs.passedSuites }}
-          backendSuitsFailed: ${{ steps.passed-total-backend.outputs.failedSuites }}
-          backendTestsPassed: ${{ steps.passed-total-backend.outputs.passedTests }}
-          backendTestsFailed: ${{ steps.passed-total-backend.outputs.failedTests }}
-          backendBottomText: ${{ steps.passed-total-backend.outputs.bottomText }}
-          sanityScenariosPassed: ${{ steps.passed-total-sanity.outputs.passedScenarios }}
-          sanityScenariosFailed: ${{ steps.passed-total-sanity.outputs.failedScenarios }}
-          sanityStepsPassed: ${{ steps.passed-total-sanity.outputs.passedSteps }}
-          sanityStepsFailed: ${{ steps.passed-total-sanity.outputs.failedSteps }}
-          sanityStepsSkipped: ${{ steps.passed-total-sanity.outputs.skippedSteps }}
-          workflowLink: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          webhook: ${{ secrets.MS_TEAMS_WEBHOOK_URI_TEST }}
