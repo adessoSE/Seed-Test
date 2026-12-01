@@ -1,43 +1,56 @@
-# `dependabot.yml` file with updates
-
+# Dependabot version updates. Dependencies come from the root package-lock.json (npm workspaces),
+# so npm is watched on "/" only; per-package lockfiles do not exist.
 version: 2
 updates:
-# Configuration for npm updates in frontend
 - package-ecosystem: "npm"
-  directory: "/frontend"
+  directory: "/"
+  target-branch: "dev"
   schedule:
     interval: "weekly"
     day: "thursday"
-    # Raise pull requests for version updates
-    # to npm against the `dev` branch
-  target-branch: "dev"
   groups:
-      angular:
-        applies-to: version-updates
-        patterns:
-          - "@angular*"  # This includes all sub-packages starting with "@angular"
-          - "@ng*"  # any other Angular-related packages here
-        update-types:
+    angular:
+      applies-to: version-updates
+      patterns:
+        - "@angular*"
+        - "@ng*"
+      update-types:
         - "patch"
         - "minor"
-
-      angular-security-updates:
-        applies-to: security-updates
-        patterns:
-          - "@angular*"  # This includes all sub-packages starting with "@angular"
-          - "@ng*"  # any other Angular-related packages here
-        update-types:
+    angular-security-updates:
+      applies-to: security-updates
+      patterns:
+        - "@angular*"
+        - "@ng*"
+      update-types:
         - "patch"
         - "minor"
   ignore:
   - dependency-name: "@angular*"
     update-types: ["version-update:semver-major"]
 
-# Configuration for npm updates in backend
-- package-ecosystem: "npm"
+- package-ecosystem: "github-actions"
+  directory: "/"
+  target-branch: "dev"
+  schedule:
+    interval: "weekly"
+    day: "thursday"
+
+# One entry per Dockerfile directory
+- package-ecosystem: "docker"
   directory: "/backend"
-  # Raise pull requests for version updates
-  # to npm against the `dev` branch
+  target-branch: "dev"
+  schedule:
+    interval: "weekly"
+    day: "thursday"
+- package-ecosystem: "docker"
+  directory: "/frontend"
+  target-branch: "dev"
+  schedule:
+    interval: "weekly"
+    day: "thursday"
+- package-ecosystem: "docker"
+  directory: "/"
   target-branch: "dev"
   schedule:
     interval: "weekly"
