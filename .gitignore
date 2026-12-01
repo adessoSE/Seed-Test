@@ -104,9 +104,6 @@ CLAUDE.local.md
 .claude/*
 !.claude/settings.json
 !.claude/agents/
-!.claude/skills/
-.claude/skills/*
-!.claude/skills/seed-review/
 **/.agents/
 frontend/.claude/
 backend/.claude/

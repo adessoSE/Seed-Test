@@ -85,7 +85,7 @@ Once you have Docker installed, the process of setting up Seed is straightforwar
    - Open a terminal.
    - Navigate to the directory where you placed the `docker-compose.yml` and `.env` files using the `cd` command. For instance:
      ```
-     cd C:/seed-test
+     cd path/to/seed-test
      ```
    - Execute the following command to start the Seed application in the background:
      ```

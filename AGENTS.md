@@ -26,7 +26,7 @@ Monorepo (npm workspaces): `backend/` (Express 5, TypeScript, raw MongoDB driver
 - Third-party library APIs: Context7 (`resolve-library-id`, then `query-docs`), if available.
 
 ## Workflow and orchestration
-- Bugs: `tdd` skill (failing regression spec first, then the fix). Reviews: `code-review` skill, run the Standards and Spec axes separately. Writing agent documents (this file, skills): `writing-for-agents` skill.
+- Bugs: write a failing regression spec first, then the fix. Reviews: the `code-reviewer` agent (`.claude/agents/code-reviewer.md`).
 - Give each subagent an explicit file scope; it must not touch files outside it.
 
 ## Commands
