@@ -39,8 +39,8 @@ async function makeCollection(dbo: Db, name: string): Promise<void> {
 		console.log(''); // New line
 	} catch (error: unknown) {
 		console.error(`\x1b[31m Error creating collection: ${name}\n\x1b[0m`, error instanceof Error ? error.message : String(error));
-		// Decide if script should exit on error
-		// throw error; 
+		// A failed collection leaves a half-installed database: rethrow so the setup exits 1
+		throw error;
 	}
 }
 

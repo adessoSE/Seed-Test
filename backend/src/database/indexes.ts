@@ -47,6 +47,8 @@ export async function ensureIndexes(db: Db): Promise<void> {
 	// Repositories — filtered by owner on every repo-list load; compound for name+type lookups
 	await db.collection(COLLECTIONS.Repositories).createIndex({ owner: 1 });
 	await db.collection(COLLECTIONS.Repositories).createIndex({ repoName: 1, repoType: 1 });
+	// Repositories — listed by source (repoType) for the Jira/GitHub repository sync
+	await db.collection(COLLECTIONS.Repositories).createIndex({ repoType: 1 });
 	// Repositories — the authorize middleware looks up the repository by story id on every story request (multikey)
 	await db.collection(COLLECTIONS.Repositories).createIndex({ stories: 1 });
 	// Only custom (db) repositories are unique per owner. Jira and GitHub repositories are stored with owner ''
