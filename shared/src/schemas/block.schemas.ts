@@ -6,8 +6,6 @@ export const saveBlockSchema = z.object({
 	repositoryId: z.string().min(1, 'Repository ID is required'),
 	name: z.string().optional(),
 	owner: z.string().optional(),
-	repository: z.string().optional(),
-	source: z.string().optional(),
 	isBackground: z.boolean().optional(),
 	usedAsReference: z.boolean().optional(),
 	stepDefinitions: stepDefinitionSchema,
@@ -18,8 +16,6 @@ export const saveBlockSchema = z.object({
 export const updateBlockSchema = z.object({
 	name: z.string().optional(),
 	owner: z.string().optional(),
-	repository: z.string().optional(),
-	source: z.string().optional(),
 	isBackground: z.boolean().optional(),
 	usedAsReference: z.boolean().optional(),
 	stepDefinitions: stepDefinitionSchema.passthrough(),

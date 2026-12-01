@@ -78,15 +78,15 @@ export async function ownerEmail(): Promise<string> {
 export async function openMemberContext(
 	browser: Browser,
 	member: APIRequestContext,
-	runtimeErrors: string[] = [],
+	runtimeErrors: string[] = []
 ): Promise<{ context: BrowserContext; page: Page }> {
 	const state = await member.storageState();
 	const localStorage = [
 		{ name: 'login', value: 'true' },
-		...Object.entries(BACKEND_INFO).map(([name, value]) => ({ name, value })),
+		...Object.entries(BACKEND_INFO).map(([name, value]) => ({ name, value }))
 	];
 	const context = await browser.newContext({
-		storageState: { cookies: state.cookies, origins: [{ origin: BASE_URL, localStorage }] },
+		storageState: { cookies: state.cookies, origins: [{ origin: BASE_URL, localStorage }] }
 	});
 	const page = await context.newPage();
 	page.on('pageerror', error => runtimeErrors.push(`pageerror (member): ${error.message}`));

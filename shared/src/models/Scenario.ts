@@ -1,85 +1,85 @@
-import { MultipleScenario } from './MuiltipleScenario.js';
-import {StepDefinition} from './StepDefinition.js';
+import { type MultipleScenario } from './MuiltipleScenario.js';
+import {type StepDefinition} from './StepDefinition.js';
 
 /**
  * Interface of the Scenario
  */
 export interface Scenario {
 
-    /**
+	/**
      * Number of scenario created in the story
      */
-    scenario_id: number;
+	scenario_id: number;
 
-    /**
+	/**
      * Name of the scenario
      */
-    name: string;
+	name: string;
 
-    /**
+	/**
      * Step definitions in the scenario
      */
-    stepDefinitions: StepDefinition;
+	stepDefinitions: StepDefinition;
 
-    /**
+	/**
      * Comment in this scenario
      */
-    comment: string;
+	comment: string;
 
-    /**
+	/**
      * If the last test was successfull or not
      */
-    lastTestPassed?: boolean;
+	lastTestPassed?: boolean;
 
-    /**
+	/**
      * If the scenario got saved
      */
-    saved?: boolean;
+	saved?: boolean;
 
-    /**
+	/**
      * Wait time between the steps
      */
-    stepWaitTime?: number;
+	stepWaitTime?: number;
 
-    /**
+	/**
      * Selected browser to execute the test on
      */
-    browser?: string;
+	browser?: string;
 
-    /**
+	/**
      * Selected emultaor to execute the test with
      */
-    emulator?: string;
-    /**
+	emulator?: string;
+	/**
      * If scenario has a reference among a steps
      */
-    hasRefBlock?: boolean;
+	hasRefBlock?: boolean;
 
 
-    /**
+	/**
      * Width of the window for the test
      */
-    width?: number;
+	width?: number;
 
-    /**
+	/**
      * Height of the window for the test
      */
 
-    height?: number;
+	height?: number;
 
-    /**
+	/**
      * Id of corresponding test run in xray
      */
-    testRunSteps?: { testRunId: number; testRunStepId: number, testExecKey: string}[];
+	testRunSteps?: { testRunId: number; testRunStepId: number, testExecKey: string}[];
 
-    /*
+	/*
     * Xray test key
     */
-    testKey?: String;
+	testKey?: string;
 
-     /**
+	/**
      * Multiple scenarios
      */
 
-    multipleScenarios?: MultipleScenario[];
+	multipleScenarios?: MultipleScenario[];
 }

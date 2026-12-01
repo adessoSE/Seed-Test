@@ -1,11 +1,11 @@
 import { type ObjectId } from 'mongodb';
-import type reporter from 'cucumber-html-reporter';
+import type { CucumberHtmlReporterOptions } from 'tolkira/compat/cucumber-html-reporter';
 import { type ExecutionMode, type GroupReport, type PassedCount, type ScenarioStatus, type StepStatus } from '../models/models.js';
 
 /**
  * Cucumber JSON report shapes and MongoDB document shapes for stored test reports.
  * Only the fields the analysis/upload code actually reads are modeled — the real
- * cucumber-html-reporter/Cucumber JSON payloads carry many more fields.
+ * Cucumber JSON payloads carry many more fields.
  */
 
 /** A tag on a Cucumber feature or scenario element (e.g. `@storyId_scenarioId`). */
@@ -58,7 +58,7 @@ export interface ReportDoc {
 	// Present on GenericReport (models.ts) but never actually populated at runtime — kept here only
 	// so report class instances remain structurally assignable to/from ReportDoc at service boundaries
 	storiesTested?: unknown;
-	reportOptions?: reporter.Options & Record<string, unknown>;
+	reportOptions?: CucumberHtmlReporterOptions & Record<string, unknown>;
 	isSaved?: boolean;
 	// GenericReport (models.ts) declares smallReport as `string`, but uploadReport actually stores the
 	// inserted document's ObjectId — accept both so report class instances remain assignable here

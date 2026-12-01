@@ -363,12 +363,10 @@ describe('JiraController', () => {
 			_id: new ObjectId(VALID_ID),
 			email: 'test@seed.de',
 			jira: {
-				AccountName: 'jiraUser',
-				Password: 'encryptedPass',
-				Password_Nonce: 'nonce123',
-				Password_Tag: 'tag456',
-				AuthMethod: 'bearer',
-				Host: VALID_HOST
+				accountName: 'jiraUser',
+				password: 'encryptedPass',
+				authMethod: 'bearer',
+				host: VALID_HOST
 			}
 		};
 
@@ -388,7 +386,7 @@ describe('JiraController', () => {
 			await controller.updateXrayStatus(req, res, next);
 
 			expect(mockedExternalAccountService.jiraDecryptPassword).toHaveBeenCalledWith(
-				'encryptedPass', 'nonce123', 'tag456'
+				'encryptedPass', VALID_ID
 			);
 			// URL should include status as a query parameter
 			const fetchCall = vi.mocked(fetch).mock.calls[0];

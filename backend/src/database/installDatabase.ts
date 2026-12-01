@@ -1,4 +1,5 @@
 import { type MongoClient, type Db, type Document } from 'mongodb';
+import { COLLECTIONS } from './collections.js';
 import { exit } from 'process';
 import * as dbConnector from './DbConnector.js';
 import { stepDefs } from './stepTypes.js';
@@ -24,7 +25,7 @@ async function makeCollection(dbo: Db, name: string): Promise<void> {
 		console.log(`Collection ${name} created!`);
 
 		// Insert initial data for stepTypes
-		if (name === 'stepTypes') {
+		if (name === COLLECTIONS.StepTypes) {
 			console.log('Inserting stepType documents:');
 			// Assuming stepDefs returns the correct type array
 			const stepTypesData = stepDefs(); 
@@ -38,8 +39,8 @@ async function makeCollection(dbo: Db, name: string): Promise<void> {
 		console.log(''); // New line
 	} catch (error: unknown) {
 		console.error(`\x1b[31m Error creating collection: ${name}\n\x1b[0m`, error instanceof Error ? error.message : String(error));
-		// Decide if script should exit on error
-		// throw error; 
+		// A failed collection leaves a half-installed database: rethrow so the setup exits 1
+		throw error;
 	}
 }
 
@@ -55,23 +56,23 @@ async function installDatabase(): Promise<void> {
 		const dbo = dbConnector.getConnection(); // Get the Db instance
 
 		console.log('Starting: stepTypes');
-		await makeCollection(dbo, 'stepTypes');
+		await makeCollection(dbo, COLLECTIONS.StepTypes);
 		console.log('Starting: Stories');
-		await makeCollection(dbo, 'Stories');
+		await makeCollection(dbo, COLLECTIONS.Stories);
 		console.log('Starting: User');
-		await makeCollection(dbo, 'User');
+		await makeCollection(dbo, COLLECTIONS.User);
 		console.log('Starting: Repositories');
-		await makeCollection(dbo, 'Repositories');
+		await makeCollection(dbo, COLLECTIONS.Repositories);
 		console.log('Starting: PwResetRequests');
-		await makeCollection(dbo, 'PwResetRequests');
+		await makeCollection(dbo, COLLECTIONS.PwResetRequests);
 		console.log('Starting: CustomBlocks');
-		await makeCollection(dbo, 'CustomBlocks');
+		await makeCollection(dbo, COLLECTIONS.CustomBlocks);
 		console.log('Starting: Workgroups');
-		await makeCollection(dbo, 'Workgroups');
+		await makeCollection(dbo, COLLECTIONS.Workgroups);
 		console.log('Starting: ReportData');
-		await makeCollection(dbo, 'ReportData');
+		await makeCollection(dbo, COLLECTIONS.ReportData);
 		console.log('Starting: Reports');
-		await makeCollection(dbo, 'Reports');
+		await makeCollection(dbo, COLLECTIONS.Reports);
 		console.log('Starting: GridFS buckets (implicitly created on first use)');
 		// GridFS collections (fs.files, fs.chunks) are created automatically by MongoDB driver
 

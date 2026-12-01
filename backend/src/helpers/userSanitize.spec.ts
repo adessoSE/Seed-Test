@@ -15,12 +15,10 @@ const fullUser: User = {
 		githubRepo: 'my-repo'
 	},
 	jira: {
-		AccountName: 'jira-user',
-		Password: { $binary: { base64: 'encrypted==', subType: '00' } },
-		Password_Nonce: { $binary: { base64: 'nonce==', subType: '00' } },
-		Password_Tag: { $binary: { base64: 'tag==', subType: '00' } },
-		Host: 'https://jira.example.com',
-		AuthMethod: 'basic'
+		accountName: 'jira-user',
+		password: 'aabbcc:ddeeff:112233',
+		host: 'https://jira.example.com',
+		authMethod: 'basic'
 	}
 };
 
@@ -41,12 +39,10 @@ describe('sanitizeUser', () => {
 		expect(result.github).not.toHaveProperty('githubToken');
 	});
 
-	it('should strip jira.Password, jira.Password_Nonce, and jira.Password_Tag from the output', () => {
+	it('should strip jira.password from the output', () => {
 		const result = sanitizeUser(fullUser);
 		expect(result.jira).toBeDefined();
-		expect(result.jira).not.toHaveProperty('Password');
-		expect(result.jira).not.toHaveProperty('Password_Nonce');
-		expect(result.jira).not.toHaveProperty('Password_Tag');
+		expect(result.jira).not.toHaveProperty('password');
 	});
 
 	it('should keep safe fields: _id, email, github.login, github.id, github.githubRepo', () => {
@@ -58,11 +54,11 @@ describe('sanitizeUser', () => {
 		expect(result.github?.githubRepo).toBe('my-repo');
 	});
 
-	it('should keep safe jira fields: AccountName, Host, AuthMethod', () => {
+	it('should keep safe jira fields: accountName, host, authMethod', () => {
 		const result = sanitizeUser(fullUser);
-		expect(result.jira?.AccountName).toBe('jira-user');
-		expect(result.jira?.Host).toBe('https://jira.example.com');
-		expect(result.jira?.AuthMethod).toBe('basic');
+		expect(result.jira?.accountName).toBe('jira-user');
+		expect(result.jira?.host).toBe('https://jira.example.com');
+		expect(result.jira?.authMethod).toBe('basic');
 	});
 
 	it('should handle undefined github gracefully', () => {

@@ -194,7 +194,7 @@ Each step runs with `this` set to the world of the selected runner:
 
 - Reports are deleted automatically after `REPORT_DELETION_TIME` minutes (see `backend/.env.example`).
 - The report service stores reports in MongoDB; the `reportId` is returned by the API.
-- HTML report: grouped JSON → Cucumber reporter → `cucumber-html-reporter`.
+- HTML report: grouped JSON → Cucumber reporter → `tolkira` (compat shim `tolkira/compat/cucumber-html-reporter`, one self-contained HTML file, no CDN assets).
 
 ## Technical details
 

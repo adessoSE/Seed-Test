@@ -17,6 +17,8 @@ import { AppError } from './helpers/AppError.js';
 import { ensureFeaturesDirectory } from './helpers/featuresDirectory.js';
 
 import * as dbConnector from './database/DbConnector.js';
+import { ensureIndexes } from './database/indexes.js';
+import { runMigrations } from './database/migrate.js';
 import { validateConfig, validatedConfig } from './config.js';
 
 // Import Passport configuration
@@ -44,6 +46,7 @@ import workgroupRouter from './routes/workgroup.routes.js';
 
 import * as stepTypeService from './services/step-type.service.js';
 import * as aiService from './services/ai.service.js';
+import { getDatabaseName } from './database/db.js';
 
 // Initialize Passport
 initializePassport(
@@ -80,7 +83,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 const sessionConfig: session.SessionOptions = {
 	store: MongoStore.create({
 		mongoUrl: requireDatabaseUri(),
-		dbName: 'Seed',
+		dbName: getDatabaseName(),
 		collectionName: userService.SESSION_COLLECTION
 	}),
 	// validateConfig() requires SESSION_SECRET unless NODE_ENV is development or test. In that opt-in a random
@@ -264,6 +267,11 @@ async function startServer() {
 		logger.info('Connecting to database...');
         
 		await dbConnector.establishConnection();
+		// Runs before ensureIndexes and the first request: migrations are the only writer of data-shape changes.
+		// A database stamped by a newer build makes runMigrations throw, so the catch below exits with code 1.
+		await runMigrations(dbConnector.getConnection());
+		// Idempotent: a by-hand or custom deployment never ran 'npm run database', and the unique e-mail index must exist
+		await ensureIndexes(dbConnector.getConnection());
 		// Log the database connection target to help distinguish local vs Atlas
 		// The DATABASE_URI is masked to show hostname + db name only (credentials stripped)
 		const dbUri = requireDatabaseUri();

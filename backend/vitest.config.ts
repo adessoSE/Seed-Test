@@ -29,8 +29,6 @@ export default defineConfig(({ mode }) => {
         // This makes 'process.env.ENCRYPTION_SECRET' available to your scripts.
         ENCRYPTION_SECRET: env.ENCRYPTION_SECRET,
         DATABASE_URI: env.DATABASE_URI,
-        JIRA_SECRET: env.JIRA_SECRET,
-        JIRA_SALT: env.JIRA_SALT,
         // ... add any other secrets the app needs during testing
       },
     },

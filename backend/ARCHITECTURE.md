@@ -112,7 +112,7 @@ Derived from `ENCRYPTION_SECRET` (64-char hex, validated at startup by `config.t
 
 ### AES-256-CCM (externalAccount.service.ts)
 
-Used by Jira integration. Key derived via `scrypt()` from `JIRA_SECRET` + `JIRA_SALT` (both validated at startup). Used in `externalSync.service.ts` and `xray.service.ts` to decrypt user credentials before API calls.
+Used by Jira integration. Key derived via `scrypt()` from `JIRA_SECRET` + `JIRA_SALT`. Both are optional and read only by migration 004 (one-time re-encryption of 1.x passwords). Used in `externalSync.service.ts` and `xray.service.ts` to decrypt user credentials before API calls.
 
 ### Configuration Validation
 
@@ -126,7 +126,7 @@ All validated config values are cached in `validatedConfig.value` on first acces
 config.ts validateConfig()
   → validatedConfig.value
     → cryptoHelper.ts → ENCRYPTION_SECRET
-    → externalAccount.service.ts → JIRA_SECRET, JIRA_SALT
+    → externalAccount.service.ts (JIRA_SECRET, JIRA_SALT read only by migration 004)
       → xray.service.ts, externalSync.service.ts
 ```
 
@@ -154,7 +154,7 @@ Services added after the `serverRouter/` removal are grouped by their external i
 
 **`feature-file.service.ts`**: Generates Gherkin feature files from story/block data structures. Also parses feature file ZIPs for import. Uses `AdmZip` for archive operations.
 
-**`report.service.ts`**: Manages test reports. Creates HTML reports via `cucumber-html-reporter`. Enforces `MAX_SAVED_REPORTS` and `REPORT_DELETATION_TIME` limits. Stores reports in MongoDB, handles three report types (StoryReport, ScenarioReport, GroupReport).
+**`report.service.ts`**: Manages test reports. Creates self-contained HTML reports via `tolkira` (its `cucumber-html-reporter` compatibility shim). Enforces `MAX_SAVED_REPORTS` and `REPORT_DELETATION_TIME` limits. Stores reports in MongoDB, handles three report types (StoryReport, ScenarioReport, GroupReport).
 
 ### External Integration Domain
 

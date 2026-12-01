@@ -53,8 +53,6 @@ services:
       PASSPORT_GITHUB_LOCAL_PW_FIELD: ${PASSPORT_GITHUB_LOCAL_PW_FIELD_FROM_WORKFLOW}
       ENCRYPTION_SECRET: ${ENCRYPTION_SECRET_FROM_WORKFLOW:?set ENCRYPTION_SECRET secret in the workflow}
       SESSION_SECRET: ${SESSION_SECRET_FROM_WORKFLOW:?set SESSION_SECRET secret in the workflow}
-      JIRA_SECRET: ${JIRA_SECRET_FROM_WORKFLOW:?set JIRA_SECRET secret in the workflow}
-      JIRA_SALT: ${JIRA_SALT_FROM_WORKFLOW:?set JIRA_SALT secret in the workflow}
     depends_on:
       db:
         condition: service_healthy

@@ -14,6 +14,19 @@ beforeEach(async () => {
 
 describe('CryptoHelper', () => {
 
+	describe('aad', () => {
+		it('decrypts with the same AAD', () => {
+			const enc = cryptoHelper.encrypt('secret', 'user-1')!;
+			expect(cryptoHelper.decrypt(enc, 'user-1')).toBe('secret');
+		});
+
+		it('rejects a different or missing AAD (ciphertext copied to another record)', () => {
+			const enc = cryptoHelper.encrypt('secret', 'user-1')!;
+			expect(cryptoHelper.decrypt(enc, 'user-2')).toBeNull();
+			expect(cryptoHelper.decrypt(enc)).toBeNull();
+		});
+	});
+
 	describe('encrypt', () => {
 		it('should return null for empty input', () => {
 			expect(cryptoHelper.encrypt('')).toBeNull();

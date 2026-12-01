@@ -41,7 +41,7 @@ abstract class IssueTracker {
 		else comment += `# Test Result ${new Date(report.reportTime).toLocaleString()}\n## Tested Story: "${testedTitle}"\n### Test passed: ${report.status}${testPassedIcon}\nScenarios passed: ${report.scenariosTested.passed} :white_check_mark:\nScenarios failed: ${report.scenariosTested.failed} :x:\nLink to the official report: [Report](${reportUrl})`;
 		return comment;
 	}
-	abstract postComment(comment: string, issueDetail: {issueId: string, repoUser?: string, repoName?: string}, credentials: User['github'] | User['jira']): void;
+	abstract postComment(comment: string, issueDetail: {issueId: string, repoUser?: string, repoName?: string}, credentials: User['github'] | User['jira'], userId: string): void;
 
 	//TODO: Durch ExternalServices AuthSTring ersetzen?
 	protected buildAuthText(username: string, password: string, authMethod: string){
@@ -140,12 +140,12 @@ class Jira extends IssueTracker {
 		comment = comment.replace('Steps skipped:','(!) Skipped Steps:');
 		return comment;
 	}
-	postComment(comment: string, issueDetail: { issueId: string }, credentials: NonNullable<User['jira']>) {
-		const clearPass = this.decryptPassword(credentials);
-		const authString = this.buildAuthText(credentials.AccountName, clearPass, credentials.AuthMethod);
+	postComment(comment: string, issueDetail: { issueId: string }, credentials: NonNullable<User['jira']>, userId: string) {
+		const clearPass = this.decryptPassword(credentials, userId);
+		const authString = this.buildAuthText(credentials.accountName, clearPass, credentials.authMethod);
 		// Defense-in-depth: validate host before constructing outbound URL
-		requireSafeExternalHost(credentials.Host);
-		const link = `https://${credentials.Host}/rest/api/2/issue/${issueDetail.issueId}/comment/`;
+		requireSafeExternalHost(credentials.host);
+		const link = `https://${credentials.host}/rest/api/2/issue/${issueDetail.issueId}/comment/`;
 		const body = { body: comment };
 		fetch(link, {
 			method: 'post',
@@ -158,9 +158,8 @@ class Jira extends IssueTracker {
 			logger.error(`Failed to post Jira comment: ${error instanceof Error ? error.message : String(error)}`);
 		});
 	}
-	decryptPassword(credentials: NonNullable<User['jira']>){
-		const {Password, Password_Nonce, Password_Tag } = credentials;
-		return jiraDecryptPassword(Password, Password_Nonce, Password_Tag);
+	decryptPassword(credentials: NonNullable<User['jira']>, userId: string){
+		return jiraDecryptPassword(credentials.password, userId);
 	}
 }
 

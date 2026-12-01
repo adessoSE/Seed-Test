@@ -206,8 +206,6 @@ export class SaveBlockFormComponent implements OnInit {
 		this.parentComponent.checkAllSteps(false);
 		if (this.blockBeforeSubmit(title)) {
 			this.block.name = title;
-			this.block.repository = localStorage.getItem('repository') ?? undefined;
-			this.block.source = localStorage.getItem('source') ?? undefined;
 			this.block.repositoryId = localStorage.getItem('id') ?? undefined;
 			this.filterResavedReferences(this.block);
 			this.blockService.saveBlock(this.block).subscribe({

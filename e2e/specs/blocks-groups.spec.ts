@@ -46,7 +46,7 @@ function makeStep(marker: string) {
  */
 async function createBlock(api: APIRequestContext, repoId: string, repoName: string, name: string, marker: string): Promise<string> {
 	const response = await api.post(`${API_URL}/block/`, {
-		data: { repositoryId: repoId, name, repository: repoName, source: 'db', stepDefinitions: { given: [makeStep(marker)], when: [], then: [] } },
+		data: { repositoryId: repoId, name, repository: repoName, source: 'db', stepDefinitions: { given: [makeStep(marker)], when: [], then: [] } }
 	});
 	if (response.status() !== 201) throw new Error(`createBlock failed: HTTP ${response.status()} ${await response.text()}`);
 	return ((await response.json()) as { _id: string })._id;
@@ -152,8 +152,8 @@ test.describe('saved blocks', () => {
 				name: blockName,
 				repository: project.name,
 				source: 'db',
-				stepDefinitions: { given: [makeStep(marker)], when: [], then: [] },
-			},
+				stepDefinitions: { given: [makeStep(marker)], when: [], then: [] }
+			}
 		});
 		expect(saved.status()).toBe(201);
 		const blockId = ((await saved.json()) as { _id: string })._id;
@@ -295,7 +295,7 @@ test.describe('groups', () => {
 		const idB = await createStory(api, project.id, titleB);
 		const groupName = unique('E2E Edit Group');
 		const created = await api.post(`${API_URL}/group/${project.id}`, {
-			data: { name: groupName, member_stories: [idA, idB], sequence: false },
+			data: { name: groupName, member_stories: [idA, idB], sequence: false }
 		});
 		expect(created.status()).toBe(201);
 		const groupId = (await getGroups(api, project.id)).find(g => g.name === groupName)!._id;

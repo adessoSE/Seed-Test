@@ -13,7 +13,7 @@ interface ZipEntry {
 
 // WHY: adm-zip is resolved from the e2e package location (and up to the workspace node_modules) instead of a PATH tool.
 // Windows bsdtar and GNU tar on PATH disagree on zip input and on absolute paths, so the unzip result depended on the machine.
-const AdmZip: new (buffer: Buffer) => { getEntries(): ZipEntry[] } = createRequire(import.meta.url)('adm-zip');
+const AdmZip = createRequire(import.meta.url)('adm-zip') as new (buffer: Buffer) => { getEntries(): ZipEntry[] };
 
 /** Sample export of the import fixture (apiKey removed), 11 stories, 4 groups, 2 blocks. */
 export const FIXTURE_ZIP = path.join(FIXTURES_DATA_DIR, 'SeedE2EImport.zip');
@@ -21,7 +21,7 @@ export const FIXTURE_ZIP = path.join(FIXTURES_DATA_DIR, 'SeedE2EImport.zip');
 /** Story titles of the fixture in repository.json order. */
 export const FIXTURE_TITLES = [
 	'Lemma', 'papaya', 'Testomatico', 'Dropdown Test', 'MulSce Test', 'Lebenswelten',
-	'Lebenswelt2', 'WhichBrowser', 'GitHub', 'AutomationTesting', 'Adtime',
+	'Lebenswelt2', 'WhichBrowser', 'GitHub', 'AutomationTesting', 'Adtime'
 ];
 
 /** Story as returned by GET /api/story/ (only the fields the spec reads). */
@@ -89,7 +89,7 @@ export async function uploadArchive(
 	method: 'POST' | 'PUT',
 	query: string,
 	buffer: Buffer,
-	fileName = 'SeedE2EImport.zip',
+	fileName = 'SeedE2EImport.zip'
 ): Promise<{ status: number; body: string }> {
 	const multipart = { file: { name: fileName, mimeType: 'application/zip', buffer } };
 	const url = `${API_URL}/story/upload/import/${query}`;
@@ -117,10 +117,10 @@ export async function listGroups(api: APIRequestContext, repoId: string): Promis
  */
 export function unpackZipText(zipBuffer: Buffer): Map<string, string> {
 	const files = new Map<string, string>();
-	for (const entry of new AdmZip(zipBuffer).getEntries()) {
+	for (const entry of new AdmZip(zipBuffer).getEntries()) 
 		if (!entry.isDirectory)
 			files.set(entry.entryName, entry.getData().toString('utf8'));
-	}
+	
 	return files;
 }
 
@@ -158,12 +158,12 @@ export async function importNewProjectViaUi(page: Page, zipPath: string, project
 	await dialog.locator('input[type=file][name=fileInput]').setInputFiles({
 		name: path.basename(zipPath),
 		mimeType: 'application/zip',
-		buffer: readFileSync(zipPath),
+		buffer: readFileSync(zipPath)
 	});
 	await dialog.locator('.projectNameInput').pressSequentially(projectName);
 	const [response] = await Promise.all([
 		page.waitForResponse(r => r.url().includes('/story/upload/import/') && r.request().method() === 'POST'),
-		dialog.locator('.modal-footer').getByRole('button', { name: 'Import', exact: true }).click(),
+		dialog.locator('.modal-footer').getByRole('button', { name: 'Import', exact: true }).click()
 	]);
 	expect(response.status()).toBe(200);
 }

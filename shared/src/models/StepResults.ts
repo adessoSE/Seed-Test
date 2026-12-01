@@ -3,18 +3,18 @@
  */
 export interface StepResults {
 
-  /**
+	/**
    * Amount of passed Steps
    */
-  passedSteps: number;
+	passedSteps: number;
 
-  /**
+	/**
    * Amount of failed Steps
    */
-  failedSteps: number;
+	failedSteps: number;
 
-  /**
+	/**
    * Amount of skipped Steps
    */
-  skippedSteps: number;
+	skippedSteps: number;
 }

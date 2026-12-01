@@ -63,12 +63,10 @@ describe('ExternalSyncService', () => {
 		_id: new ObjectId(),
 		email: 'test@test.com',
 		jira: {
-			Host: 'jira.example.com',
-			AccountName: 'jira-user',
-			Password: 'encrypted-password' as any, 
-			Password_Nonce: 'nonce' as any,
-			Password_Tag: 'tag' as any,
-			AuthMethod: 'basic'
+			host: 'jira.example.com',
+			accountName: 'jira-user',
+			password: 'encrypted-password',
+			authMethod: 'basic'
 		},
 		github: { 
 			githubToken: 'gh-token', 

@@ -10,10 +10,10 @@ import { emptyScenario } from '../models/emptyScenario.js';
 import { emptyBackground } from '../models/emptyBackground.js';
 import { deleteReport } from './report.service.js';
 import { AppError } from '../helpers/AppError.js';
+import { COLLECTIONS } from '../database/collections.js';
+import { dbFor } from '../database/db.js';
 
-export const storiesCollection = 'Stories';
-const repositoriesCollection = 'Repositories';
-
+export const storiesCollection = COLLECTIONS.Stories;
 /**
  * Normalises a story's background for output. TypeScript declares background as required on
  * Story, but legacy (or hand-edited) DB documents can genuinely lack the field, so a runtime
@@ -35,7 +35,7 @@ export function backgroundOrEmpty(story: { background?: Background }): Backgroun
  */
 export async function getOneStory(storyId: string | number | ObjectId): Promise<Story | null> {
 	const db = dbConnection.getConnection();
-	const collection = db.collection<StoryDoc>(storiesCollection);
+	const collection = db.collection<StoryDoc>(COLLECTIONS.Stories);
 	let query: Filter<StoryDoc>;
 
 	if (typeof storyId === 'number') 
@@ -58,12 +58,12 @@ export async function getOneStory(storyId: string | number | ObjectId): Promise<
  */
 export async function getAllStoriesOfRepo(repoId: string): Promise<Story[]> {
 	const db = dbConnection.getConnection();
-	const repo = await db.collection(repositoriesCollection).findOne({ _id: oid(repoId) }) as RepositoryDoc | null;
+	const repo = await db.collection(COLLECTIONS.Repositories).findOne({ _id: oid(repoId) }) as RepositoryDoc | null;
 	if (!repo?.stories) 
 		return [];
     
 	const storyIds = repo.stories.map((id: string | ObjectId) => oid(id));
-	const stories = await db.collection<StoryDoc>(storiesCollection).find({ _id: { $in: storyIds } }).toArray() as unknown as Story[];
+	const stories = await db.collection<StoryDoc>(COLLECTIONS.Stories).find({ _id: { $in: storyIds } }).toArray() as unknown as Story[];
 	return stories.map((story: Story) => ({
 		...story,
 		background: backgroundOrEmpty(story)
@@ -81,7 +81,7 @@ export async function getAllStoriesOfRepo(repoId: string): Promise<Story[]> {
  */
 export async function renumberCustomStories(repoId: string, orderedStoryIds: string[]): Promise<void> {
 	const db = dbConnection.getConnection();
-	const collection = db.collection(storiesCollection);
+	const collection = db.collection(COLLECTIONS.Stories);
 
 	// Load only the source flag for every story in scope so we can tell custom (db)
 	// stories apart from linked (jira/github) ones without pulling full documents.
@@ -127,15 +127,15 @@ export async function renumberCustomStories(repoId: string, orderedStoryIds: str
  * @returns A Promise that resolves to the new story's inserted ObjectId.
  */
 export async function createStory(storyTitle: string, storyDescription: string, repoId: string, client?: MongoClient, session?: ClientSession): Promise<ObjectId> {
-	const db = client ? client.db('Seed') : dbConnection.getConnection();
-	const repo = await db.collection<RepositoryDoc>(repositoriesCollection).findOne({ _id: oid(repoId) }, { session });
+	const db = dbFor(client);
+	const repo = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne({ _id: oid(repoId) }, { session });
 
 	// shortcut: two concurrent creates in one repo can get the same issue_number (read-then-insert); accepted per
 	// ADR-0001 because creation is effectively serialized. Upgrade: link the story into the repo with a guarded update if this ever shows up.
 	let finalIssueNumber: number | undefined = 1;
 	if (repo?.stories && repo.stories.length > 0) {
 		// Fetch all issue numbers from stories in the current repository to find the next free number.
-		const stories = await db.collection<StoryDoc>(storiesCollection).find({ _id: { $in: repo.stories.map((id) => oid(id)) } }, { projection: { issue_number: 1 }, session }).toArray();
+		const stories = await db.collection<StoryDoc>(COLLECTIONS.Stories).find({ _id: { $in: repo.stories.map((id) => oid(id)) } }, { projection: { issue_number: 1 }, session }).toArray();
 		const iNumberArray = stories.map(s => s.issue_number).filter((n): n is number => n !== undefined);
 
 		let i = 1;
@@ -149,7 +149,7 @@ export async function createStory(storyTitle: string, storyDescription: string, 
 	storyObject.issue_number = finalIssueNumber;
 
 	// StoryDoc cast — emptyStory returns an object without an _id
-	const result = await db.collection<StoryDoc>(storiesCollection).insertOne(storyObject, { session });
+	const result = await db.collection<StoryDoc>(COLLECTIONS.Stories).insertOne(storyObject, { session });
 	return result.insertedId;
 }
 
@@ -167,8 +167,8 @@ export async function createStory(storyTitle: string, storyDescription: string, 
  */
 // shortcut: only the story-level PUT bumps version; scenario/background writes don't, upgrade if those get stale-tab overwrites too
 export async function updateStory(updatedStory: Story, client?: MongoClient, session?: ClientSession): Promise<WithId<StoryDoc> | null> {
-	const db = client ? client.db('Seed') : dbConnection.getConnection();
-	const collection = db.collection<StoryDoc>(storiesCollection);
+	const db = dbFor(client);
+	const collection = db.collection<StoryDoc>(COLLECTIONS.Stories);
 	// _id is the filter only; $set must not contain it because MongoDB rejects updates to _id.
 	// version is the lock check, not a field: $set must not write it, $inc bumps it.
 	const { _id, version: expectedVersion, ...fields } = updatedStory;
@@ -206,7 +206,7 @@ export async function updateStory(updatedStory: Story, client?: MongoClient, ses
  */
 export async function getStoryIdsOutsideRepo(repoId: string, storyIds: string[]): Promise<string[]> {
 	const db = dbConnection.getConnection();
-	const repo = await db.collection<RepositoryDoc>(repositoriesCollection).findOne({ _id: oid(repoId) }, { projection: { stories: 1 } });
+	const repo = await db.collection<RepositoryDoc>(COLLECTIONS.Repositories).findOne({ _id: oid(repoId) }, { projection: { stories: 1 } });
 	// Compare as hex strings: stories may be stored as ObjectId, and the request IDs are strings
 	const memberIds = new Set((repo?.stories ?? []).map(s => s.toString()));
 	return storyIds.filter(id => !memberIds.has(id));
@@ -246,11 +246,11 @@ export async function deleteStory(repoId: string, storyId: string): Promise<With
 		throw AppError.notFound('Story not found in this repository');
 
 	const db = dbConnection.getConnection();
-	const repoCollection = db.collection(repositoriesCollection);
-	const storyCollection = db.collection<StoryDoc>(storiesCollection);
+	const repoCollection = db.collection(COLLECTIONS.Repositories);
+	const storyCollection = db.collection<StoryDoc>(COLLECTIONS.Stories);
 
 	// Find and delete all associated test reports for this story.
-	const reports = await db.collection('ReportData').find({ storyId: oid(storyId) }).toArray();
+	const reports = await db.collection(COLLECTIONS.ReportData).find({ storyId: oid(storyId) }).toArray();
 
 	const reportDeletionPromises = reports.map(report =>
 		deleteReport(report._id.toHexString())
@@ -298,8 +298,8 @@ interface UpsertStoryResult {
 }
 export async function upsertStoryByExternalId(storyId: number, updatedContent: Partial<Story>, session?: ClientSession, client?: MongoClient): Promise<UpsertStoryResult | null> {
 	try {
-		const db = session && client ? client.db('Seed', session) : dbConnection.getConnection();
-		const collection = db.collection<StoryDoc>(storiesCollection);
+		const db = dbFor(session ? client : undefined);
+		const collection = db.collection<StoryDoc>(COLLECTIONS.Stories);
 
 		// Define the primary filter based on the external story_id
 		const primaryFilter: Filter<StoryDoc> = {
@@ -363,7 +363,7 @@ export async function getOneScenario(storyId: string, scenarioId: number): Promi
  */
 export async function createScenario(storyId: string, scenarioTitle: string): Promise<Scenario> {
 	const db = dbConnection.getConnection();
-	const collection = db.collection<StoryDoc>(storiesCollection);
+	const collection = db.collection<StoryDoc>(COLLECTIONS.Stories);
 
 	const newScenario = emptyScenario();
 	newScenario.name = scenarioTitle;
@@ -396,7 +396,7 @@ export async function createScenario(storyId: string, scenarioTitle: string): Pr
  */
 export async function updateScenario(storyId: string, updatedScenario: Scenario): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<StoryDoc>(storiesCollection).updateOne(
+	return db.collection<StoryDoc>(COLLECTIONS.Stories).updateOne(
 		{ _id: oid(storyId), 'scenarios.scenario_id': updatedScenario.scenario_id },
 		{ $set: { 'scenarios.$': updatedScenario } }
 	);
@@ -410,7 +410,7 @@ export async function updateScenario(storyId: string, updatedScenario: Scenario)
  */
 export async function deleteScenario(storyId: string, scenarioId: number): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<StoryDoc>(storiesCollection).updateOne(
+	return db.collection<StoryDoc>(COLLECTIONS.Stories).updateOne(
 		{ _id: oid(storyId) },
 		{ $pull: { scenarios: { scenario_id: scenarioId } } } // ESLint: no-unnecessary-type-assertion resolved by typing
 	);
@@ -431,7 +431,7 @@ export async function updateScenarioList(storyId: string, scenarioList: Scenario
 	const db = dbConnection.getConnection();
 	// Duplicate IDs in the list would duplicate the scenario, so each ID is applied once
 	const order = [...new Set(scenarioList.map(s => s.scenario_id))];
-	return db.collection<StoryDoc>(storiesCollection).updateOne(
+	return db.collection<StoryDoc>(COLLECTIONS.Stories).updateOne(
 		{ _id: oid(storyId) },
 		[{ $set: { scenarios: { $concatArrays: [
 			// Scenarios in the requested order, looked up from the stored array
@@ -446,7 +446,7 @@ export async function updateScenarioList(storyId: string, scenarioList: Scenario
 
 export async function updateBackground(storyId: string, updatedBackground: Background): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<StoryDoc>(storiesCollection).updateOne(
+	return db.collection<StoryDoc>(COLLECTIONS.Stories).updateOne(
 		{ _id: oid(storyId) },
 		{ $set: { background: updatedBackground } }
 	);
@@ -460,7 +460,7 @@ export async function deleteBackground(storyId: string): Promise<UpdateResult> {
 
 export async function updateStoryStatus(storyId: string, storyLastTestStatus: boolean): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<StoryDoc>(storiesCollection).updateOne(
+	return db.collection<StoryDoc>(COLLECTIONS.Stories).updateOne(
 		{ _id: oid(storyId) },
 		{ $set: { lastTestPassed: storyLastTestStatus } }
 	);
@@ -468,7 +468,7 @@ export async function updateStoryStatus(storyId: string, storyLastTestStatus: bo
 
 export async function updateScenarioStatus(storyId: string, scenarioId: number, scenarioLastTestStatus: boolean): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<StoryDoc>(storiesCollection).updateOne(
+	return db.collection<StoryDoc>(COLLECTIONS.Stories).updateOne(
 		{ _id: oid(storyId), 'scenarios.scenario_id': scenarioId },
 		{ $set: { 'scenarios.$.lastTestPassed': scenarioLastTestStatus } }
 	);
@@ -485,7 +485,7 @@ export async function updateScenarioStatus(storyId: string, scenarioId: number, 
  */
 export async function updateOneDriver(storyId: string, currentOneDriver: boolean): Promise<Story> {
 	const db = dbConnection.getConnection();
-	const updatedStory = await db.collection<StoryDoc>(storiesCollection).findOneAndUpdate(
+	const updatedStory = await db.collection<StoryDoc>(COLLECTIONS.Stories).findOneAndUpdate(
 		{ _id: oid(storyId) },
 		{ $set: { oneDriver: !currentOneDriver } },
 		{ returnDocument: 'after' }
@@ -499,7 +499,7 @@ export async function updateOneDriver(storyId: string, currentOneDriver: boolean
 
 export async function getStoriesByIssueKeys(issueKeys: string[]): Promise<string[]> {
 	const db = dbConnection.getConnection();
-	const stories = await db.collection<StoryDoc>(storiesCollection).find({
+	const stories = await db.collection<StoryDoc>(COLLECTIONS.Stories).find({
 		issue_number: { $in: issueKeys }
 	})
 		.project({ _id: 1 })
@@ -509,7 +509,7 @@ export async function getStoriesByIssueKeys(issueKeys: string[]): Promise<string
 
 export async function getOneStoryByIssueKey(issueKey: string): Promise<Story | null> {
 	const db = dbConnection.getConnection();
-	const story = await db.collection<StoryDoc>(storiesCollection).findOne({ issue_number: issueKey }) as unknown as Story | null;
+	const story = await db.collection<StoryDoc>(COLLECTIONS.Stories).findOne({ issue_number: issueKey }) as unknown as Story | null;
 	if (!story) return null;
 	return {
 		...story,

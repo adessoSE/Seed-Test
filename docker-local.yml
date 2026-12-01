@@ -42,8 +42,6 @@ services:
       DATABASE_URI: mongodb://${MONGO_ROOT_USERNAME:?set MONGO_ROOT_USERNAME in .env}:${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}@db:27017/?replicaSet=rs0
       # Read from the root .env like ENCRYPTION_SECRET; compose refuses to start without them.
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
-      JIRA_SECRET: ${JIRA_SECRET:?set JIRA_SECRET in .env}
-      JIRA_SALT: ${JIRA_SALT:?set JIRA_SALT in .env}
       FRONTEND_URL: http://localhost:4200
       # The image runs with NODE_ENV=production (Secure cookie); this setup serves plain HTTP, where a Secure cookie is never set.
       COOKIE_SECURE: "false"

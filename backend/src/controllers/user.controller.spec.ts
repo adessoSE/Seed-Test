@@ -74,7 +74,7 @@ vi.mock('../helpers/userSanitize', () => ({
 			safe.github = safeGithub;
 		}
 		if (safe.jira) {
-			const { Password: _Password, Password_Nonce: _Password_Nonce, Password_Tag: _Password_Tag, ...safeJira } = safe.jira;
+			const { password: _password, ...safeJira } = safe.jira;
 			safe.jira = safeJira;
 		}
 		return safe;

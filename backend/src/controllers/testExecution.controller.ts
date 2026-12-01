@@ -201,7 +201,8 @@ export async function runGroup(req: Request, res: Response, next: NextFunction):
 		(req.body as Record<string, unknown>).name = featureFileService.cleanFileName(`group_${group.name}_${Date.now()}`);
 		fs.mkdirSync(path.join(process.cwd(), 'features', (req.body as Record<string, unknown>).name as string), { recursive: true });
 
-		const parameters = { ...group, repositoryId: repoId, stories: validStories, repository: (req.body as Record<string, unknown>).repository }; // Pass necessary info
+		// name last: it must be the sanitized directory created above, not group.name (report.service reads features/<name>)
+		const parameters = { ...group, name: (req.body as Record<string, unknown>).name, repositoryId: repoId, stories: validStories, repository: (req.body as Record<string, unknown>).repository }; // Pass necessary info
 		let lastReportResult: TestExecutionResult | undefined;
 
 		if (group.isSequential) 
@@ -244,7 +245,8 @@ export async function runTempGroup(req: Request, res: Response, next: NextFuncti
 		body.name = featureFileService.cleanFileName(`temp_group_${Date.now()}`);
 		fs.mkdirSync(path.join(process.cwd(), 'features', body.name as string), { recursive: true });
 
-		const parameters = { ...tempGroup, repositoryId: repoId, stories: validStories, repository: body.repository };
+		// name last: tempGroup.name must not override the directory created above
+		const parameters = { ...tempGroup, name: body.name, repositoryId: repoId, stories: validStories, repository: body.repository };
 		let lastReportResult: TestExecutionResult | undefined;
 
 		if (tempGroup.isSequential) 
@@ -294,7 +296,7 @@ async function postCommentsToTrackers(finalReport: Record<string, unknown>, stor
 				const [repoUser, repoName] = (parameters.repository as string).split('/');
 				if (!repoUser || !repoName || !story.issue_number) continue;
 
-				issueTracker.postComment(comment, { issueId: story.issue_number.toString(), repoUser, repoName }, user.github);
+				issueTracker.postComment(comment, { issueId: story.issue_number.toString(), repoUser, repoName }, user.github, String(user._id));
 				if (mode === ExecutionMode.STORY)  // Update label only on full feature run
 					if (user.github)
 						(issueTracker as Github).updateLabel(finalReport.status as boolean, { issueId: story.issue_number.toString(), repoUser, repoName }, user.github.githubToken);
@@ -302,7 +304,7 @@ async function postCommentsToTrackers(finalReport: Record<string, unknown>, stor
 
 			} else if ((story.storySource as IssueTrackerOption) === IssueTrackerOption.JIRA && user.jira) {
 				if (!story.issue_number) continue;
-				issueTracker.postComment(comment, { issueId: story.issue_number.toString() }, user.jira);
+				issueTracker.postComment(comment, { issueId: story.issue_number.toString() }, user.jira, String(user._id));
 			}
 		} catch (commentError: unknown) {
 			logger.error(`Failed to post comment for story ${story.title} (${story.storySource}): ${commentError instanceof Error ? commentError.message : String(commentError)}`);

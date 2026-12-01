@@ -6,7 +6,7 @@ import { text as streamToText } from 'node:stream/consumers';
 import fs from 'node:fs';
 import pfs from 'node:fs/promises';
 import path from 'node:path';
-import reporter from 'cucumber-html-reporter'; // Import the reporter
+import { generate as generateHtml, type CucumberHtmlReporterOptions } from 'tolkira/compat/cucumber-html-reporter'; // Import the reporter
 import { type ReportContainer } from '@seed-test/shared/models/ReportContainer.js';
 import * as storyService from './story.service.js';
 import { type Story } from '@seed-test/shared/models/Story.js';
@@ -19,9 +19,8 @@ import { AppError } from '../helpers/AppError.js';
 import {
 	type BigReportPayload, type CucumberElement, type CucumberFeatureReport, type FullReport, type GroupExecutionParams, type ReportDoc, type ReportExecutionResult
 } from '../types/report.types.js';
+import { COLLECTIONS } from '../database/collections.js';
 
-const ReportDataCollection = 'ReportData';
-const ReportsCollection = 'Reports';
 const reportPathBase = path.join(process.cwd(), 'features'); // Base path for reports
 
 // --- Report CRUD Functions ---
@@ -35,7 +34,7 @@ export async function getTestReports(storyId: string): Promise<ReportDoc[]> {
 	const db = dbConnection.getConnection();
 	const oid = new ObjectId(storyId);
 	// StoryReports use 'featureId', ScenarioReports use 'storyId' — query both
-	return db.collection<ReportDoc>(ReportDataCollection)
+	return db.collection<ReportDoc>(COLLECTIONS.ReportData)
 		.find({ $or: [{ storyId: oid }, { featureId: oid as unknown as string }] }, { projection: { jsonReport: 0, reportOptions: 0, json: 0 } })
 		.toArray();
 }
@@ -48,7 +47,7 @@ export async function getTestReports(storyId: string): Promise<ReportDoc[]> {
 async function getGroupTestReports(storyId: string): Promise<ReportDoc[]> {
 	const db = dbConnection.getConnection();
 	const query = { storyStatuses: { $elemMatch: { storyId: new ObjectId(storyId) as unknown as string } } };
-	return db.collection<ReportDoc>(ReportDataCollection)
+	return db.collection<ReportDoc>(COLLECTIONS.ReportData)
 		.find(query, { projection: { jsonReport: 0, reportOptions: 0, json: 0 } })
 		.toArray();
 }
@@ -60,7 +59,7 @@ async function getGroupTestReports(storyId: string): Promise<ReportDoc[]> {
  */
 export async function getReportById(reportId: string): Promise<FullReport> {
 	const db = dbConnection.getConnection();
-	const reportData = await db.collection<ReportDoc>(ReportDataCollection).findOne({ _id: new ObjectId(reportId) });
+	const reportData = await db.collection<ReportDoc>(COLLECTIONS.ReportData).findOne({ _id: new ObjectId(reportId) });
 	if (!reportData)
 		throw AppError.notFound('Report data not found');
 
@@ -74,7 +73,7 @@ export async function getReportById(reportId: string): Promise<FullReport> {
  */
 export async function getReportByName(reportName: string): Promise<FullReport> {
 	const db = dbConnection.getConnection();
-	const reportData = await db.collection<ReportDoc>(ReportDataCollection).findOne({ reportName });
+	const reportData = await db.collection<ReportDoc>(COLLECTIONS.ReportData).findOne({ reportName });
 	if (!reportData)
 		throw AppError.notFound('Report data not found');
 
@@ -89,7 +88,7 @@ export async function getReportByName(reportName: string): Promise<FullReport> {
  */
 export async function getReportDataById(reportId: string): Promise<ReportDoc | null> {
 	const db = dbConnection.getConnection();
-	return db.collection<ReportDoc>(ReportDataCollection).findOne({ _id: new ObjectId(reportId.toString()) });
+	return db.collection<ReportDoc>(COLLECTIONS.ReportData).findOne({ _id: new ObjectId(reportId.toString()) });
 }
 
 /**
@@ -105,7 +104,7 @@ export async function uploadReport(reportResults: ReportDoc): Promise<ReportDoc>
 	if (!jsonFilePath || !fs.existsSync(jsonFilePath)) {
 		// No readable JSON report (generation failed or file missing) — store metadata only
 		logger.warn(`Report JSON not available at ${jsonFilePath}, storing metadata only`);
-		await db.collection(ReportDataCollection).insertOne(reportData);
+		await db.collection(COLLECTIONS.ReportData).insertOne(reportData);
 		return reportData;
 	}
 
@@ -118,11 +117,11 @@ export async function uploadReport(reportResults: ReportDoc): Promise<ReportDoc>
 		const bigReportId = await uploadBigJsonData(jReport, String(reportResults.storyId));
 		reportData.bigReport = bigReportId;
 	} else {
-		const smallReportResult = await db.collection(ReportsCollection).insertOne(jReport);
+		const smallReportResult = await db.collection(COLLECTIONS.Reports).insertOne(jReport);
 		reportData.smallReport = smallReportResult.insertedId;
 	}
 
-	await db.collection(ReportDataCollection).insertOne(reportData);
+	await db.collection(COLLECTIONS.ReportData).insertOne(reportData);
 	return reportData;
 }
 
@@ -132,7 +131,7 @@ export async function uploadReport(reportResults: ReportDoc): Promise<ReportDoc>
  */
 export async function deleteReport(reportId: string): Promise<DeleteResult> {
 	const db = dbConnection.getConnection();
-	const collection = db.collection<ReportDoc>(ReportDataCollection);
+	const collection = db.collection<ReportDoc>(COLLECTIONS.ReportData);
 	const reportData = await collection.findOne({ _id: new ObjectId(reportId) });
 	if (!reportData)
 		throw AppError.notFound('Report to delete not found');
@@ -141,7 +140,7 @@ export async function deleteReport(reportId: string): Promise<DeleteResult> {
 	// Child blobs are deleted first and the ReportData metadata last. The metadata is the only
 	// handle left to retry from, so deleting it first would orphan the blob with no way to clean it up.
 	if (reportData.smallReport)
-		await db.collection(ReportsCollection).deleteOne({ _id: new ObjectId(reportData.smallReport) });
+		await db.collection(COLLECTIONS.Reports).deleteOne({ _id: new ObjectId(reportData.smallReport) });
 	else if (reportData.bigReport) {
 		const bucket = new GridFSBucket(db, { bucketName: 'GridFS' });
 		try {
@@ -165,7 +164,7 @@ export async function deleteReport(reportId: string): Promise<DeleteResult> {
  */
 export async function setIsSavedTestReport(testReportId: string, isSaved: boolean): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<ReportDoc>(ReportDataCollection).updateOne(
+	return db.collection<ReportDoc>(COLLECTIONS.ReportData).updateOne(
 		{ _id: new ObjectId(testReportId) },
 		{ $set: { isSaved } }
 	);
@@ -271,7 +270,7 @@ async function getReportFromDB(reportData: ReportDoc): Promise<FullReport> {
 	let result: FullReport;
 
 	if (reportData.smallReport) {
-		const reportJson = await db.collection(ReportsCollection).findOne({ _id: oid(reportData.smallReport) });
+		const reportJson = await db.collection(COLLECTIONS.Reports).findOne({ _id: oid(reportData.smallReport) });
 		result = { _id: reportData._id!, jsonReport: reportJson?.jsonReport as string | undefined };
 	} else if (reportData.bigReport) {
 		const bucket = new GridFSBucket(db, { bucketName: 'GridFS' });
@@ -344,10 +343,8 @@ async function updateScenarioTestStatus(uploadedReport: ReportDoc): Promise<void
 
 // --- Report Generation Options (from reporting.ts) ---
 const baseHtmlReporterOptions = {
-	theme: 'bootstrap',
 	// jsonFile/jsonDir will be set dynamically
 	output: '', // Will be set dynamically
-	reportSuiteAsScenarios: true,
 	launchReport: false,
 	storeScreenshots: false,
 	screenshotsDirectory: path.join(reportPathBase, 'screenshots/'), // Use path.join
@@ -359,10 +356,11 @@ const baseHtmlReporterOptions = {
 	}
 };
 
-function setHtmlOptions(reportName: string, jsonPath: string, isGroup: boolean = false): reporter.Options {
-	const myOptions = JSON.parse(JSON.stringify(baseHtmlReporterOptions)) as reporter.Options;
+function setHtmlOptions(reportName: string, jsonPath: string, isGroup: boolean = false): CucumberHtmlReporterOptions {
+	const myOptions = JSON.parse(JSON.stringify(baseHtmlReporterOptions)) as CucumberHtmlReporterOptions;
 	(myOptions.metadata as Record<string, unknown>).Platform = process.platform;
-	myOptions.name = `Seed-Test Report: ${reportName}`;
+	// brandTitle (not name): the compat layer prefers it and warns when both differ. Logo is not supported by the compat API.
+	myOptions.brandTitle = `Seed-Test Report: ${reportName}`;
 	const outputPath = path.join(path.dirname(jsonPath), `${reportName}.html`); // Place HTML next to JSON
 
 	if (isGroup) {
@@ -414,13 +412,14 @@ function validateReportJsonFiles(dirPath: string): number {
 // ######## Analysis Functions ##########
 
 /**
- * Generates the HTML report from a JSON report file.
+ * Generates the HTML report from a JSON report file. Resolves once the HTML file is written.
+ * Tolkira rejects on failure, so a failed generation is caught here and resolves to null.
  * @param reportName - The base name for the report.
  * @param jsonPath - The full path to the cucumber JSON report file.
  * @param isGroup - Indicates if this is a group report (jsonDir mode).
- * @returns The options used for generation.
+ * @returns The options used for generation, or null if generation failed.
  */
-export function generateHtmlReport(reportName: string, jsonPath: string, isGroup: boolean = false): reporter.Options | null {
+export async function generateHtmlReport(reportName: string, jsonPath: string, isGroup: boolean = false): Promise<CucumberHtmlReporterOptions | null> {
 	const reportOptions = setHtmlOptions(reportName, jsonPath, isGroup);
 	try {
 		if (isGroup) {
@@ -435,7 +434,7 @@ export function generateHtmlReport(reportName: string, jsonPath: string, isGroup
 			// Validate single JSON file before generation
 			JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
 		
-		reporter.generate(reportOptions);
+		await generateHtml(reportOptions);
 		logger.info(`Generated HTML report at: ${reportOptions.output}`);
 		return reportOptions;
 	} catch (e) {
@@ -466,12 +465,12 @@ export async function resolveAndSaveReport(reportResult: ReportExecutionResult, 
 		jsonPath = path.join(reportPathBase, groupDirName, `${groupDirName}.html.json`); // Path for combined group JSON
 		isGroupReport = true;
 		// Generate HTML report — pass jsonPath so setHtmlOptions derives the correct group directory
-		generateHtmlReport(groupDirName, jsonPath, true);
+		await generateHtmlReport(groupDirName, jsonPath, true);
 		analysisResult = await analyzeGroupReport(groupDirName, stories, jsonPath);
 		reportName = groupDirName; // Use the group name as the final report name
 	} else {
 		jsonPath = path.join(reportPathBase, `${reportName}.json`);
-		generateHtmlReport(reportName, jsonPath, false);
+		await generateHtmlReport(reportName, jsonPath, false);
 		if (mode === ExecutionMode.SCENARIO)
 			analysisResult = await analyzeScenarioReport(stories, reportName, parseInt(String(reportResult.scenarioId), 10), jsonPath);
 		else  // ExecutionMode.STORY
@@ -482,7 +481,7 @@ export async function resolveAndSaveReport(reportResult: ReportExecutionResult, 
 	// Add common fields
 	analysisResult.reportTime = reportResult.reportTime;
 	analysisResult.mode = mode;
-	analysisResult.reportOptions = setHtmlOptions(reportName, jsonPath, isGroupReport) as unknown as typeof analysisResult.reportOptions;
+	analysisResult.reportOptions = setHtmlOptions(reportName, jsonPath, isGroupReport);
 	// For group reports, jsonFile is null in reportOptions (jsonDir mode) — set it explicitly
 	// so uploadReport knows which JSON to read
 	if (isGroupReport)

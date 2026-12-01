@@ -43,7 +43,7 @@ function scenarioRow(page: Page, name: string) {
  * @returns The stored story.
  */
 async function storedStory(api: APIRequestContext, storyId: string): Promise<StoryDto & Record<string, unknown>> {
-	return (await getStory(api, storyId)) as StoryDto & Record<string, unknown>;
+	return (getStory(api, storyId));
 }
 
 test.describe('legacy data written by older Seed-Test versions', () => {
@@ -134,7 +134,7 @@ test.describe('legacy data written by older Seed-Test versions', () => {
 		// show that the run finished. Wait for the run response instead; the status emit runs after it.
 		const runResponse = page.waitForResponse(
 			r => r.request().method() === 'POST' && r.url() === `${API_URL}/execute/Scenario/${storyId}/${scenarioId}`,
-			{ timeout: 170_000 },
+			{ timeout: 170_000 }
 		);
 		await page.locator('#run_scenario:visible').click();
 		expect((await runResponse).status()).toBeLessThan(300);

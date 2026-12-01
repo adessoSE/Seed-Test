@@ -27,7 +27,7 @@ export const PASS_GIVEN_STEP: RunStep = {
 	mid: '',
 	stepType: 'given',
 	type: 'Website / URL',
-	values: ['https://example.com'],
+	values: ['https://example.com']
 };
 
 /** Then step that cannot match on example.com, so the scenario fails. */
@@ -37,7 +37,7 @@ export const FAIL_THEN_STEP: RunStep = {
 	mid: '',
 	stepType: 'then',
 	type: 'Check Text on Page',
-	values: ['text-that-is-not-on-example-com'],
+	values: ['text-that-is-not-on-example-com']
 };
 
 /**

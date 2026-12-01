@@ -22,8 +22,6 @@ const envSchema = z.object({
 	DATABASE_URI: z.string().min(1, 'DATABASE_URI is required'),
 	ENCRYPTION_SECRET: z.string().regex(/^[0-9a-f]{64}$/i,
 		'ENCRYPTION_SECRET must be a 64-character hex string'),
-	JIRA_SECRET: z.string().min(1, 'JIRA_SECRET is required'),
-	JIRA_SALT: z.string().min(1, 'JIRA_SALT is required'),
 	SESSION_SECRET: z.string().min(1, 'SESSION_SECRET must not be empty').optional(),
 	PORT: z.coerce.number().default(8080),
 	FRONTEND_URL: z.string().optional(),
@@ -91,7 +89,7 @@ export function validateConfig(): z.infer<typeof envSchema> {
 
 	const raw: Record<string, unknown> = {};
 	const allKeys = new Set([
-		'DATABASE_URI', 'ENCRYPTION_SECRET', 'JIRA_SECRET', 'JIRA_SALT',
+		'DATABASE_URI', 'ENCRYPTION_SECRET',
 		'SESSION_SECRET', 'PORT', 'FRONTEND_URL', 'COOKIE_SAMESITE', 'COOKIE_SECURE', 'TRUST_PROXY',
 		'MAX_SAVED_REPORTS', 'REPORT_DELETION_TIME',
 		'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET',
@@ -142,7 +140,7 @@ export function validateConfig(): z.infer<typeof envSchema> {
 			'  Set variables: none'
 		],
 		'',
-		'  Required: DATABASE_URI, ENCRYPTION_SECRET (64-char hex), JIRA_SECRET, JIRA_SALT',
+		'  Required: DATABASE_URI, ENCRYPTION_SECRET (64-char hex)',
 		'  Required unless NODE_ENV=development or test: SESSION_SECRET',
 		'',
 		'Fix these issues and restart the server.'

@@ -16,6 +16,7 @@
  *   3. Call closeClient() in its own afterAll
  * File-level isolation (not module-level singletons) keeps suites order-agnostic.
  */
+import { COLLECTIONS } from '../database/collections.js';
 import { MongoDBContainer, type StartedMongoDBContainer } from '@testcontainers/mongodb';
 import { MongoClient, type Db, ObjectId } from 'mongodb';
 import { type UserDoc, type RepositoryDoc, type StoryDoc } from '../types/mongo.types.js';
@@ -30,16 +31,7 @@ const TEST_PASSWORD = 'itest123';
  * Shared collection names — import these so file-level beforeEach
  * calls use exactly the same strings the services use.
  */
-export const COLLECTIONS = {
-	User: 'User',
-	Repositories: 'Repositories',
-	Stories: 'Stories',
-	CustomBlocks: 'CustomBlocks',
-	Workgroups: 'Workgroups',
-	ReportData: 'ReportData',
-	Reports: 'Reports',
-	PwResetRequests: 'PwResetRequests'
-} as const;
+export { COLLECTIONS };
 
 /**
  * Creates a MongoClient connected to a fresh Testcontainers MongoDB instance.

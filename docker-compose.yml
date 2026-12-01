@@ -63,8 +63,6 @@ services:
       TESTACCOUNT_TOKEN:
       # Read from the root .env like ENCRYPTION_SECRET; compose refuses to start without them.
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
-      JIRA_SECRET: ${JIRA_SECRET:?set JIRA_SECRET in .env}
-      JIRA_SALT: ${JIRA_SALT:?set JIRA_SALT in .env}
       EMAIL_AUTH:
       EMAIL_PW:
       EMAIL_PORT:

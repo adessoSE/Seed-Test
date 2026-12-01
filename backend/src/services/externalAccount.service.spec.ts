@@ -5,6 +5,7 @@ import type * as ExtAccountServiceModule from './externalAccount.service.js';
 
 process.env.JIRA_SECRET = 'test-jira-secret';
 process.env.JIRA_SALT = 'test-jira-salt';
+process.env.ENCRYPTION_SECRET = 'a'.repeat(64);
 
 // Disconnects must $unset the field; updateUser($set) cannot remove a key, so they go through userService.unsetUserFields.
 const mockedUserService = {
@@ -62,16 +63,23 @@ describe('ExternalAccountService', () => {
 			const savedUser = mockedUserService.updateUser.mock.calls[0][1] as User;
 			const jira = savedUser.jira!;
 
-			const decrypted = externalAccountService.jiraDecryptPassword(
-				jira.Password, jira.Password_Nonce, jira.Password_Tag
-			);
+			const decrypted = externalAccountService.jiraDecryptPassword(jira.password, userId);
 			expect(decrypted).toBe(password);
 		});
 
+		it('should throw when the user id (AAD) does not match the one used at encryption', async () => {
+			await externalAccountService.updateJiraCredential(userId, 'jira-user', 'my-jira-password-123', 'jira.example.com', 'basic');
+
+			const savedUser = mockedUserService.updateUser.mock.calls[0][1] as User;
+			const jira = savedUser.jira!;
+
+			expect(() => externalAccountService.jiraDecryptPassword(jira.password, new ObjectId().toHexString()))
+				.toThrow('Jira password decryption failed');
+		});
+
 		it('should throw on invalid cipher data', () => {
-			expect(() => externalAccountService.jiraDecryptPassword(
-				Buffer.from('bad'), Buffer.from('data-13-bytes'), Buffer.from('0123456789abcdef')
-			)).toThrow('Jira password decryption failed');
+			expect(() => externalAccountService.jiraDecryptPassword('bad:data:tag', userId))
+				.toThrow('Jira password decryption failed');
 		});
 	});
 
@@ -104,9 +112,9 @@ describe('ExternalAccountService', () => {
 
 			const updatedUser = mockedUserService.updateUser.mock.calls[0][1] as User;
 			expect(updatedUser.jira).toBeDefined();
-			expect(updatedUser.jira!.AccountName).toBe('jira-user');
-			expect(updatedUser.jira!.Host).toBe('jira.host.com');
-			expect(Buffer.isBuffer(updatedUser.jira!.Password)).toBe(true);
+			expect(updatedUser.jira!.accountName).toBe('jira-user');
+			expect(updatedUser.jira!.host).toBe('jira.host.com');
+			expect(typeof updatedUser.jira!.password).toBe('string');
 		});
 
 		it('should throw if user not found', async () => {
@@ -153,7 +161,7 @@ describe('ExternalAccountService', () => {
 		it('should $unset the jira field on the user document', async () => {
 			mockedUserService.getUserById.mockResolvedValue({
 				...mockUser,
-				jira: { AccountName: 'test', Host: 'host' }
+				jira: { accountName: 'test', host: 'host' }
 			});
 
 			await externalAccountService.disconnectJira(userId);
@@ -166,7 +174,7 @@ describe('ExternalAccountService', () => {
 			mockedUserService.getUserById.mockResolvedValue({
 				...mockUser,
 				password: 'hashed-password',
-				jira: { AccountName: 'test', Host: 'host' }
+				jira: { accountName: 'test', host: 'host' }
 			});
 
 			await externalAccountService.disconnectJira(userId);

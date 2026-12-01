@@ -46,5 +46,5 @@ export const BACKEND_INFO: Record<string, string> = {
 	gecko_emulators: '[]',
 	chromium_emulators: '[]',
 	edge_emulators: '[]',
-	playwright_emulators: '[]',
+	playwright_emulators: '[]'
 };

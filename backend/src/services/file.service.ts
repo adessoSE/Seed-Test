@@ -4,6 +4,7 @@ import { Readable } from 'node:stream';
 import { type FileElement } from '@seed-test/shared/models/FileElement.js';
 import { oid } from '../types/mongo.types.js';
 import { AppError } from '../helpers/AppError.js';
+import { COLLECTIONS } from '../database/collections.js';
 
 /**
  * Generates a unique filename if a file with the same name already exists in the target repository.
@@ -40,7 +41,7 @@ export async function fileUpload(originalname: string, repoId: string, buffer: B
 	const baseFilename = originalname.replace(/\s?(\(\d+\))?\.\w+$/, '');
 	// the regex searches for files <filename> and any <filename> (0-9)
 	const escapedBase = baseFilename.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	const existingFiles = await db.collection('GridFS.files').find({
+	const existingFiles = await db.collection(COLLECTIONS.GridFsFiles).find({
 		filename: { $regex: `^${escapedBase}` },
 		'metadata.repoId': repoObjId
 	}, { projection: { filename: 1 } }).toArray();
@@ -70,7 +71,7 @@ export async function fileUpload(originalname: string, repoId: string, buffer: B
  */
 export async function deleteFile(fileId: string, repoId: string): Promise<void> {
 	const db = dbConnection.getConnection();
-	const fileDoc = await db.collection('GridFS.files').findOne({ _id: oid(fileId) });
+	const fileDoc = await db.collection(COLLECTIONS.GridFsFiles).findOne({ _id: oid(fileId) });
 	if (!fileDoc) throw AppError.notFound('File not found or not authorized');
 	const metadata = fileDoc['metadata'] as Record<string, unknown> | undefined;
 	if (metadata?.repoId?.toString() !== repoId) 
@@ -87,7 +88,7 @@ export async function deleteFile(fileId: string, repoId: string): Promise<void> 
  */
 export async function getFileList(repoId: string): Promise<FileElement[]> {
 	const db = dbConnection.getConnection();
-	const files = await db.collection('GridFS.files').find({ 'metadata.repoId': oid(repoId) }).toArray();
+	const files = await db.collection(COLLECTIONS.GridFsFiles).find({ 'metadata.repoId': oid(repoId) }).toArray();
 	// MongoDB returns ObjectId for _id, cast to shared interface (string _id)
 	return files as unknown as FileElement[];
 }
