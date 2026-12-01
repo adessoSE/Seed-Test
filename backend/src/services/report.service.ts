@@ -360,7 +360,8 @@ const baseHtmlReporterOptions = {
 function setHtmlOptions(reportName: string, jsonPath: string, isGroup: boolean = false): CucumberHtmlReporterOptions {
 	const myOptions = JSON.parse(JSON.stringify(baseHtmlReporterOptions)) as CucumberHtmlReporterOptions;
 	(myOptions.metadata as Record<string, unknown>).Platform = process.platform;
-	myOptions.name = `Seed-Test Report: ${reportName}`;
+	// brandTitle (not name): the compat layer prefers it and warns when both differ. Logo is not supported by the compat API.
+	myOptions.brandTitle = `Seed-Test Report: ${reportName}`;
 	const outputPath = path.join(path.dirname(jsonPath), `${reportName}.html`); // Place HTML next to JSON
 
 	if (isGroup) {

@@ -492,6 +492,16 @@ describe('report.service', () => {
 			expect(result).not.toBeNull();
 		});
 
+		it('should brand the report via brandTitle and not pass a conflicting name', async () => {
+			vi.mocked(fs.readFileSync).mockReturnValue('[]');
+
+			await reportService.generateHtmlReport('my_story', '/features/my_story.json', false);
+
+			const options = mockReporter.generate.mock.calls.at(-1)![0] as Record<string, unknown>;
+			expect(options.brandTitle).toBe('Seed-Test Report: my_story');
+			expect(options.name).toBeUndefined();
+		});
+
 		it('should return null when no valid JSON files for group', async () => {
 			vi.mocked(fs.readdirSync).mockReturnValue([]);
 
