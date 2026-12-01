@@ -17,7 +17,7 @@ export async function getRepositories(req: Request, res: Response, next: NextFun
 	try {
 		const user = req.user as User;
 
-		const jiraPromise = externalSyncService.getJiraRepos(user.jira);
+		const jiraPromise = externalSyncService.getJiraRepos(user.jira, user._id!.toString());
 		const dbPromise = repositoryService.dbProjects(user._id!.toString());
 
 		let starredPromise: Promise<unknown[]> = Promise.resolve([]);

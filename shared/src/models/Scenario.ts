@@ -75,7 +75,7 @@ export interface Scenario {
     /*
     * Xray test key
     */
-    testKey?: String;
+    testKey?: string;
 
      /**
      * Multiple scenarios

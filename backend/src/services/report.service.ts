@@ -19,9 +19,8 @@ import { AppError } from '../helpers/AppError.js';
 import {
 	type BigReportPayload, type CucumberElement, type CucumberFeatureReport, type FullReport, type GroupExecutionParams, type ReportDoc, type ReportExecutionResult
 } from '../types/report.types.js';
+import { COLLECTIONS } from '../database/collections.js';
 
-const ReportDataCollection = 'ReportData';
-const ReportsCollection = 'Reports';
 const reportPathBase = path.join(process.cwd(), 'features'); // Base path for reports
 
 // --- Report CRUD Functions ---
@@ -35,7 +34,7 @@ export async function getTestReports(storyId: string): Promise<ReportDoc[]> {
 	const db = dbConnection.getConnection();
 	const oid = new ObjectId(storyId);
 	// StoryReports use 'featureId', ScenarioReports use 'storyId' — query both
-	return db.collection<ReportDoc>(ReportDataCollection)
+	return db.collection<ReportDoc>(COLLECTIONS.ReportData)
 		.find({ $or: [{ storyId: oid }, { featureId: oid as unknown as string }] }, { projection: { jsonReport: 0, reportOptions: 0, json: 0 } })
 		.toArray();
 }
@@ -48,7 +47,7 @@ export async function getTestReports(storyId: string): Promise<ReportDoc[]> {
 async function getGroupTestReports(storyId: string): Promise<ReportDoc[]> {
 	const db = dbConnection.getConnection();
 	const query = { storyStatuses: { $elemMatch: { storyId: new ObjectId(storyId) as unknown as string } } };
-	return db.collection<ReportDoc>(ReportDataCollection)
+	return db.collection<ReportDoc>(COLLECTIONS.ReportData)
 		.find(query, { projection: { jsonReport: 0, reportOptions: 0, json: 0 } })
 		.toArray();
 }
@@ -60,7 +59,7 @@ async function getGroupTestReports(storyId: string): Promise<ReportDoc[]> {
  */
 export async function getReportById(reportId: string): Promise<FullReport> {
 	const db = dbConnection.getConnection();
-	const reportData = await db.collection<ReportDoc>(ReportDataCollection).findOne({ _id: new ObjectId(reportId) });
+	const reportData = await db.collection<ReportDoc>(COLLECTIONS.ReportData).findOne({ _id: new ObjectId(reportId) });
 	if (!reportData)
 		throw AppError.notFound('Report data not found');
 
@@ -74,7 +73,7 @@ export async function getReportById(reportId: string): Promise<FullReport> {
  */
 export async function getReportByName(reportName: string): Promise<FullReport> {
 	const db = dbConnection.getConnection();
-	const reportData = await db.collection<ReportDoc>(ReportDataCollection).findOne({ reportName });
+	const reportData = await db.collection<ReportDoc>(COLLECTIONS.ReportData).findOne({ reportName });
 	if (!reportData)
 		throw AppError.notFound('Report data not found');
 
@@ -89,7 +88,7 @@ export async function getReportByName(reportName: string): Promise<FullReport> {
  */
 export async function getReportDataById(reportId: string): Promise<ReportDoc | null> {
 	const db = dbConnection.getConnection();
-	return db.collection<ReportDoc>(ReportDataCollection).findOne({ _id: new ObjectId(reportId.toString()) });
+	return db.collection<ReportDoc>(COLLECTIONS.ReportData).findOne({ _id: new ObjectId(reportId.toString()) });
 }
 
 /**
@@ -105,7 +104,7 @@ export async function uploadReport(reportResults: ReportDoc): Promise<ReportDoc>
 	if (!jsonFilePath || !fs.existsSync(jsonFilePath)) {
 		// No readable JSON report (generation failed or file missing) — store metadata only
 		logger.warn(`Report JSON not available at ${jsonFilePath}, storing metadata only`);
-		await db.collection(ReportDataCollection).insertOne(reportData);
+		await db.collection(COLLECTIONS.ReportData).insertOne(reportData);
 		return reportData;
 	}
 
@@ -118,11 +117,11 @@ export async function uploadReport(reportResults: ReportDoc): Promise<ReportDoc>
 		const bigReportId = await uploadBigJsonData(jReport, String(reportResults.storyId));
 		reportData.bigReport = bigReportId;
 	} else {
-		const smallReportResult = await db.collection(ReportsCollection).insertOne(jReport);
+		const smallReportResult = await db.collection(COLLECTIONS.Reports).insertOne(jReport);
 		reportData.smallReport = smallReportResult.insertedId;
 	}
 
-	await db.collection(ReportDataCollection).insertOne(reportData);
+	await db.collection(COLLECTIONS.ReportData).insertOne(reportData);
 	return reportData;
 }
 
@@ -132,7 +131,7 @@ export async function uploadReport(reportResults: ReportDoc): Promise<ReportDoc>
  */
 export async function deleteReport(reportId: string): Promise<DeleteResult> {
 	const db = dbConnection.getConnection();
-	const collection = db.collection<ReportDoc>(ReportDataCollection);
+	const collection = db.collection<ReportDoc>(COLLECTIONS.ReportData);
 	const reportData = await collection.findOne({ _id: new ObjectId(reportId) });
 	if (!reportData)
 		throw AppError.notFound('Report to delete not found');
@@ -141,7 +140,7 @@ export async function deleteReport(reportId: string): Promise<DeleteResult> {
 	// Child blobs are deleted first and the ReportData metadata last. The metadata is the only
 	// handle left to retry from, so deleting it first would orphan the blob with no way to clean it up.
 	if (reportData.smallReport)
-		await db.collection(ReportsCollection).deleteOne({ _id: new ObjectId(reportData.smallReport) });
+		await db.collection(COLLECTIONS.Reports).deleteOne({ _id: new ObjectId(reportData.smallReport) });
 	else if (reportData.bigReport) {
 		const bucket = new GridFSBucket(db, { bucketName: 'GridFS' });
 		try {
@@ -165,7 +164,7 @@ export async function deleteReport(reportId: string): Promise<DeleteResult> {
  */
 export async function setIsSavedTestReport(testReportId: string, isSaved: boolean): Promise<UpdateResult> {
 	const db = dbConnection.getConnection();
-	return db.collection<ReportDoc>(ReportDataCollection).updateOne(
+	return db.collection<ReportDoc>(COLLECTIONS.ReportData).updateOne(
 		{ _id: new ObjectId(testReportId) },
 		{ $set: { isSaved } }
 	);
@@ -271,7 +270,7 @@ async function getReportFromDB(reportData: ReportDoc): Promise<FullReport> {
 	let result: FullReport;
 
 	if (reportData.smallReport) {
-		const reportJson = await db.collection(ReportsCollection).findOne({ _id: oid(reportData.smallReport) });
+		const reportJson = await db.collection(COLLECTIONS.Reports).findOne({ _id: oid(reportData.smallReport) });
 		result = { _id: reportData._id!, jsonReport: reportJson?.jsonReport as string | undefined };
 	} else if (reportData.bigReport) {
 		const bucket = new GridFSBucket(db, { bucketName: 'GridFS' });

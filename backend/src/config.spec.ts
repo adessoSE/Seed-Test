@@ -28,8 +28,6 @@ describe('config', () => {
 		// Reset env for a clean slate
 		process.env.DATABASE_URI = 'mongodb://localhost:27017/test';
 		process.env.ENCRYPTION_SECRET = 'a'.repeat(64);
-		process.env.JIRA_SECRET = 'jira-secret';
-		process.env.JIRA_SALT = 'jira-salt';
 		process.env.SESSION_SECRET = 'secret';
 		process.env.NODE_ENV = 'test';
 		// Remove optional vars that have non-default values in .env
@@ -61,8 +59,6 @@ describe('config', () => {
 			const result = config.validateConfig();
 			expect(result.DATABASE_URI).toBe('mongodb://localhost:27017/test');
 			expect(result.ENCRYPTION_SECRET).toBe('a'.repeat(64));
-			expect(result.JIRA_SECRET).toBe('jira-secret');
-			expect(result.JIRA_SALT).toBe('jira-salt');
 			expect(mockExit).not.toHaveBeenCalled();
 		});
 
@@ -87,18 +83,12 @@ describe('config', () => {
 			expect(mockExit).toHaveBeenCalledWith(1);
 		});
 
-		it('should call process.exit(1) for missing JIRA_SECRET', async () => {
+		it('should NOT call process.exit(1) when JIRA_SECRET and JIRA_SALT are unset', async () => {
 			delete process.env.JIRA_SECRET;
-			const config = await import('../src/config.js');
-			config.validateConfig();
-			expect(mockExit).toHaveBeenCalledWith(1);
-		});
-
-		it('should call process.exit(1) for missing JIRA_SALT', async () => {
 			delete process.env.JIRA_SALT;
 			const config = await import('../src/config.js');
 			config.validateConfig();
-			expect(mockExit).toHaveBeenCalledWith(1);
+			expect(mockExit).not.toHaveBeenCalled();
 		});
 
 		it('should call process.exit(1) for ENCRYPTION_SECRET that is too short', async () => {
@@ -182,7 +172,6 @@ describe('config', () => {
 
 		it('should aggregate multiple errors in process.exit output', async () => {
 			delete process.env.DATABASE_URI;
-			delete process.env.JIRA_SECRET;
 			process.env.ENCRYPTION_SECRET = 'short';
 			const config = await import('../src/config.js');
 			config.validateConfig();

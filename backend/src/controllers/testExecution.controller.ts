@@ -295,7 +295,7 @@ async function postCommentsToTrackers(finalReport: Record<string, unknown>, stor
 				const [repoUser, repoName] = (parameters.repository as string).split('/');
 				if (!repoUser || !repoName || !story.issue_number) continue;
 
-				issueTracker.postComment(comment, { issueId: story.issue_number.toString(), repoUser, repoName }, user.github);
+				issueTracker.postComment(comment, { issueId: story.issue_number.toString(), repoUser, repoName }, user.github, String(user._id));
 				if (mode === ExecutionMode.STORY)  // Update label only on full feature run
 					if (user.github)
 						(issueTracker as Github).updateLabel(finalReport.status as boolean, { issueId: story.issue_number.toString(), repoUser, repoName }, user.github.githubToken);
@@ -303,7 +303,7 @@ async function postCommentsToTrackers(finalReport: Record<string, unknown>, stor
 
 			} else if ((story.storySource as IssueTrackerOption) === IssueTrackerOption.JIRA && user.jira) {
 				if (!story.issue_number) continue;
-				issueTracker.postComment(comment, { issueId: story.issue_number.toString() }, user.jira);
+				issueTracker.postComment(comment, { issueId: story.issue_number.toString() }, user.jira, String(user._id));
 			}
 		} catch (commentError: unknown) {
 			logger.error(`Failed to post comment for story ${story.title} (${story.storySource}): ${commentError instanceof Error ? commentError.message : String(commentError)}`);

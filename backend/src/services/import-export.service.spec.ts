@@ -399,7 +399,7 @@ describe('ImportExportService', () => {
 			expect(repositoryService.createStoryGroup).toHaveBeenCalledTimes(groups.length);
 		});
 
-		it('should save blocks with the name of the existing project when importing into it', async () => {
+		it('should save blocks into the existing project when importing into it', async () => {
 			const zipBuffer = buildImportZip(makeRepo({ repoName: 'SourceProject' }), [], makeBlocks(), []);
 			vi.mocked(repositoryService.getOneRepositoryById).mockResolvedValue(makeRepo({ repoName: 'ExistingProject' }) as any);
 
@@ -408,7 +408,7 @@ describe('ImportExportService', () => {
 			// The archive's repository name belongs to the source project, so the name is read from the target repository inside the import session
 			expect(repositoryService.getOneRepositoryById).toHaveBeenCalledWith(repoId, mockSession);
 			expect(blockService.saveBlock).toHaveBeenCalledWith(
-				expect.objectContaining({ repositoryId: repoId, repository: 'ExistingProject' }), mockSession, mockClient
+				expect.objectContaining({ repositoryId: repoId }), mockSession, mockClient
 			);
 		});
 
@@ -571,7 +571,6 @@ describe('ImportExportService', () => {
 				existingBlockId,
 				expect.objectContaining({ name: 'SharedBlock' }),
 				userId,
-				'ExistingProject',
 				mockSession,
 				mockClient
 			);
@@ -581,19 +580,27 @@ describe('ImportExportService', () => {
 			expect(blockService.updateBlock).not.toHaveBeenCalled();
 		});
 
-		it('should give an overwritten block the target project name even when it was saved with a wrong name', async () => {
+		it('drops the 1.x project name and source from archive blocks, for overwrite and for new blocks', async () => {
 			const existingBlockId = new ObjectId().toHexString();
 
-			// A block saved earlier with a null project name
+			// A 1.x archive block still carries the project name and source that 2.x no longer stores
 			vi.mocked(blockService.getBlocks).mockResolvedValue([
-				{ _id: existingBlockId, name: 'SharedBlock', repositoryId: repoId, repository: null, steps: [] } as any
+				{ _id: existingBlockId, name: 'SharedBlock', repositoryId: repoId, steps: [] } as any
 			]);
 			vi.mocked(repositoryService.getOneRepositoryById).mockResolvedValue(makeRepo({ repoName: 'ExistingProject' }) as any);
-			const zipBuffer = buildImportZip(makeRepo({ repoName: 'SourceProject' }), [], [{ _id: blockId1, name: 'SharedBlock', steps: [] }], []);
+			// Each entry needs its own _id: buildImportZip names entries by _id, and duplicate names overwrite each other in the zip
+			const legacyBlock = { _id: new ObjectId().toHexString(), name: 'SharedBlock', repository: 'SourceProject', source: 'jira', steps: [] };
+			const newBlock = { _id: new ObjectId().toHexString(), name: 'NewBlock', repository: 'SourceProject', source: 'jira', steps: [] };
+			const zipBuffer = buildImportZip(makeRepo({ repoName: 'SourceProject' }), [], [legacyBlock, newBlock], []);
 
 			await importExportService.importProject({ buffer: zipBuffer }, repoId, undefined, false, userId);
 
-			expect(vi.mocked(blockService.overwriteBlock).mock.calls[0][3]).toBe('ExistingProject');
+			const overwritten = vi.mocked(blockService.overwriteBlock).mock.calls[0][1] as Record<string, unknown>;
+			expect(overwritten).not.toHaveProperty('repository');
+			expect(overwritten).not.toHaveProperty('source');
+			const saved = vi.mocked(blockService.saveBlock).mock.calls[0][0] as Record<string, unknown>;
+			expect(saved).not.toHaveProperty('repository');
+			expect(saved).not.toHaveProperty('source');
 		});
 
 		it('should overwrite conflicting groups in overwrite mode', async () => {
@@ -947,6 +954,21 @@ describe('ImportExportService', () => {
 			).rejects.toMatchObject({ statusCode: 400 });
 
 			expect(repositoryService.createRepo).not.toHaveBeenCalled();
+		});
+
+		// Server-owned keys in a story archive (owner, repositoryId, storySource, issue_number) must not reach updateStory
+		it('should not pass owner, repositoryId, storySource or issue_number from the archive to updateStory', async () => {
+			const archiveStory = { _id: storyId1, title: 'Login Story', body: 'As a user...', scenarios: [], owner: 'attacker', repositoryId: 'other-repo', storySource: 'jira', issue_number: 99 };
+			const zipBuffer = buildImportZip(makeRepo(), [archiveStory], [], []);
+
+			await importExportService.importProject({ buffer: zipBuffer }, repoId, undefined, true, userId);
+
+			expect(storyService.updateStory).toHaveBeenCalledTimes(1);
+			const updatedStory = vi.mocked(storyService.updateStory).mock.calls[0][0] as unknown as Record<string, unknown>;
+			expect(updatedStory).not.toHaveProperty('owner');
+			expect(updatedStory).not.toHaveProperty('repositoryId');
+			expect(updatedStory).not.toHaveProperty('storySource');
+			expect(updatedStory.title).toBe('Login Story');
 		});
 
 		describe('archive shape validation', () => {

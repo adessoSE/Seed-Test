@@ -1,6 +1,7 @@
 import { MongoClient, type Db } from 'mongodb';
 import { setTimeout } from 'node:timers/promises';
 import { logger } from '../logging.js';
+import { getDatabaseName } from './db.js';
 
 let connection: Db | null = null;
 // Module-level client reference — needed for graceful shutdown (closeConnection)
@@ -21,7 +22,7 @@ export async function establishConnection(attempt: number = 1): Promise<MongoCli
 
 	try {
 		client = await MongoClient.connect(uri, { maxPoolSize: 20 });
-		connection = client.db('Seed');
+		connection = client.db(getDatabaseName(uri));
 		return client;
 	} catch (_err) {
 		logger.warn(`Connection failed! Retrying... ${attempt}`);

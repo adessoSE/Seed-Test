@@ -52,5 +52,5 @@ export interface ScenarioReport {
   /**
    * Details to  the Scenario executed in this Report
    */
-  scenarioStatuses: ScenarioStatus;
+  scenarioStatuses: ScenarioStatus[];
 }

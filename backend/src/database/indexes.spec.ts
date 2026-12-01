@@ -49,6 +49,12 @@ describe('ensureIndexes', () => {
 	});
 
 	describe('Repositories', () => {
+		it('creates a repoType index for the sync lookups by source', async () => {
+			await ensureIndexes(mockDb as unknown as Db);
+
+			expect(indexesOf('Repositories').createIndex).toHaveBeenCalledWith({ repoType: 1 });
+		});
+
 		it('creates a multikey index on stories for the per-request story lookup in the authorize middleware', async () => {
 			await ensureIndexes(mockDb as unknown as Db);
 

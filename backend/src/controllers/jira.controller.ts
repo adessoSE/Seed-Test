@@ -133,15 +133,11 @@ export async function updateXrayStatus(req: Request, res: Response, next: NextFu
 			throw AppError.unauthorized('User not authenticated or Jira not linked.');
 
 		// Use the IssueTracker class for decryption
-		const clearPass = externalAccountService.jiraDecryptPassword(
-			user.jira.Password,
-			user.jira.Password_Nonce,
-			user.jira.Password_Tag
-		);
-		const { AccountName, AuthMethod, Host } = user.jira;
+		const clearPass = externalAccountService.jiraDecryptPassword(user.jira.password, String(user._id));
+		const { accountName, authMethod, host } = user.jira;
 		// Re-validate stored host to guard against DB-level tampering
-		requireSafeExternalHost(Host);
-		const authString = externalAccountService.buildAuthString(AccountName, clearPass, AuthMethod);
+		requireSafeExternalHost(host);
+		const authString = externalAccountService.buildAuthString(accountName, clearPass, authMethod);
 
 		const body = req.body as Record<string, unknown>;
 		const testRunId = body.testRunId as string;
@@ -151,7 +147,7 @@ export async function updateXrayStatus(req: Request, res: Response, next: NextFu
 			throw AppError.badRequest('Missing testRunId, stepId, or status');
 
 		// Construct URL safely
-		const url = new URL(`https://${Host}/rest/raven/1.0/api/testrun/${testRunId}/step/${stepId}/status`);
+		const url = new URL(`https://${host}/rest/raven/1.0/api/testrun/${testRunId}/step/${stepId}/status`);
 		url.searchParams.append('status', status);
 
 		const options = {

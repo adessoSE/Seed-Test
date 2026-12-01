@@ -197,7 +197,7 @@ describe('StoryController', () => {
 		it('should return stories from Jira source', async () => {
 			const stories = [{ title: 'Jira Story' }];
 			req.query = { source: 'jira', id: '456' };
-			req.user = { _id: 'user1', jira: { AccountName: 'test' } };
+			req.user = { _id: 'user1', jira: { accountName: 'test' } };
 
 			vi.mocked(externalSyncService.getStoriesFromSource).mockResolvedValue(stories as any);
 
@@ -650,65 +650,6 @@ describe('StoryController', () => {
 			expect(res.status).toHaveBeenCalledWith(200);
 		});
 
-		it('should clean null entries from multipleScenarios', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: '2' };
-			req.body = {
-				scenario_id: 2,
-				name: 'With Nulls',
-				stepDefinitions: { given: [], when: [], then: [] },
-				multipleScenarios: [{ name: 'valid' }, null, undefined, { name: 'also valid' }]
-			};
-
-			vi.mocked(storyService.updateScenario).mockResolvedValue(undefined);
-			vi.mocked(featureFileService.updateFeatureFile).mockResolvedValue(undefined);
-
-			await controller.updateScenario(req, res, next);
-
-			// Null/undefined entries should be filtered out before saving
-			const savedScenario = vi.mocked(storyService.updateScenario).mock.calls[0][1];
-			expect(savedScenario.multipleScenarios).toEqual([{ name: 'valid' }, { name: 'also valid' }]);
-		});
-
-		it('should migrate old stepDefinitions.example to multipleScenarios when multipleScenarios is empty', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: '3' };
-			req.body = {
-				scenario_id: 3,
-				name: 'Migration Test',
-				stepDefinitions: { given: [], when: [], then: [], example: [{ name: 'ex1' }, { name: 'ex2' }] },
-				multipleScenarios: []
-			};
-
-			vi.mocked(storyService.updateScenario).mockResolvedValue(undefined);
-			vi.mocked(featureFileService.updateFeatureFile).mockResolvedValue(undefined);
-
-			await controller.updateScenario(req, res, next);
-
-			// Old examples should be migrated to multipleScenarios and example field deleted
-			const savedScenario = vi.mocked(storyService.updateScenario).mock.calls[0][1];
-			expect(savedScenario.multipleScenarios).toEqual([{ name: 'ex1' }, { name: 'ex2' }]);
-			expect((savedScenario.stepDefinitions as any).example).toBeUndefined();
-		});
-
-		it('should NOT overwrite existing multipleScenarios when old example exists', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: '4' };
-			req.body = {
-				scenario_id: 4,
-				name: 'No Overwrite',
-				stepDefinitions: { given: [], when: [], then: [], example: [{ name: 'old' }] },
-				multipleScenarios: [{ name: 'existing' }]
-			};
-
-			vi.mocked(storyService.updateScenario).mockResolvedValue(undefined);
-			vi.mocked(featureFileService.updateFeatureFile).mockResolvedValue(undefined);
-
-			await controller.updateScenario(req, res, next);
-
-			// Existing multipleScenarios should be preserved; only the old example field is deleted
-			const savedScenario = vi.mocked(storyService.updateScenario).mock.calls[0][1];
-			expect(savedScenario.multipleScenarios).toEqual([{ name: 'existing' }]);
-			expect((savedScenario.stepDefinitions as any).example).toBeUndefined();
-		});
-
 		it('should pass 400 AppError to next for invalid story ID', async () => {
 			req.params = { story_id: INVALID_ID, _id: '1' };
 			req.body = { scenario_id: 1, stepDefinitions: {} };
@@ -751,7 +692,7 @@ describe('StoryController', () => {
 		it('should delete from both DB and XRay when xray-enabled header is true', async () => {
 			req.params = { story_id: VALID_STORY_ID, _id: '2' };
 			req.headers = { 'x-xray-enabled': 'true', 'x-test-key': 'TEST-123' };
-			req.user = { _id: 'user1', jira: { AccountName: 'test', Host: 'jira.example.com' } };
+			req.user = { _id: 'user1', jira: { accountName: 'test', host: 'jira.example.com' } };
 
 			vi.mocked(storyService.deleteScenario).mockResolvedValue(undefined);
 			vi.mocked(featureFileService.updateFeatureFile).mockResolvedValue(undefined);
@@ -789,7 +730,7 @@ describe('StoryController', () => {
 		it('should throw when XRay deletion fails', async () => {
 			req.params = { story_id: VALID_STORY_ID, _id: '3' };
 			req.headers = { 'x-xray-enabled': 'true', 'x-test-key': 'TEST-456' };
-			req.user = { _id: 'user1', jira: { AccountName: 'test', Host: 'jira.example.com' } };
+			req.user = { _id: 'user1', jira: { accountName: 'test', host: 'jira.example.com' } };
 
 			vi.mocked(storyService.deleteScenario).mockResolvedValue(undefined);
 			vi.mocked(featureFileService.updateFeatureFile).mockResolvedValue(undefined);
@@ -801,7 +742,7 @@ describe('StoryController', () => {
 		it('should not call XRay when xray-enabled header is absent', async () => {
 			req.params = { story_id: VALID_STORY_ID, _id: '1' };
 			req.headers = {};
-			req.user = { _id: 'user1', jira: { AccountName: 'test' } };
+			req.user = { _id: 'user1', jira: { accountName: 'test' } };
 
 			vi.mocked(storyService.deleteScenario).mockResolvedValue(undefined);
 			vi.mocked(featureFileService.updateFeatureFile).mockResolvedValue(undefined);

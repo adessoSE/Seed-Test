@@ -13,9 +13,9 @@ interface SanitizedUser {
 		githubRepo?: string;
 	};
 	jira?: {
-		AccountName: string;
-		Host: string;
-		AuthMethod: string;
+		accountName: string;
+		host: string;
+		authMethod: string;
 	};
 }
 
@@ -41,9 +41,9 @@ export function sanitizeUser(user: User): SanitizedUser {
 	// Only include Jira metadata — encrypted credentials are excluded
 	if (user.jira)
 		sanitized.jira = {
-			AccountName: user.jira.AccountName,
-			Host: user.jira.Host,
-			AuthMethod: user.jira.AuthMethod
+			accountName: user.jira.accountName,
+			host: user.jira.host,
+			authMethod: user.jira.authMethod
 		};
 
 	return sanitized;

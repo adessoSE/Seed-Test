@@ -112,7 +112,7 @@ Derived from `ENCRYPTION_SECRET` (64-char hex, validated at startup by `config.t
 
 ### AES-256-CCM (externalAccount.service.ts)
 
-Used by Jira integration. Key derived via `scrypt()` from `JIRA_SECRET` + `JIRA_SALT` (both validated at startup). Used in `externalSync.service.ts` and `xray.service.ts` to decrypt user credentials before API calls.
+Used by Jira integration. Key derived via `scrypt()` from `JIRA_SECRET` + `JIRA_SALT`. Both are optional and read only by migration 004 (one-time re-encryption of 1.x passwords). Used in `externalSync.service.ts` and `xray.service.ts` to decrypt user credentials before API calls.
 
 ### Configuration Validation
 
@@ -126,7 +126,7 @@ All validated config values are cached in `validatedConfig.value` on first acces
 config.ts validateConfig()
   → validatedConfig.value
     → cryptoHelper.ts → ENCRYPTION_SECRET
-    → externalAccount.service.ts → JIRA_SECRET, JIRA_SALT
+    → externalAccount.service.ts (JIRA_SECRET, JIRA_SALT read only by migration 004)
       → xray.service.ts, externalSync.service.ts
 ```
 
