@@ -1,6 +1,6 @@
 // src/testing/test-runner.service.spec.ts
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ObjectId } from 'mongodb';
 
 // --- Mock dependencies ---
@@ -361,6 +361,87 @@ describe('test-runner.service', () => {
 			expect(configArg.worldParameters.scenarios).toHaveLength(2);
 			expect(configArg.worldParameters.scenarios[0].browser).toBe('chromium');
 			expect(configArg.worldParameters.scenarios[1].browser).toBe('firefox');
+		});
+
+		it('should use the repository testRunner setting when the request does not specify one', async () => {
+			vi.mocked(repositoryService.getRepoSettingsById).mockResolvedValue({ testRunner: 'playwright' });
+			const req = createReq({ body: { repositoryId: VALID_ID, testRunner: undefined } });
+			const story = mockStory();
+
+			await executeTest(req, 'feature', story as any);
+
+			const configArg = mockLoadConfiguration.mock.calls[0][0].provided;
+			expect(configArg.require[0]).toContain('playwright');
+		});
+
+		it('should prefer the request testRunner over the repository testRunner setting', async () => {
+			vi.mocked(repositoryService.getRepoSettingsById).mockResolvedValue({ testRunner: 'playwright' });
+			const req = createReq({ body: { repositoryId: VALID_ID, testRunner: 'seleniumWebdriver' } });
+			const story = mockStory();
+
+			await executeTest(req, 'feature', story as any);
+
+			const configArg = mockLoadConfiguration.mock.calls[0][0].provided;
+			expect(configArg.require[0]).toContain('selenium-webdriver');
+		});
+	});
+
+	describe('headless mode', () => {
+		const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
+		const originalDisplay = process.env.DISPLAY;
+
+		function setPlatform(value: string) {
+			Object.defineProperty(process, 'platform', { value, configurable: true });
+		}
+
+		afterEach(() => {
+			if (originalPlatform) Object.defineProperty(process, 'platform', originalPlatform);
+			if (originalDisplay === undefined) delete process.env.DISPLAY;
+			else process.env.DISPLAY = originalDisplay;
+		});
+
+		it('should run headless on linux without an X display', async () => {
+			setPlatform('linux');
+			delete process.env.DISPLAY;
+			const req = createReq();
+
+			await executeTest(req, 'feature', mockStory() as any);
+
+			const configArg = mockLoadConfiguration.mock.calls[0][0].provided;
+			expect(configArg.worldParameters.scenarios[0].headless).toBe(true);
+		});
+
+		it('should keep the browser visible on linux when an X display is set', async () => {
+			setPlatform('linux');
+			process.env.DISPLAY = ':0';
+			const req = createReq();
+
+			await executeTest(req, 'feature', mockStory() as any);
+
+			const configArg = mockLoadConfiguration.mock.calls[0][0].provided;
+			expect(configArg.worldParameters.scenarios[0].headless).toBe(false);
+		});
+
+		it('should keep the browser visible on non-linux platforms', async () => {
+			setPlatform('win32');
+			delete process.env.DISPLAY;
+			const req = createReq();
+
+			await executeTest(req, 'feature', mockStory() as any);
+
+			const configArg = mockLoadConfiguration.mock.calls[0][0].provided;
+			expect(configArg.worldParameters.scenarios[0].headless).toBe(false);
+		});
+
+		it('should apply headless mode in scenario mode too', async () => {
+			setPlatform('linux');
+			delete process.env.DISPLAY;
+			const req = createReq({ params: { scenarioId: '1', issueID: 'ISSUE-1' } });
+
+			await executeTest(req, 'scenario', mockStory() as any);
+
+			const configArg = mockLoadConfiguration.mock.calls[0][0].provided;
+			expect(configArg.worldParameters.scenarios[0].headless).toBe(true);
 		});
 	});
 });
