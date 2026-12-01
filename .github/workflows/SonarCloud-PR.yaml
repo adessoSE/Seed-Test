@@ -1,8 +1,14 @@
-on:
-  # Trigger analysis when pushing in master or pull requests, and when creating
-  # a pull request.
-  gollum
 name: SonarCloud
+
+on:
+  push:
+    branches: [master, dev]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   sonarcloud:
     runs-on: ubuntu-latest
@@ -13,8 +19,8 @@ jobs:
         fetch-depth: 0
     - name: SonarCloud Scan
       id: sonarcloud-scan
-      uses: sonarsource/sonarcloud-github-action@master
+      # Pinned to the v5.0.0 commit instead of a moving branch
+      uses: sonarsource/sonarcloud-github-action@ffc3010689be73b8e5ae0c57ce35968afd7909e8 # v5.0.0
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-

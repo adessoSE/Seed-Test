@@ -6,6 +6,9 @@ on:
     - cron: "0 5 * * 5"   # Every Friday at 5 AM (UTC)
 
 
+permissions:
+  contents: read
+
 jobs:
   backup-and-upload:
     runs-on: ubuntu-latest
