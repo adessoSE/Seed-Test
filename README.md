@@ -171,6 +171,7 @@ This requires some more steps to be done.
 #### Prerequisites
 
 To install docker by hand [NodeJS](https://nodejs.org/en/) needs to be installed.
+Supported: all maintained Node LTS lines (22, 24, 26); Docker images default to the newest LTS.
 
 | Browser  |                                                                                                                                                                                                                                                                       |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
