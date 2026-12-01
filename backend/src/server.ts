@@ -172,7 +172,6 @@ api.get('/ai/available', async (_, res) => {
 	const available = await aiService.isAiParserAvailable();
 	res.json({ available });
 });
-api.get('/', (_, res) => res.sendFile('htmlresponse/apistandartresponse.html', { root: import.meta.dirname }));
 api.use('/logs', logLimiter, loggingRouter);
 // userRouter holds full paths (/auth, /users, /password-resets); rate limiting and isAuthenticated are applied per route there
 api.use(userRouter);
@@ -252,7 +251,7 @@ function logBrowserResults(results: BrowserCheckResult[]): void {
 	logger.info(`Browser check complete — ${summary}`);
 	// Edge is optional: it can be blocked by corporate policies, so a missing Edge is only a hint
 	if (results.some(br => br.status === 'failed'))
-		logger.warn('Missing Playwright browsers. Install them in backend/ with "npx playwright install --with-deps chromium firefox webkit msedge".');
+		logger.warn('Missing Playwright browsers. Install them with "npm run setup:browsers -w backend" from the repo root.');
 }
 
 // --- Server Startup ---
