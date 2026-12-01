@@ -33,7 +33,7 @@ const {
 		mockReportsCol,
 		mockDb,
 		mockGridFSBucket: { delete: vi.fn(), openDownloadStream: vi.fn(), openUploadStreamWithId: vi.fn() },
-		mockReporter: { generate: vi.fn() },
+		mockReporter: { generate: vi.fn().mockResolvedValue({ output: '', warnings: [], summary: {} }) },
 		mockStoryService: {
 			getOneStory: vi.fn(),
 			updateStoryStatus: vi.fn().mockResolvedValue(undefined),
@@ -45,7 +45,7 @@ const {
 
 vi.mock('../database/DbConnector', () => ({ getConnection: () => mockDb }));
 vi.mock('./story.service', () => mockStoryService);
-vi.mock('cucumber-html-reporter', () => ({ default: mockReporter }));
+vi.mock('tolkira/compat/cucumber-html-reporter', () => ({ generate: mockReporter.generate }));
 vi.mock('node:fs/promises', () => ({ default: mockFsPromises }));
 
 vi.mock('node:fs', () => ({
@@ -483,49 +483,49 @@ describe('report.service', () => {
 	// --- HTML Generation ---
 
 	describe('generateHtmlReport', () => {
-		it('should call reporter.generate for non-group report', () => {
+		it('should call generate for non-group report', async () => {
 			vi.mocked(fs.readFileSync).mockReturnValue('[]');
 
-			const result = reportService.generateHtmlReport('test', '/features/test.json', false);
+			const result = await reportService.generateHtmlReport('test', '/features/test.json', false);
 
 			expect(mockReporter.generate).toHaveBeenCalled();
 			expect(result).not.toBeNull();
 		});
 
-		it('should return null when no valid JSON files for group', () => {
+		it('should return null when no valid JSON files for group', async () => {
 			vi.mocked(fs.readdirSync).mockReturnValue([]);
 
-			const result = reportService.generateHtmlReport('group', '/features/group/group.html.json', true);
+			const result = await reportService.generateHtmlReport('group', '/features/group/group.html.json', true);
 
 			expect(result).toBeNull();
 		});
 
-		it('should validate and generate for group with files', () => {
+		it('should validate and generate for group with files', async () => {
 			vi.mocked(fs.readdirSync).mockReturnValue(['r1.json', 'r2.json'] as any);
 			vi.mocked(fs.readFileSync).mockReturnValue('[]');
 
-			const result = reportService.generateHtmlReport('group', '/features/group/group.html.json', true);
+			const result = await reportService.generateHtmlReport('group', '/features/group/group.html.json', true);
 
 			expect(mockReporter.generate).toHaveBeenCalled();
 			expect(result).not.toBeNull();
 		});
 
-		it('should return null when reporter throws', () => {
+		it('should return null when reporter throws', async () => {
 			vi.mocked(fs.readFileSync).mockReturnValue('[]');
-			mockReporter.generate.mockImplementationOnce(() => { throw new Error('crash'); });
+			mockReporter.generate.mockRejectedValueOnce(new Error('crash'));
 
-			const result = reportService.generateHtmlReport('test', '/features/test.json');
+			const result = await reportService.generateHtmlReport('test', '/features/test.json');
 
 			expect(result).toBeNull();
 		});
 
-		it('should repair corrupt JSON files in group directory', () => {
+		it('should repair corrupt JSON files in group directory', async () => {
 			vi.mocked(fs.readdirSync).mockReturnValue(['good.json', 'bad.json'] as any);
 			vi.mocked(fs.readFileSync)
 				.mockReturnValueOnce('[]')
 				.mockImplementationOnce(() => { throw new SyntaxError('parse error'); });
 
-			reportService.generateHtmlReport('group', '/features/group/group.html.json', true);
+			await reportService.generateHtmlReport('group', '/features/group/group.html.json', true);
 
 			// Bad file gets repaired with placeholder JSON
 			expect(fs.writeFileSync).toHaveBeenCalled();

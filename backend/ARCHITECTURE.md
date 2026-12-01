@@ -154,7 +154,7 @@ Services added after the `serverRouter/` removal are grouped by their external i
 
 **`feature-file.service.ts`**: Generates Gherkin feature files from story/block data structures. Also parses feature file ZIPs for import. Uses `AdmZip` for archive operations.
 
-**`report.service.ts`**: Manages test reports. Creates HTML reports via `cucumber-html-reporter`. Enforces `MAX_SAVED_REPORTS` and `REPORT_DELETATION_TIME` limits. Stores reports in MongoDB, handles three report types (StoryReport, ScenarioReport, GroupReport).
+**`report.service.ts`**: Manages test reports. Creates self-contained HTML reports via `tolkira` (its `cucumber-html-reporter` compatibility shim). Enforces `MAX_SAVED_REPORTS` and `REPORT_DELETATION_TIME` limits. Stores reports in MongoDB, handles three report types (StoryReport, ScenarioReport, GroupReport).
 
 ### External Integration Domain
 

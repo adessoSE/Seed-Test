@@ -1,4 +1,4 @@
-import type { Options as HtmlReporterOptions } from 'cucumber-html-reporter';
+import type { CucumberHtmlReporterOptions as HtmlReporterOptions } from 'tolkira/compat/cucumber-html-reporter';
 
 enum ExecutionMode {
 	SCENARIO = 'scenario',
