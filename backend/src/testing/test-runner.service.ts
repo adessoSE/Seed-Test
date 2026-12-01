@@ -21,6 +21,7 @@ interface TestParameters {
 	emulator?: string;
 	windowSize?: { height: number; width: number; };
 	oneDriver?: boolean;
+	headless?: boolean;
 }
 
 interface CucumberWorldParameters {
@@ -98,10 +99,12 @@ export async function executeTest(req: ExecuteTestRequest, mode: TestMode, story
 		throw new Error('Repository ID is missing from the request body.');
     
 
-	const testRunner = req.body.testRunner ?? 'seleniumWebdriver';
-	const testRunnerPathName = testRunner === 'seleniumWebdriver' ? 'selenium-webdriver' : 'playwright';
-    
+	// Repo settings supply the runner when the request has none (the sanity route sends no testRunner)
 	const globalSettings = await repositoryService.getRepoSettingsById(repoId);
+	// Settings store testRunner as a free string, so anything other than 'playwright' falls back to Selenium
+	const requestedRunner = req.body.testRunner ?? globalSettings?.testRunner;
+	const testRunner = requestedRunner === 'playwright' ? 'playwright' : 'seleniumWebdriver';
+	const testRunnerPathName = testRunner === 'seleniumWebdriver' ? 'selenium-webdriver' : 'playwright';
     
 	let parameters: { scenarios: TestParameters[] };
 
@@ -202,7 +205,10 @@ function getSettings(scenario: Scenario, globalSettings: Repository['settings'] 
 	const finalSettings: TestParameters = {
 		browser: scenario.browser ?? 'chromium',
 		waitTime: scenario.stepWaitTime ?? 0,
-		daisyAutoLogout
+		daisyAutoLogout,
+		// A Linux host without an X display (the backend container) cannot open a headed browser;
+		// desktops and dev machines keep the visible browser.
+		headless: process.platform === 'linux' && !process.env.DISPLAY
 	};
 
 	if (globalSettings?.activated) {
