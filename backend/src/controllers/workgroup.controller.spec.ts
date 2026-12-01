@@ -83,7 +83,7 @@ describe('WorkgroupController', () => {
 			};
 			mockedWorkgroupService.getMembers.mockResolvedValue(members);
 
-			const req = createReq({ params: { id: VALID_ID } });
+			const req = createReq({ params: { repositoryId: VALID_ID } });
 			await controller.getMembers(req, res, next);
 
 			expect(mockedWorkgroupService.getMembers).toHaveBeenCalledWith(VALID_ID);
@@ -93,7 +93,7 @@ describe('WorkgroupController', () => {
 		});
 
 		it('returns 400 for an invalid repository ID', async () => {
-			const req = createReq({ params: { id: INVALID_ID } });
+			const req = createReq({ params: { repositoryId: INVALID_ID } });
 			await controller.getMembers(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -116,7 +116,7 @@ describe('WorkgroupController', () => {
 			const serviceError = new Error('DB connection failed');
 			mockedWorkgroupService.getMembers.mockRejectedValue(serviceError);
 
-			const req = createReq({ params: { id: VALID_ID } });
+			const req = createReq({ params: { repositoryId: VALID_ID } });
 			await controller.getMembers(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(serviceError);
@@ -141,7 +141,7 @@ describe('WorkgroupController', () => {
 			mockedWorkgroupService.addMember.mockResolvedValue(addResult);
 
 			const req = createReq({
-				params: { id: VALID_ID },
+				params: { repositoryId: VALID_ID },
 				body: { email: 'New@Seed.de', canEdit: true }
 			});
 			await controller.addMember(req, res, next);
@@ -158,7 +158,7 @@ describe('WorkgroupController', () => {
 
 		it('returns 400 for an invalid repository ID', async () => {
 			const req = createReq({
-				params: { id: INVALID_ID },
+				params: { repositoryId: INVALID_ID },
 				body: { email: 'new@seed.de', canEdit: false }
 			});
 			await controller.addMember(req, res, next);
@@ -173,7 +173,7 @@ describe('WorkgroupController', () => {
 			mockedUserService.getUserByEmail.mockResolvedValue(null);
 
 			const req = createReq({
-				params: { id: VALID_ID },
+				params: { repositoryId: VALID_ID },
 				body: { email: 'nobody@seed.de', canEdit: false }
 			});
 			await controller.addMember(req, res, next);
@@ -195,7 +195,7 @@ describe('WorkgroupController', () => {
 			mockedWorkgroupService.getMembers.mockResolvedValue(members);
 
 			const req = createReq({
-				params: { id: VALID_ID },
+				params: { repositoryId: VALID_ID },
 				body: { email: 'owner@seed.de', canEdit: true }
 			});
 			await controller.addMember(req, res, next);
@@ -218,7 +218,7 @@ describe('WorkgroupController', () => {
 			mockedWorkgroupService.addMember.mockResolvedValue({ modifiedCount: 1 });
 
 			const req = createReq({
-				params: { id: VALID_ID },
+				params: { repositoryId: VALID_ID },
 				body: { email: 'new@seed.de' }
 			});
 			await controller.addMember(req, res, next);
@@ -240,8 +240,8 @@ describe('WorkgroupController', () => {
 			mockedWorkgroupService.updateMemberStatus.mockResolvedValue(updateResult);
 
 			const req = createReq({
-				params: { id: VALID_ID },
-				body: { email: 'Member@Seed.de', canEdit: true }
+				params: { repositoryId: VALID_ID, email: 'Member@Seed.de' },
+				body: { canEdit: true }
 			});
 			await controller.updateMemberStatus(req, res, next);
 
@@ -257,8 +257,8 @@ describe('WorkgroupController', () => {
 
 		it('returns 400 for an invalid repository ID', async () => {
 			const req = createReq({
-				params: { id: INVALID_ID },
-				body: { email: 'member@seed.de', canEdit: false }
+				params: { repositoryId: INVALID_ID, email: 'member@seed.de' },
+				body: { canEdit: false }
 			});
 			await controller.updateMemberStatus(req, res, next);
 
@@ -273,8 +273,8 @@ describe('WorkgroupController', () => {
 			mockedWorkgroupService.updateMemberStatus.mockRejectedValue(serviceError);
 
 			const req = createReq({
-				params: { id: VALID_ID },
-				body: { email: 'member@seed.de', canEdit: true }
+				params: { repositoryId: VALID_ID, email: 'member@seed.de' },
+				body: { canEdit: true }
 			});
 			await controller.updateMemberStatus(req, res, next);
 
@@ -286,13 +286,12 @@ describe('WorkgroupController', () => {
 	// removeMember
 	// ---------------------------------------------------------------
 	describe('removeMember', () => {
-		it('removes a member using flat email and returns 200', async () => {
+		it('removes the member named by the email path param and returns 200', async () => {
 			const removeResult = { modifiedCount: 1 };
 			mockedWorkgroupService.removeFromWorkgroup.mockResolvedValue(removeResult);
 
 			const req = createReq({
-				params: { id: VALID_ID },
-				body: { email: 'Member@Seed.de' }
+				params: { repositoryId: VALID_ID, email: 'Member@Seed.de' }
 			});
 			await controller.removeMember(req, res, next);
 
@@ -306,28 +305,9 @@ describe('WorkgroupController', () => {
 			expect(next).not.toHaveBeenCalled();
 		});
 
-		it('handles nested email object format from legacy frontend', async () => {
-			const removeResult = { modifiedCount: 1 };
-			mockedWorkgroupService.removeFromWorkgroup.mockResolvedValue(removeResult);
-
-			// Legacy frontend sends { email: { email: 'addr' } }
-			const req = createReq({
-				params: { id: VALID_ID },
-				body: { email: { email: 'Nested@Seed.de' } }
-			});
-			await controller.removeMember(req, res, next);
-
-			expect(mockedWorkgroupService.removeFromWorkgroup).toHaveBeenCalledWith(
-				VALID_ID,
-				{ email: 'nested@seed.de' }
-			);
-			expect(res.status).toHaveBeenCalledWith(200);
-		});
-
 		it('returns 400 for an invalid repository ID', async () => {
 			const req = createReq({
-				params: { id: INVALID_ID },
-				body: { email: 'member@seed.de' }
+				params: { repositoryId: INVALID_ID, email: 'member@seed.de' }
 			});
 			await controller.removeMember(req, res, next);
 
@@ -339,7 +319,7 @@ describe('WorkgroupController', () => {
 
 		it('returns 400 when email is missing entirely', async () => {
 			const req = createReq({
-				params: { id: VALID_ID },
+				params: { repositoryId: VALID_ID },
 				body: {}
 			});
 			await controller.removeMember(req, res, next);
@@ -355,8 +335,7 @@ describe('WorkgroupController', () => {
 			mockedWorkgroupService.removeFromWorkgroup.mockRejectedValue(serviceError);
 
 			const req = createReq({
-				params: { id: VALID_ID },
-				body: { email: 'member@seed.de' }
+				params: { repositoryId: VALID_ID, email: 'member@seed.de' }
 			});
 			await controller.removeMember(req, res, next);
 

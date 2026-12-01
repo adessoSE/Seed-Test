@@ -31,12 +31,12 @@ export async function saveBlock(req: Request, res: Response, next: NextFunction)
 
 /**
  * Handles retrieving all blocks for a specific repository.
- * Expects repository ID in the URL parameters.
+ * Expects repository ID in the `repositoryId` query parameter.
  * Assumes authentication might not be strictly required or handled globally.
  */
 export async function getBlocks(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repoId = requireValidId(param(req, 'repoId'), 'repository ID');
+		const repoId = requireValidId(req.query.repositoryId as string | undefined, 'repository ID');
 		const result = await blockService.getBlocks(repoId);
 		res.status(200).json(result);
 	} catch (error) {

@@ -103,7 +103,7 @@ export async function createRepository(req: Request, res: Response, next: NextFu
  */
 export async function updateRepositorySettings(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		const { repoName, settings, aiConfig } = req.body as { repoName?: string; settings?: Record<string, unknown>; aiConfig?: AiConfig };
 
@@ -120,7 +120,7 @@ export async function updateRepositorySettings(req: Request, res: Response, next
  */
 export async function getRepositorySettings(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		const settings = await repositoryService.getRepoSettingsById(repo_id);
 		res.status(200).json(settings);
@@ -134,7 +134,7 @@ export async function getRepositorySettings(req: Request, res: Response, next: N
  */
 export async function getRepositoryAiConfig(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		const aiConfig = await repositoryService.getRepoAiConfigById(repo_id);
 		res.status(200).json(aiConfig);
@@ -148,7 +148,7 @@ export async function getRepositoryAiConfig(req: Request, res: Response, next: N
  */
 export async function updateRepositoryOwner(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
 		const user = req.user as User;
 
 		const newOwner = await userService.getUserByEmail((req.body as Record<string, unknown>).email as string);
@@ -167,7 +167,7 @@ export async function updateRepositoryOwner(req: Request, res: Response, next: N
  */
 export async function deleteRepository(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
 		const user = req.user as User;
 
 		const result = await repositoryService.deleteRepository(repo_id, user._id!.toString());

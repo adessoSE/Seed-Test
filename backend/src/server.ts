@@ -187,17 +187,19 @@ api.get('/step-types', isAuthenticated, async (_, res, next) => {
 		next(error); // Pass error to central handler
 	}
 });
-api.use('/repository', isAuthenticated, repositoryRouter);
-api.use('/story', isAuthenticated, storyRouter);
-api.use('/block', isAuthenticated, blockRouter);
-api.use('/group', isAuthenticated, groupRouter);
-api.use('/workgroup', isAuthenticated, workgroupRouter);
-api.use('/files', isAuthenticated, fileRouter);
+// Nested routers use mergeParams so :repositoryId / :storyId reach them
+api.use('/repositories/:repositoryId/groups', isAuthenticated, groupRouter);
+api.use('/repositories/:repositoryId/members', isAuthenticated, workgroupRouter);
+api.use('/repositories/:repositoryId/files', isAuthenticated, fileRouter);
+api.use('/repositories', isAuthenticated, repositoryRouter);
+api.use('/stories/:storyId/background', isAuthenticated, backgroundRouter);
+api.use('/stories', isAuthenticated, storyRouter);
+api.use('/blocks', isAuthenticated, blockRouter);
 api.use('/jira', isAuthenticated, jiraRouter); // Contains linking which needs auth
 api.use('/github', isAuthenticated, githubRouter); // Contains linking/disconnect which needs auth
-api.use('/execute', isAuthenticated, testExecutionRouter); // Test execution needs auth
-api.use('/report', isAuthenticated, reportRouter); // Report management needs auth
-api.use('/background', isAuthenticated, backgroundRouter);
+api.use('/reports', isAuthenticated, reportRouter); // Report management needs auth
+// Full paths (/stories/:storyId/runs, ...) and isAuthenticated per route inside the router
+api.use(testExecutionRouter);
 // No session guard: the CI sanity run posts credentials and the route authenticates them itself (passport 'normal-local', session: false)
 api.use('/sanity', sanityRouter);
 app.use('/api/v1', api);

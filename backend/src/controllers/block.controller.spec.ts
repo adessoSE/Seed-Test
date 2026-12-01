@@ -127,7 +127,7 @@ describe('BlockController', () => {
 			const blocks = [{ _id: VALID_ID_2, name: 'Login Steps' }];
 			mockedBlockService.getBlocks.mockResolvedValue(blocks);
 
-			const req = createReq({ params: { repoId: VALID_ID } });
+			const req = createReq({ query: { repositoryId:VALID_ID } });
 			await controller.getBlocks(req, res, next);
 
 			expect(mockedBlockService.getBlocks).toHaveBeenCalledWith(VALID_ID);
@@ -137,7 +137,7 @@ describe('BlockController', () => {
 		});
 
 		it('returns 400 for an invalid repository ID', async () => {
-			const req = createReq({ params: { repoId: INVALID_ID } });
+			const req = createReq({ query: { repositoryId:INVALID_ID } });
 			await controller.getBlocks(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -150,7 +150,7 @@ describe('BlockController', () => {
 			const serviceError = new Error('DB read failed');
 			mockedBlockService.getBlocks.mockRejectedValue(serviceError);
 
-			const req = createReq({ params: { repoId: VALID_ID } });
+			const req = createReq({ query: { repositoryId:VALID_ID } });
 			await controller.getBlocks(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(serviceError);

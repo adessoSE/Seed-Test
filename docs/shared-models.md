@@ -317,7 +317,7 @@ The request validation schemas are exported through the package root, `import { 
 | `story.schemas.ts` | `createStorySchema`, `createScenarioSchema`, `setOneDriverSchema`, `updateStoryOrderSchema`, `resolveCommandSchema` | Story and scenario routes |
 | `testExecution.schemas.ts` | `runTestSchema`, `runTempGroupSchema` | Test execution routes |
 | `user.schemas.ts` | `loginSchema`, `registerSchema`, `forgotPasswordSchema`, `resetPasswordSchema`, `mergeGithubSchema`, `initiateMergeGithubSchema`, `updateUserSchema` | User routes |
-| `workgroup.schemas.ts` | `addMemberSchema`, `updateMemberSchema`, `removeMemberSchema` | Workgroup member routes |
+| `workgroup.schemas.ts` | `addMemberSchema`, `updateMemberSchema` | Workgroup member routes |
 
 The directory listing is the source of truth for the exact set of files.
 

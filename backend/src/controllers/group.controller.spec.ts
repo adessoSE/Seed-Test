@@ -91,7 +91,7 @@ describe('GroupController', () => {
 			const groups = [{ _id: VALID_GROUP_ID, name: 'Smoke Tests' }];
 			mockedRepositoryService.getAllStoryGroups.mockResolvedValue(groups);
 
-			const req = createReq({ params: { repo_id: VALID_REPO_ID } });
+			const req = createReq({ params: { repositoryId: VALID_REPO_ID } });
 			await controller.getAllGroups(req, res, next);
 
 			expect(mockedRepositoryService.getAllStoryGroups).toHaveBeenCalledWith(VALID_REPO_ID);
@@ -101,7 +101,7 @@ describe('GroupController', () => {
 		});
 
 		it('returns 400 for an invalid repository ID', async () => {
-			const req = createReq({ params: { repo_id: INVALID_ID } });
+			const req = createReq({ params: { repositoryId: INVALID_ID } });
 			await controller.getAllGroups(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -114,7 +114,7 @@ describe('GroupController', () => {
 			const serviceError = new Error('DB read failed');
 			mockedRepositoryService.getAllStoryGroups.mockRejectedValue(serviceError);
 
-			const req = createReq({ params: { repo_id: VALID_REPO_ID } });
+			const req = createReq({ params: { repositoryId: VALID_REPO_ID } });
 			await controller.getAllGroups(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(serviceError);
@@ -131,7 +131,7 @@ describe('GroupController', () => {
 			mockedRepositoryService.createStoryGroup.mockResolvedValue(newGroupId);
 
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID },
+				params: { repositoryId: VALID_REPO_ID },
 				body: { name: 'Regression', member_stories: [VALID_STORY_ID], sequence: true, xrayTestSet: false }
 			});
 			await controller.createGroup(req, res, next);
@@ -149,7 +149,7 @@ describe('GroupController', () => {
 
 			// Body only has name — member_stories, sequence, xrayTestSet omitted
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID },
+				params: { repositoryId: VALID_REPO_ID },
 				body: { name: 'Empty Group' }
 			});
 			await controller.createGroup(req, res, next);
@@ -161,7 +161,7 @@ describe('GroupController', () => {
 		});
 
 		it('returns 400 for an invalid repository ID', async () => {
-			const req = createReq({ params: { repo_id: INVALID_ID }, body: { name: 'Group' } });
+			const req = createReq({ params: { repositoryId: INVALID_ID }, body: { name: 'Group' } });
 			await controller.createGroup(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -180,7 +180,7 @@ describe('GroupController', () => {
 
 			const updatedData = { name: 'Updated Group', member_stories: [], sequence: false };
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID, group_id: VALID_GROUP_ID },
+				params: { repositoryId: VALID_REPO_ID, groupId: VALID_GROUP_ID },
 				body: updatedData
 			});
 			await controller.updateGroup(req, res, next);
@@ -194,7 +194,7 @@ describe('GroupController', () => {
 		});
 
 		it('returns 400 for an invalid repository ID', async () => {
-			const req = createReq({ params: { repo_id: INVALID_ID, group_id: VALID_GROUP_ID } });
+			const req = createReq({ params: { repositoryId: INVALID_ID, groupId: VALID_GROUP_ID } });
 			await controller.updateGroup(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -204,7 +204,7 @@ describe('GroupController', () => {
 		});
 
 		it('returns 400 for an invalid group ID', async () => {
-			const req = createReq({ params: { repo_id: VALID_REPO_ID, group_id: INVALID_ID } });
+			const req = createReq({ params: { repositoryId: VALID_REPO_ID, groupId: INVALID_ID } });
 			await controller.updateGroup(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -221,7 +221,7 @@ describe('GroupController', () => {
 		it('deletes a group and returns success', async () => {
 			mockedRepositoryService.deleteStoryGroup.mockResolvedValue(undefined);
 
-			const req = createReq({ params: { repo_id: VALID_REPO_ID, group_id: VALID_GROUP_ID } });
+			const req = createReq({ params: { repositoryId: VALID_REPO_ID, groupId: VALID_GROUP_ID } });
 			await controller.deleteGroup(req, res, next);
 
 			expect(mockedRepositoryService.deleteStoryGroup).toHaveBeenCalledWith(VALID_REPO_ID, VALID_GROUP_ID);
@@ -231,7 +231,7 @@ describe('GroupController', () => {
 		});
 
 		it('returns 400 for an invalid repository ID', async () => {
-			const req = createReq({ params: { repo_id: INVALID_ID, group_id: VALID_GROUP_ID } });
+			const req = createReq({ params: { repositoryId: INVALID_ID, groupId: VALID_GROUP_ID } });
 			await controller.deleteGroup(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -241,7 +241,7 @@ describe('GroupController', () => {
 		});
 
 		it('returns 400 for an invalid group ID', async () => {
-			const req = createReq({ params: { repo_id: VALID_REPO_ID, group_id: INVALID_ID } });
+			const req = createReq({ params: { repositoryId: VALID_REPO_ID, groupId: INVALID_ID } });
 			await controller.deleteGroup(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -259,7 +259,7 @@ describe('GroupController', () => {
 			mockedRepositoryService.addToStoryGroup.mockResolvedValue(undefined);
 
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID, group_id: VALID_GROUP_ID, story_id: VALID_STORY_ID }
+				params: { repositoryId: VALID_REPO_ID, groupId: VALID_GROUP_ID, storyId: VALID_STORY_ID }
 			});
 			await controller.addStoryToGroup(req, res, next);
 
@@ -273,7 +273,7 @@ describe('GroupController', () => {
 
 		it('returns 400 for an invalid story ID', async () => {
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID, group_id: VALID_GROUP_ID, story_id: INVALID_ID }
+				params: { repositoryId: VALID_REPO_ID, groupId: VALID_GROUP_ID, storyId: INVALID_ID }
 			});
 			await controller.addStoryToGroup(req, res, next);
 
@@ -285,7 +285,7 @@ describe('GroupController', () => {
 
 		it('returns 400 for an invalid group ID (validates all params)', async () => {
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID, group_id: INVALID_ID, story_id: VALID_STORY_ID }
+				params: { repositoryId: VALID_REPO_ID, groupId: INVALID_ID, storyId: VALID_STORY_ID }
 			});
 			await controller.addStoryToGroup(req, res, next);
 
@@ -304,7 +304,7 @@ describe('GroupController', () => {
 			mockedRepositoryService.removeFromStoryGroup.mockResolvedValue(undefined);
 
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID, group_id: VALID_GROUP_ID, story_id: VALID_STORY_ID }
+				params: { repositoryId: VALID_REPO_ID, groupId: VALID_GROUP_ID, storyId: VALID_STORY_ID }
 			});
 			await controller.removeStoryFromGroup(req, res, next);
 
@@ -318,7 +318,7 @@ describe('GroupController', () => {
 
 		it('returns 400 for an invalid story ID', async () => {
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID, group_id: VALID_GROUP_ID, story_id: INVALID_ID }
+				params: { repositoryId: VALID_REPO_ID, groupId: VALID_GROUP_ID, storyId: INVALID_ID }
 			});
 			await controller.removeStoryFromGroup(req, res, next);
 
@@ -341,7 +341,7 @@ describe('GroupController', () => {
 				{ _id: VALID_STORY_ID, name: 'Group B', member_stories: [] }
 			];
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID },
+				params: { repositoryId: VALID_REPO_ID },
 				body: groupsArray
 			});
 			await controller.updateGroupsArray(req, res, next);
@@ -353,7 +353,7 @@ describe('GroupController', () => {
 		});
 
 		it('returns 400 for an invalid repository ID', async () => {
-			const req = createReq({ params: { repo_id: INVALID_ID }, body: [] });
+			const req = createReq({ params: { repositoryId: INVALID_ID }, body: [] });
 			await controller.updateGroupsArray(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -366,7 +366,7 @@ describe('GroupController', () => {
 			const serviceError = new Error('DB write failed');
 			mockedRepositoryService.updateStoryGroupsArray.mockRejectedValue(serviceError);
 
-			const req = createReq({ params: { repo_id: VALID_REPO_ID }, body: [] });
+			const req = createReq({ params: { repositoryId: VALID_REPO_ID }, body: [] });
 			await controller.updateGroupsArray(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(serviceError);
@@ -376,7 +376,7 @@ describe('GroupController', () => {
 
 	// ---------------------------------------------------------------
 	// Cross-repo member validation: member stories must belong to the repo in the URL.
-	// The route only authorizes repo_id, so a foreign story ID would otherwise be injected into the group.
+	// The route only authorizes repositoryId, so a foreign story ID would otherwise be injected into the group.
 	// ---------------------------------------------------------------
 	describe('cross-repo member validation', () => {
 		const foreignError = AppError.badRequest('Stories not part of this repository');
@@ -385,7 +385,7 @@ describe('GroupController', () => {
 			mockedStoryService.assertStoriesInRepo.mockRejectedValue(foreignError);
 
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID },
+				params: { repositoryId: VALID_REPO_ID },
 				body: { name: 'Injected', member_stories: [VALID_STORY_ID] }
 			});
 			await controller.createGroup(req, res, next);
@@ -399,7 +399,7 @@ describe('GroupController', () => {
 			mockedStoryService.assertStoriesInRepo.mockRejectedValue(foreignError);
 
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID, group_id: VALID_GROUP_ID },
+				params: { repositoryId: VALID_REPO_ID, groupId: VALID_GROUP_ID },
 				body: { _id: VALID_GROUP_ID, name: 'Injected', member_stories: [VALID_STORY_ID] }
 			});
 			await controller.updateGroup(req, res, next);
@@ -413,7 +413,7 @@ describe('GroupController', () => {
 			mockedStoryService.assertStoriesInRepo.mockRejectedValue(foreignError);
 
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID, group_id: VALID_GROUP_ID, story_id: VALID_STORY_ID }
+				params: { repositoryId: VALID_REPO_ID, groupId: VALID_GROUP_ID, storyId: VALID_STORY_ID }
 			});
 			await controller.addStoryToGroup(req, res, next);
 
@@ -426,7 +426,7 @@ describe('GroupController', () => {
 			mockedStoryService.assertStoriesInRepo.mockRejectedValue(foreignError);
 
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID },
+				params: { repositoryId: VALID_REPO_ID },
 				body: [
 					{ _id: VALID_GROUP_ID, name: 'A', member_stories: [] },
 					{ _id: VALID_STORY_ID, name: 'B', member_stories: [VALID_STORY_ID] }
@@ -452,7 +452,7 @@ describe('GroupController', () => {
 			mockedRepositoryService.updateStoryGroup.mockResolvedValue(undefined);
 
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID, group_id: VALID_GROUP_ID },
+				params: { repositoryId: VALID_REPO_ID, groupId: VALID_GROUP_ID },
 				body: { name: 'Renamed', member_stories: [LEGACY_STORY_ID], isSequential: false }
 			});
 			await controller.updateGroup(req, res, next);
@@ -468,7 +468,7 @@ describe('GroupController', () => {
 			mockedRepositoryService.updateStoryGroup.mockResolvedValue(undefined);
 
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID, group_id: VALID_GROUP_ID },
+				params: { repositoryId: VALID_REPO_ID, groupId: VALID_GROUP_ID },
 				body: { name: 'Old', member_stories: [LEGACY_STORY_ID, NEW_STORY_ID], isSequential: false }
 			});
 			await controller.updateGroup(req, res, next);
@@ -481,7 +481,7 @@ describe('GroupController', () => {
 			mockedRepositoryService.updateStoryGroupsArray.mockResolvedValue(undefined);
 
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID },
+				params: { repositoryId: VALID_REPO_ID },
 				body: [{ _id: VALID_GROUP_ID, name: 'A', member_stories: [LEGACY_STORY_ID] }]
 			});
 			await controller.updateGroupsArray(req, res, next);
@@ -496,7 +496,7 @@ describe('GroupController', () => {
 			mockedStoryService.assertStoriesInRepo.mockRejectedValue(AppError.badRequest('Stories not part of this repository'));
 
 			const req = createReq({
-				params: { repo_id: VALID_REPO_ID },
+				params: { repositoryId: VALID_REPO_ID },
 				body: [{ _id: VALID_STORY_ID, name: 'B', member_stories: [LEGACY_STORY_ID] }]
 			});
 			await controller.updateGroupsArray(req, res, next);

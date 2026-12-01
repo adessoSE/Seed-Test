@@ -165,7 +165,7 @@ describe('RepositoryController', () => {
 			const result = { status: 'deleted', message: 'Repository deleted' };
 			mockedRepoService.deleteRepository.mockResolvedValue(result);
 
-			const req = createReq({ params: { repo_id: VALID_ID } });
+			const req = createReq({ params: { repositoryId: VALID_ID } });
 			await controller.deleteRepository(req, res, next);
 
 			expect(mockedRepoService.deleteRepository).toHaveBeenCalledWith(VALID_ID, VALID_ID);
@@ -178,14 +178,14 @@ describe('RepositoryController', () => {
 			const result = { status: 'ownership_transferred', message: 'Repository ownership transferred to a@b.de.', newOwner: 'a@b.de' };
 			mockedRepoService.deleteRepository.mockResolvedValue(result);
 
-			await controller.deleteRepository(createReq({ params: { repo_id: VALID_ID } }), res, next);
+			await controller.deleteRepository(createReq({ params: { repositoryId: VALID_ID } }), res, next);
 
 			expect(res.status).toHaveBeenCalledWith(200);
 			expect(res.json).toHaveBeenCalledWith(result);
 		});
 
 		it('returns 400 for an invalid repository ID', async () => {
-			const req = createReq({ params: { repo_id: INVALID_ID } });
+			const req = createReq({ params: { repositoryId: INVALID_ID } });
 			await controller.deleteRepository(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -204,7 +204,7 @@ describe('RepositoryController', () => {
 			mockedRepoService.updateRepository.mockResolvedValue(updatedRepo);
 
 			const req = createReq({
-				params: { repo_id: VALID_ID },
+				params: { repositoryId: VALID_ID },
 				body: { repoName: 'Updated', settings: { browser: 'chrome' } }
 			});
 			await controller.updateRepositorySettings(req, res, next);
@@ -218,7 +218,7 @@ describe('RepositoryController', () => {
 		});
 
 		it('returns 400 for an invalid repository ID', async () => {
-			const req = createReq({ params: { repo_id: INVALID_ID }, body: { repoName: 'X' } });
+			const req = createReq({ params: { repositoryId: INVALID_ID }, body: { repoName: 'X' } });
 			await controller.updateRepositorySettings(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -238,7 +238,7 @@ describe('RepositoryController', () => {
 			mockedRepoService.updateOwnerInRepo.mockResolvedValue('Success');
 
 			const req = createReq({
-				params: { repo_id: VALID_ID },
+				params: { repositoryId: VALID_ID },
 				body: { email: 'newowner@seed.de' }
 			});
 			await controller.updateRepositoryOwner(req, res, next);
@@ -254,7 +254,7 @@ describe('RepositoryController', () => {
 
 		it('returns 400 for an invalid repository ID', async () => {
 			const req = createReq({
-				params: { repo_id: INVALID_ID },
+				params: { repositoryId: INVALID_ID },
 				body: { email: 'someone@seed.de' }
 			});
 			await controller.updateRepositoryOwner(req, res, next);
@@ -269,7 +269,7 @@ describe('RepositoryController', () => {
 			mockedUserService.getUserByEmail.mockResolvedValue(null);
 
 			const req = createReq({
-				params: { repo_id: VALID_ID },
+				params: { repositoryId: VALID_ID },
 				body: { email: 'unknown@seed.de' }
 			});
 			await controller.updateRepositoryOwner(req, res, next);
@@ -291,7 +291,7 @@ describe('RepositoryController', () => {
 			const settings = { browser: 'chrome', resolution: '1920x1080' };
 			mockedRepoService.getRepoSettingsById.mockResolvedValue(settings);
 
-			const req = createReq({ params: { repo_id: VALID_ID } });
+			const req = createReq({ params: { repositoryId: VALID_ID } });
 			await controller.getRepositorySettings(req, res, next);
 
 			expect(mockedRepoService.getRepoSettingsById).toHaveBeenCalledWith(VALID_ID);
@@ -301,7 +301,7 @@ describe('RepositoryController', () => {
 		});
 
 		it('returns 400 for an invalid repository ID', async () => {
-			const req = createReq({ params: { repo_id: INVALID_ID } });
+			const req = createReq({ params: { repositoryId: INVALID_ID } });
 			await controller.getRepositorySettings(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(

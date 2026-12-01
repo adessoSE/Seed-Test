@@ -81,7 +81,7 @@ export async function handleReportResult(res: Response, reportResult: TestExecut
  */
 export async function runFeature(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, 'issueID'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 
 		const story = await storyService.getOneStory(storyId);
 		if (!story)
@@ -103,7 +103,7 @@ export async function runFeature(req: Request, res: Response, next: NextFunction
  */
 export async function runScenario(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, 'issueID'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 		const scenarioId = param(req, 'scenarioId');
 
 		// Scenario ID is numeric in the model
@@ -134,8 +134,8 @@ export async function runScenario(req: Request, res: Response, next: NextFunctio
 export async function runGroup(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
 		// The predefined-group endpoint carries the repository ID in its URL, not its body.
-		const repoId = requireValidId(param(req, 'repoID'), 'repository ID');
-		const groupId = requireValidId(param(req, 'groupID'), 'group ID');
+		const repoId = requireValidId(param(req, 'repositoryId'), 'repository ID');
+		const groupId = requireValidId(param(req, 'groupId'), 'group ID');
 
 		(req.body as Record<string, unknown>).repositoryId = repoId;
 

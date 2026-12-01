@@ -147,7 +147,7 @@ describe('StoryController', () => {
 		it('should return stories from DB source with valid repoId', async () => {
 			const stories = [{ _id: VALID_STORY_ID, title: 'Story 1' }];
 			const repo = { _id: VALID_REPO_ID, repoName: 'TestRepo' };
-			req.query = { source: 'db', id: VALID_REPO_ID };
+			req.query = { source: 'db', repositoryId: VALID_REPO_ID };
 
 			vi.mocked(storyService.getAllStoriesOfRepo).mockResolvedValue(stories as any);
 			vi.mocked(repositoryService.getOneRepositoryById).mockResolvedValue(repo as any);
@@ -162,7 +162,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass AppError to next when DB source has invalid repoId', async () => {
-			req.query = { source: 'db', id: INVALID_ID };
+			req.query = { source: 'db', repositoryId: INVALID_ID };
 
 			await controller.getStories(req, res, next);
 
@@ -172,7 +172,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass AppError to next when DB source has missing id', async () => {
-			req.query = { source: 'db', id: '' };
+			req.query = { source: 'db', repositoryId: '' };
 
 			await controller.getStories(req, res, next);
 
@@ -209,7 +209,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass AppError to next for invalid source parameter', async () => {
-			req.query = { source: 'unknown', id: VALID_REPO_ID };
+			req.query = { source: 'unknown', repositoryId: VALID_REPO_ID };
 
 			await controller.getStories(req, res, next);
 
@@ -220,7 +220,7 @@ describe('StoryController', () => {
 		it('should still return stories when repo is not found (null)', async () => {
 			// When the repo lookup returns null, the ordering step is skipped
 			const stories = [{ _id: VALID_STORY_ID, title: 'Story 1' }];
-			req.query = { source: 'db', id: VALID_REPO_ID };
+			req.query = { source: 'db', repositoryId: VALID_REPO_ID };
 
 			vi.mocked(storyService.getAllStoriesOfRepo).mockResolvedValue(stories as any);
 			vi.mocked(repositoryService.getOneRepositoryById).mockResolvedValue(null);
@@ -233,7 +233,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass service errors to next', async () => {
-			req.query = { source: 'db', id: VALID_REPO_ID };
+			req.query = { source: 'db', repositoryId: VALID_REPO_ID };
 			const serviceError = new Error('DB connection failed');
 
 			vi.mocked(storyService.getAllStoriesOfRepo).mockRejectedValue(serviceError);
@@ -249,7 +249,7 @@ describe('StoryController', () => {
 	describe('getStoryById', () => {
 		it('should return a story when found', async () => {
 			const story = { _id: VALID_STORY_ID, title: 'Found Story' };
-			req.params = { _id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 
 			vi.mocked(storyService.getOneStory).mockResolvedValue(story as any);
 
@@ -261,7 +261,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 404 AppError to next when story is not found', async () => {
-			req.params = { _id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 
 			vi.mocked(storyService.getOneStory).mockResolvedValue(null);
 
@@ -272,7 +272,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid story ID', async () => {
-			req.params = { _id: INVALID_ID };
+			req.params = { storyId: INVALID_ID };
 
 			await controller.getStoryById(req, res, next);
 
@@ -286,7 +286,7 @@ describe('StoryController', () => {
 	describe('getStoryByIssueKey', () => {
 		it('should return a story when found by issue key', async () => {
 			const story = { _id: VALID_STORY_ID, title: 'Jira Story', issue_number: 42 };
-			req.params = { issue_key: 'PROJ-123' };
+			req.params = { issueKey: 'PROJ-123' };
 
 			vi.mocked(storyService.getOneStoryByIssueKey).mockResolvedValue(story as any);
 
@@ -298,7 +298,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 404 AppError to next when story is not found', async () => {
-			req.params = { issue_key: 'PROJ-999' };
+			req.params = { issueKey: 'PROJ-999' };
 
 			vi.mocked(storyService.getOneStoryByIssueKey).mockResolvedValue(null);
 
@@ -309,7 +309,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for empty issue key', async () => {
-			req.params = { issue_key: '' };
+			req.params = { issueKey: '' };
 
 			await controller.getStoryByIssueKey(req, res, next);
 
@@ -323,7 +323,7 @@ describe('StoryController', () => {
 	describe('createStory', () => {
 		it('should create a story and return the new ID', async () => {
 			const newId = new ObjectId();
-			req.body = { title: 'New Story', description: 'Description', _id: VALID_REPO_ID };
+			req.body = { title: 'New Story', description: 'Description', repositoryId: VALID_REPO_ID };
 
 			vi.mocked(storyService.createStory).mockResolvedValue(newId);
 			vi.mocked(repositoryService.insertStoryIdIntoRepo).mockResolvedValue(undefined);
@@ -340,7 +340,7 @@ describe('StoryController', () => {
 
 		it('should use empty string for description when not provided', async () => {
 			const newId = new ObjectId();
-			req.body = { title: 'No Desc Story', _id: VALID_REPO_ID };
+			req.body = { title: 'No Desc Story', repositoryId: VALID_REPO_ID };
 
 			vi.mocked(storyService.createStory).mockResolvedValue(newId);
 			vi.mocked(repositoryService.insertStoryIdIntoRepo).mockResolvedValue(undefined);
@@ -353,7 +353,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next when title is missing', async () => {
-			req.body = { description: 'No title', _id: VALID_REPO_ID };
+			req.body = { description: 'No title', repositoryId: VALID_REPO_ID };
 
 			await controller.createStory(req, res, next);
 
@@ -362,7 +362,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next when repoId is invalid', async () => {
-			req.body = { title: 'Story', _id: INVALID_ID };
+			req.body = { title: 'Story', repositoryId: INVALID_ID };
 
 			await controller.createStory(req, res, next);
 
@@ -384,7 +384,7 @@ describe('StoryController', () => {
 
 	describe('updateStory', () => {
 		it('should update a story and trigger feature file update', async () => {
-			req.params = { _id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 			req.body = { title: 'Updated Title', scenarios: [] };
 			const updateResult = { modifiedCount: 1 };
 
@@ -401,7 +401,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid story ID', async () => {
-			req.params = { _id: INVALID_ID };
+			req.params = { storyId: INVALID_ID };
 			req.body = { title: 'Updated Title' };
 
 			await controller.updateStory(req, res, next);
@@ -411,7 +411,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass service errors to next', async () => {
-			req.params = { _id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 			req.body = { title: 'Updated' };
 			const dbError = new Error('Update failed');
 
@@ -428,7 +428,8 @@ describe('StoryController', () => {
 	describe('deleteStory', () => {
 		it('should delete a story and its feature file', async () => {
 			const story = { _id: VALID_STORY_ID, title: 'To Delete' };
-			req.params = { repo_id: VALID_REPO_ID, _id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
+			req.query = { repositoryId: VALID_REPO_ID };
 
 			vi.mocked(storyService.getOneStory).mockResolvedValue(story as any);
 			vi.mocked(storyService.deleteStory).mockResolvedValue(undefined);
@@ -444,7 +445,8 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid repo ID', async () => {
-			req.params = { repo_id: INVALID_ID, _id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
+			req.query = { repositoryId: INVALID_ID };
 
 			await controller.deleteStory(req, res, next);
 
@@ -453,7 +455,8 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid story ID', async () => {
-			req.params = { repo_id: VALID_REPO_ID, _id: INVALID_ID };
+			req.params = { storyId: INVALID_ID };
+			req.query = { repositoryId: VALID_REPO_ID };
 
 			await controller.deleteStory(req, res, next);
 
@@ -464,7 +467,8 @@ describe('StoryController', () => {
 		// Retry case: an earlier attempt deleted the story document but failed before removing the repo reference.
 		// The controller must still let the service finish the cleanup instead of answering 404 forever.
 		it('should call the service and skip the feature file when the story document is already gone', async () => {
-			req.params = { repo_id: VALID_REPO_ID, _id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
+			req.query = { repositoryId: VALID_REPO_ID };
 
 			vi.mocked(storyService.getOneStory).mockResolvedValue(null);
 			vi.mocked(storyService.deleteStory).mockResolvedValue(null);
@@ -478,7 +482,8 @@ describe('StoryController', () => {
 		});
 
 		it('should pass the 404 from the membership guard to next and delete no feature file', async () => {
-			req.params = { repo_id: VALID_REPO_ID, _id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
+			req.query = { repositoryId: VALID_REPO_ID };
 
 			vi.mocked(storyService.getOneStory).mockResolvedValue({ _id: VALID_STORY_ID, title: 'Foreign' } as any);
 			vi.mocked(storyService.deleteStory).mockRejectedValue(AppError.notFound('Story not found in this repository'));
@@ -496,7 +501,7 @@ describe('StoryController', () => {
 	describe('updateStoryOrder', () => {
 		it('should update the story order for a valid repo', async () => {
 			const storyIds = [new ObjectId().toHexString(), new ObjectId().toHexString()];
-			req.params = { repo_id: VALID_REPO_ID };
+			req.params = { repositoryId: VALID_REPO_ID };
 			req.body = { storyIds };
 
 			vi.mocked(repositoryService.updateStoriesArrayInRepo).mockResolvedValue(null);
@@ -515,7 +520,7 @@ describe('StoryController', () => {
 		// Invariant: a story ID from another repository never reaches a write, wherever it sits in the request
 		it('should reject with 400 and write nothing when a story belongs to another repository', async () => {
 			const storyIds = [new ObjectId().toHexString()];
-			req.params = { repo_id: VALID_REPO_ID };
+			req.params = { repositoryId: VALID_REPO_ID };
 			req.body = { storyIds };
 
 			vi.mocked(storyService.assertStoriesInRepo).mockRejectedValue(AppError.badRequest('Stories not part of this repository'));
@@ -529,7 +534,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid repo ID', async () => {
-			req.params = { repo_id: INVALID_ID };
+			req.params = { repositoryId: INVALID_ID };
 			req.body = { storyIds: [] };
 
 			await controller.updateStoryOrder(req, res, next);
@@ -544,7 +549,7 @@ describe('StoryController', () => {
 	describe('getScenario', () => {
 		it('should return a scenario when found', async () => {
 			const scenario = { scenario_id: 1, name: 'Test Scenario' };
-			req.params = { story_id: VALID_STORY_ID, _id: '1' };
+			req.params = { storyId: VALID_STORY_ID, scenarioId: '1' };
 
 			vi.mocked(storyService.getOneScenario).mockResolvedValue(scenario as any);
 
@@ -556,7 +561,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 404 AppError to next when scenario is not found', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: '99' };
+			req.params = { storyId: VALID_STORY_ID, scenarioId: '99' };
 
 			vi.mocked(storyService.getOneScenario).mockResolvedValue(undefined);
 
@@ -567,7 +572,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid story ID', async () => {
-			req.params = { story_id: INVALID_ID, _id: '1' };
+			req.params = { storyId: INVALID_ID, scenarioId: '1' };
 
 			await controller.getScenario(req, res, next);
 
@@ -576,7 +581,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for non-numeric scenario ID', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: 'abc' };
+			req.params = { storyId: VALID_STORY_ID, scenarioId: 'abc' };
 
 			await controller.getScenario(req, res, next);
 
@@ -590,7 +595,7 @@ describe('StoryController', () => {
 	describe('createScenario', () => {
 		it('should create a scenario with the provided name', async () => {
 			const scenario = { scenario_id: 1, name: 'Login Scenario' };
-			req.params = { story_id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 			req.body = { name: 'Login Scenario' };
 
 			vi.mocked(storyService.createScenario).mockResolvedValue(scenario as any);
@@ -606,7 +611,7 @@ describe('StoryController', () => {
 
 		it('should default to "New Scenario" when name is not provided', async () => {
 			const scenario = { scenario_id: 1, name: 'New Scenario' };
-			req.params = { story_id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 			req.body = {};
 
 			vi.mocked(storyService.createScenario).mockResolvedValue(scenario as any);
@@ -618,7 +623,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid story ID', async () => {
-			req.params = { story_id: INVALID_ID };
+			req.params = { storyId: INVALID_ID };
 
 			await controller.createScenario(req, res, next);
 
@@ -631,7 +636,7 @@ describe('StoryController', () => {
 
 	describe('updateScenario', () => {
 		it('should update a scenario and trigger feature file update', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: '1' };
+			req.params = { storyId: VALID_STORY_ID, scenarioId: '1' };
 			req.body = {
 				scenario_id: 1,
 				name: 'Updated Scenario',
@@ -651,7 +656,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid story ID', async () => {
-			req.params = { story_id: INVALID_ID, _id: '1' };
+			req.params = { storyId: INVALID_ID, scenarioId: '1' };
 			req.body = { scenario_id: 1, stepDefinitions: {} };
 
 			await controller.updateScenario(req, res, next);
@@ -661,7 +666,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for non-numeric scenario ID', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: 'abc' };
+			req.params = { storyId: VALID_STORY_ID, scenarioId: 'abc' };
 			req.body = { stepDefinitions: {} };
 
 			await controller.updateScenario(req, res, next);
@@ -675,7 +680,7 @@ describe('StoryController', () => {
 
 	describe('deleteScenario', () => {
 		it('should delete a scenario from DB successfully (no XRay)', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: '1' };
+			req.params = { storyId: VALID_STORY_ID, scenarioId: '1' };
 			req.headers = {};
 
 			vi.mocked(storyService.deleteScenario).mockResolvedValue(undefined);
@@ -690,7 +695,7 @@ describe('StoryController', () => {
 		});
 
 		it('should delete from both DB and XRay when xray-enabled header is true', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: '2' };
+			req.params = { storyId: VALID_STORY_ID, scenarioId: '2' };
 			req.headers = { 'x-xray-enabled': 'true', 'x-test-key': 'TEST-123' };
 			req.user = { _id: 'user1', jira: { accountName: 'test', host: 'jira.example.com' } };
 
@@ -705,20 +710,20 @@ describe('StoryController', () => {
 		});
 
 		it('should throw when invalid story ID is provided', async () => {
-			req.params = { story_id: INVALID_ID, _id: '1' };
+			req.params = { storyId: INVALID_ID, scenarioId: '1' };
 
 			// deleteScenario throws directly (no try/catch wrapping for validation)
 			await expect(controller.deleteScenario(req, res, next)).rejects.toThrow();
 		});
 
 		it('should throw when non-numeric scenario ID is provided', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: 'abc' };
+			req.params = { storyId: VALID_STORY_ID, scenarioId: 'abc' };
 
 			await expect(controller.deleteScenario(req, res, next)).rejects.toThrow();
 		});
 
 		it('should throw when DB deletion fails', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: '1' };
+			req.params = { storyId: VALID_STORY_ID, scenarioId: '1' };
 			req.headers = {};
 			const dbError = new Error('DB failed');
 
@@ -728,7 +733,7 @@ describe('StoryController', () => {
 		});
 
 		it('should throw when XRay deletion fails', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: '3' };
+			req.params = { storyId: VALID_STORY_ID, scenarioId: '3' };
 			req.headers = { 'x-xray-enabled': 'true', 'x-test-key': 'TEST-456' };
 			req.user = { _id: 'user1', jira: { accountName: 'test', host: 'jira.example.com' } };
 
@@ -740,7 +745,7 @@ describe('StoryController', () => {
 		});
 
 		it('should not call XRay when xray-enabled header is absent', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: '1' };
+			req.params = { storyId: VALID_STORY_ID, scenarioId: '1' };
 			req.headers = {};
 			req.user = { _id: 'user1', jira: { accountName: 'test' } };
 
@@ -753,7 +758,7 @@ describe('StoryController', () => {
 		});
 
 		it('should not call XRay when user has no jira config', async () => {
-			req.params = { story_id: VALID_STORY_ID, _id: '1' };
+			req.params = { storyId: VALID_STORY_ID, scenarioId: '1' };
 			req.headers = { 'x-xray-enabled': 'true' };
 			req.user = { _id: 'user1' };
 
@@ -772,7 +777,7 @@ describe('StoryController', () => {
 	describe('updateScenarioList', () => {
 		it('should update the scenario list for a valid story', async () => {
 			const scenarioList = [{ scenario_id: 1, name: 'S1' }, { scenario_id: 2, name: 'S2' }];
-			req.params = { story_id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 			req.body = scenarioList;
 
 			vi.mocked(storyService.updateScenarioList).mockResolvedValue(undefined);
@@ -786,7 +791,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid story ID', async () => {
-			req.params = { story_id: INVALID_ID };
+			req.params = { storyId: INVALID_ID };
 			req.body = [];
 
 			await controller.updateScenarioList(req, res, next);
@@ -801,7 +806,7 @@ describe('StoryController', () => {
 	describe('downloadSingleFeature', () => {
 		it('should stream a feature file as an attachment', async () => {
 			const story = { _id: VALID_STORY_ID, title: 'Login Feature' };
-			req.params = { _id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 
 			vi.mocked(featureFileService.exportSingleFeatureFile).mockResolvedValue('Feature: Login');
 			vi.mocked(storyService.getOneStory).mockResolvedValue(story as any);
@@ -816,7 +821,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid story ID', async () => {
-			req.params = { _id: INVALID_ID };
+			req.params = { storyId: INVALID_ID };
 
 			await controller.downloadSingleFeature(req, res, next);
 
@@ -831,7 +836,7 @@ describe('StoryController', () => {
 		it('should send a zip file of project features', async () => {
 			const zipBuffer = Buffer.from('zip-content');
 			const repo = { _id: VALID_REPO_ID, repoName: 'TestProject' };
-			req.params = { repo_id: VALID_REPO_ID };
+			req.params = { repositoryId: VALID_REPO_ID };
 			req.query = {};
 
 			vi.mocked(featureFileService.exportProjectFeatureFiles).mockResolvedValue(zipBuffer);
@@ -846,7 +851,7 @@ describe('StoryController', () => {
 
 		it('should pass version_id query param to export service', async () => {
 			const zipBuffer = Buffer.from('zip');
-			req.params = { repo_id: VALID_REPO_ID };
+			req.params = { repositoryId: VALID_REPO_ID };
 			req.query = { version_id: 'v1.0' };
 
 			vi.mocked(featureFileService.exportProjectFeatureFiles).mockResolvedValue(zipBuffer);
@@ -858,7 +863,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid repo ID', async () => {
-			req.params = { repo_id: INVALID_ID };
+			req.params = { repositoryId: INVALID_ID };
 
 			await controller.downloadProjectFeatures(req, res, next);
 
@@ -873,7 +878,7 @@ describe('StoryController', () => {
 		it('should export and send a project archive zip', async () => {
 			const zipBuffer = Buffer.from('archive-zip');
 			const repo = { _id: VALID_REPO_ID, repoName: 'ExportProject' };
-			req.params = { repo_id: VALID_REPO_ID };
+			req.params = { repositoryId: VALID_REPO_ID };
 
 			vi.mocked(importExportService.exportProject).mockResolvedValue(zipBuffer);
 			vi.mocked(repositoryService.getOneRepositoryById).mockResolvedValue(repo as any);
@@ -886,7 +891,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid repo ID', async () => {
-			req.params = { repo_id: INVALID_ID };
+			req.params = { repositoryId: INVALID_ID };
 
 			await controller.exportProjectArchive(req, res, next);
 
@@ -938,9 +943,9 @@ describe('StoryController', () => {
 
 		it('should update an existing project (PUT) with valid repoId', async () => {
 			const importResult = { updated: true };
-			req.method = 'PUT';
+			req.method = 'POST';
 			req.file = { buffer: Buffer.from('updated-data') };
-			req.query = { repo_id: VALID_REPO_ID, importMode: 'true' };
+			req.query = { repositoryId: VALID_REPO_ID, importMode: 'true' };
 			req.user = { _id: 'user456' };
 
 			vi.mocked(importExportService.importProject).mockResolvedValue(importResult as any);
@@ -954,9 +959,9 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for PUT without valid repoId', async () => {
-			req.method = 'PUT';
+			req.method = 'POST';
 			req.file = { buffer: Buffer.from('data') };
-			req.query = { repo_id: INVALID_ID };
+			req.query = { repositoryId: INVALID_ID };
 
 			await controller.importProjectArchive(req, res, next);
 
@@ -970,7 +975,7 @@ describe('StoryController', () => {
 	describe('setOneDriver', () => {
 		it('should toggle oneDriver and return the result', async () => {
 			const result = { _id: VALID_STORY_ID, oneDriver: true };
-			req.params = { storyID: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 			req.body = { oneDriver: false };
 
 			vi.mocked(storyService.updateOneDriver).mockResolvedValue(result as any);
@@ -983,7 +988,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid story ID', async () => {
-			req.params = { storyID: INVALID_ID };
+			req.params = { storyId: INVALID_ID };
 
 			await controller.setOneDriver(req, res, next);
 
@@ -1062,7 +1067,7 @@ describe('StoryController', () => {
 		};
 
 		it('should accept and queue a valid AI generation request', async () => {
-			req.params = { story_id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 			req.body = { aiConfig };
 			req.headers = { repoid: VALID_REPO_ID };
 
@@ -1076,7 +1081,7 @@ describe('StoryController', () => {
 		});
 
 		it('should call next with 501 AppError when AI parser is not available', async () => {
-			req.params = { story_id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 			req.body = { aiConfig };
 			req.headers = { repoid: VALID_REPO_ID };
 
@@ -1094,7 +1099,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next for invalid story ID', async () => {
-			req.params = { story_id: INVALID_ID };
+			req.params = { storyId: INVALID_ID };
 			req.body = { aiConfig };
 			req.headers = { repoid: VALID_REPO_ID };
 
@@ -1107,7 +1112,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next when aiConfig is missing', async () => {
-			req.params = { story_id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 			req.body = {};
 			req.headers = { repoid: VALID_REPO_ID };
 
@@ -1120,7 +1125,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next when repoid header is missing', async () => {
-			req.params = { story_id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 			req.body = { aiConfig };
 			req.headers = {};
 
@@ -1133,7 +1138,7 @@ describe('StoryController', () => {
 		});
 
 		it('should pass 400 AppError to next when repoid header is invalid', async () => {
-			req.params = { story_id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 			req.body = { aiConfig };
 			req.headers = { repoid: INVALID_ID };
 
@@ -1150,7 +1155,7 @@ describe('StoryController', () => {
 
 	describe('getAiGenerationStatus', () => {
 		it('should set up SSE headers and register an event listener', () => {
-			req.params = { story_id: VALID_STORY_ID };
+			req.params = { storyId: VALID_STORY_ID };
 
 			controller.getAiGenerationStatus(req, res, next);
 
@@ -1171,7 +1176,7 @@ describe('StoryController', () => {
 		});
 
 		it('should send error event for invalid story ID', () => {
-			req.params = { story_id: INVALID_ID };
+			req.params = { storyId: INVALID_ID };
 
 			// getAiGenerationStatus now catches errors internally and sends an SSE error event
 			controller.getAiGenerationStatus(req, res, next);

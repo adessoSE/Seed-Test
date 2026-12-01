@@ -22,7 +22,7 @@ function addedMemberIds(incoming: string[], stored: string[] = []): string[] {
  */
 export async function getAllGroups(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repoId = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repoId = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		// The service now returns only the groups array
 		const groups = await repositoryService.getAllStoryGroups(repoId);
@@ -37,7 +37,7 @@ export async function getAllGroups(req: Request, res: Response, next: NextFuncti
  */
 export async function createGroup(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repoId = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repoId = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		const body = req.body as Record<string, unknown>;
 		const name = body.name as string;
@@ -65,8 +65,8 @@ export async function createGroup(req: Request, res: Response, next: NextFunctio
  */
 export async function updateGroup(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
-		const group_id = requireValidId(param(req, 'group_id'), 'group ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
+		const group_id = requireValidId(param(req, 'groupId'), 'group ID');
 
 		const updatedGroupData = req.body as Group;
 		// Only members this save newly adds are checked. Members already stored in the group are left alone:
@@ -88,8 +88,8 @@ export async function updateGroup(req: Request, res: Response, next: NextFunctio
  */
 export async function deleteGroup(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
-		const group_id = requireValidId(param(req, 'group_id'), 'group ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
+		const group_id = requireValidId(param(req, 'groupId'), 'group ID');
 
 		await repositoryService.deleteStoryGroup(repo_id, group_id);
 		res.status(204).send();
@@ -103,9 +103,9 @@ export async function deleteGroup(req: Request, res: Response, next: NextFunctio
  */
 export async function addStoryToGroup(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
-		const group_id = requireValidId(param(req, 'group_id'), 'group ID');
-		const story_id = requireValidId(param(req, 'story_id'), 'story ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
+		const group_id = requireValidId(param(req, 'groupId'), 'group ID');
+		const story_id = requireValidId(param(req, 'storyId'), 'story ID');
 
 		// The story must belong to this repo, otherwise it would be injected into the group
 		await storyService.assertStoriesInRepo(repo_id, [story_id]);
@@ -121,9 +121,9 @@ export async function addStoryToGroup(req: Request, res: Response, next: NextFun
  */
 export async function removeStoryFromGroup(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
-		const group_id = requireValidId(param(req, 'group_id'), 'group ID');
-		const story_id = requireValidId(param(req, 'story_id'), 'story ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
+		const group_id = requireValidId(param(req, 'groupId'), 'group ID');
+		const story_id = requireValidId(param(req, 'storyId'), 'story ID');
 
 		await repositoryService.removeFromStoryGroup(repo_id, group_id, story_id);
 		res.status(204).send();
@@ -137,7 +137,7 @@ export async function removeStoryFromGroup(req: Request, res: Response, next: Ne
  */
 export async function updateGroupsArray(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repoId = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repoId = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		const groupsArray = req.body as Group[];
 		// Only members newly added to a group (not already stored in that same group) are checked.

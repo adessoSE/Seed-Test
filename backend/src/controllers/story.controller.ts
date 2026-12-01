@@ -25,18 +25,18 @@ import { AppError } from '../helpers/AppError.js';
  */
 export async function getStories(req: Request, res: Response, next: NextFunction): Promise<void> {
 	const user = req.user as User;
-	const { source, id } = req.query as { source: string, id: string };
+	const { source, repositoryId } = req.query as { source: string, repositoryId: string };
 
 	try {
 		let stories: Story[] = [];
 
 		if (source === 'db') {
 			// DB source is a simple fetch, no external sync needed
-			requireValidId(id, 'repository ID');
-			stories = await storyService.getAllStoriesOfRepo(id);
+			requireValidId(repositoryId, 'repository ID');
+			stories = await storyService.getAllStoriesOfRepo(repositoryId);
             
 			// If we need to match order (like the old logic), we might need the repo doc
-			const repo = await repositoryService.getOneRepositoryById(id);
+			const repo = await repositoryService.getOneRepositoryById(repositoryId);
 			if (repo) {
 				const storyMap = new Map(stories.map(s => [s._id!.toString(), s]));
 				stories = await externalSyncService.matchStoryOrder(stories.map(s => oid(s._id!)), storyMap, repo);
@@ -57,7 +57,7 @@ export async function getStories(req: Request, res: Response, next: NextFunction
 
 export async function getStoryById(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, '_id'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 
 		const story = await storyService.getOneStory(storyId);
 		if (!story)
@@ -71,7 +71,7 @@ export async function getStoryById(req: Request, res: Response, next: NextFuncti
 
 export async function getStoryByIssueKey(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const issueKey = param(req, 'issue_key');
+		const issueKey = param(req, 'issueKey');
 		// Basic validation, adjust if Jira keys have stricter rules
 		if (!issueKey || typeof issueKey !== 'string')
 			throw AppError.badRequest('Invalid issue key format');
@@ -91,7 +91,7 @@ export async function createStory(req: Request, res: Response, next: NextFunctio
 		const body = req.body as Record<string, unknown>;
 		const title = body.title as string;
 		const description = body.description as string;
-		const repoId = body._id as string; // repoId comes as _id in the body
+		const repoId = body.repositoryId as string; // repoId comes as repositoryId in the body
 		if (!title)
 			throw AppError.badRequest('Missing story title');
 		requireValidId(repoId, 'repository ID');
@@ -107,7 +107,7 @@ export async function createStory(req: Request, res: Response, next: NextFunctio
 
 export async function updateStory(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, '_id'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 
 		const storyData = req.body as Story;
 		// Ensure the ID in the body matches the URL parameter for consistency
@@ -124,8 +124,8 @@ export async function updateStory(req: Request, res: Response, next: NextFunctio
 
 export async function deleteStory(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
-		const storyId = requireValidId(param(req, '_id'), 'story ID');
+		const repo_id = requireValidId(req.query.repositoryId as string | undefined, 'repository ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 
 		const story = await storyService.getOneStory(storyId); // Fetch story to get title for file deletion
 		// The story document may already be gone when an earlier attempt failed after deleting it.
@@ -150,7 +150,7 @@ export async function deleteStory(req: Request, res: Response, next: NextFunctio
  */
 export async function updateStoryOrder(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
 		const { storyIds: storiesList } = req.body as { storyIds: string[] }; // Erwartet ein Array von Story-IDs
 		// Reject foreign story IDs before any write: a reorder must not pull stories of another repo into this one.
 		await storyService.assertStoriesInRepo(repo_id, storiesList);
@@ -170,8 +170,8 @@ export async function updateStoryOrder(req: Request, res: Response, next: NextFu
 
 export async function getScenario(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const story_id = requireValidId(param(req, 'story_id'), 'story ID');
-		const scenarioNumId = param(req, '_id') as string;
+		const story_id = requireValidId(param(req, 'storyId'), 'story ID');
+		const scenarioNumId = param(req, 'scenarioId') as string;
 		const scenarioId = parseInt(scenarioNumId, 10);
 		if (isNaN(scenarioId))
 			throw AppError.badRequest('Invalid scenario ID format');
@@ -188,7 +188,7 @@ export async function getScenario(req: Request, res: Response, next: NextFunctio
 
 export async function createScenario(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, 'story_id'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 
 		const name = (req.body as Record<string, unknown>).name as string; // Assuming name comes in body
 
@@ -202,8 +202,8 @@ export async function createScenario(req: Request, res: Response, next: NextFunc
 
 export async function updateScenario(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const story_id = requireValidId(param(req, 'story_id'), 'story ID');
-		const scenarioNumId = param(req, '_id') as string;
+		const story_id = requireValidId(param(req, 'storyId'), 'story ID');
+		const scenarioNumId = param(req, 'scenarioId') as string;
 		const scenarioId = parseInt(scenarioNumId, 10);
 		if (isNaN(scenarioId))
 			throw AppError.badRequest('Invalid scenario ID format');
@@ -224,8 +224,8 @@ export async function deleteScenario(req: Request, res: Response, _next: NextFun
 	let dbError: Error | null = null;
 	let xrayError: Error | null = null;
 
-	const story_id = requireValidId(param(req, 'story_id'), 'story ID');
-	const scenarioNumId = param(req, '_id') as string;
+	const story_id = requireValidId(param(req, 'storyId'), 'story ID');
+	const scenarioNumId = param(req, 'scenarioId') as string;
 	const scenarioId = parseInt(scenarioNumId, 10);
 
 	if (isNaN(scenarioId))
@@ -268,7 +268,7 @@ export async function deleteScenario(req: Request, res: Response, _next: NextFun
 
 export async function updateScenarioList(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, 'story_id'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 
 		const scenarioList = req.body as Scenario[];
 		await storyService.updateScenarioList(storyId, scenarioList);
@@ -284,7 +284,7 @@ export async function updateScenarioList(req: Request, res: Response, next: Next
 
 export async function downloadSingleFeature(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, '_id'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 
 		const fileContent = await featureFileService.exportSingleFeatureFile(storyId);
 		// Fetch story to get title for filename
@@ -302,7 +302,7 @@ export async function downloadSingleFeature(req: Request, res: Response, next: N
 
 export async function downloadProjectFeatures(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repoId = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repoId = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		const version = req.query.version_id as string | undefined;
 		const zipBuffer = await featureFileService.exportProjectFeatureFiles(repoId, version);
@@ -319,7 +319,7 @@ export async function downloadProjectFeatures(req: Request, res: Response, next:
 
 export async function exportProjectArchive(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repoId = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repoId = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		const zipBuffer = await importExportService.exportProject(repoId);
 		const repo = await repositoryService.getOneRepositoryById(repoId);
@@ -337,16 +337,15 @@ export async function importProjectArchive(req: Request, res: Response, next: Ne
 	try {
 		if (!req.file)
 			throw AppError.badRequest('No file uploaded.');
-		const repoId = req.query.repo_id as string | undefined;
+		const repoId = req.query.repositoryId as string | undefined;
 		const projectName = req.query.projectName as string | undefined;
 		const importMode = req.query.importMode === 'true'; // Convert query string to boolean
 
-		// Differentiate between POST (new project) and PUT (existing project)
-		if (req.method === 'POST' && !projectName)
-			throw AppError.badRequest('Project name is required for new imports.');
-
-		if (req.method === 'PUT')
+		// A repositoryId query param overwrites that existing repository; without it the import creates a new project
+		if (repoId)
 			requireValidId(repoId, 'repository ID');
+		else if (!projectName)
+			throw AppError.badRequest('Project name is required for new imports.');
 
 		const user = req.user as User;
 		const result = await importExportService.importProject(req.file, repoId, projectName, importMode, user._id!.toString());
@@ -361,7 +360,7 @@ export async function importProjectArchive(req: Request, res: Response, next: Ne
 
 export async function setOneDriver(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, 'storyID'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 		// Assuming the service expects the current value to toggle it
 		const result = await storyService.updateOneDriver(storyId, (req.body as Record<string, unknown>).oneDriver as boolean);
 		res.status(200).json(result); // Return result from service
@@ -392,7 +391,7 @@ export async function generateAiScenarios(req: Request, res: Response, next: Nex
 		if (!aiAvailable)
 			throw AppError.notImplemented('AI features are not available. The @seed-test/ai-parser package is not installed.');
 
-		const storyId = requireValidId(param(req, 'story_id'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 
 		// The body now contains the structured AiConfig
 		const rawAiConfig = (req.body as Record<string, unknown>).aiConfig;
@@ -415,7 +414,7 @@ export async function generateAiScenarios(req: Request, res: Response, next: Nex
 export function getAiGenerationStatus(req: Request, res: Response, _next: NextFunction): void {
 	// This function remains unchanged as it only uses the emitter
 	try {
-		const storyId = requireValidId(param(req, 'story_id'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 
 		res.setHeader('Content-Type', 'text/event-stream');
 		res.setHeader('Cache-Control', 'no-cache');
@@ -442,7 +441,7 @@ export function getAiGenerationStatus(req: Request, res: Response, _next: NextFu
 		});
 	} catch (error: unknown) {
 		const message = error instanceof Error ? error.message : String(error);
-		logger.error(`SSE setup failed for story ${param(req, 'story_id')}: ${message}`);
+		logger.error(`SSE setup failed for story ${param(req, 'storyId')}: ${message}`);
 		res.write(`event: error\ndata: ${JSON.stringify({ message })}\n\n`);
 		res.end();
 	}

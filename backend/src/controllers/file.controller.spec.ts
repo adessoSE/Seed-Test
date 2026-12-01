@@ -71,11 +71,11 @@ describe('FileController', () => {
 	// ---------------------------------------------------------------
 	describe('fileUpload', () => {
 		it('uploads a file and returns metadata for a valid request', async () => {
-			const metadata = { _id: VALID_ID_2, filename: 'test.txt', repoId: VALID_ID };
+			const metadata = { _id: VALID_ID_2, filename: 'test.txt', repositoryId: VALID_ID };
 			mockedFileService.fileUpload.mockResolvedValue(metadata);
 
 			const req = createReq({
-				params: { repoId: VALID_ID },
+				params: { repositoryId: VALID_ID },
 				file: { buffer: Buffer.from('test'), originalname: 'test.txt' }
 			});
 			await controller.fileUpload(req, res, next);
@@ -92,7 +92,7 @@ describe('FileController', () => {
 
 		it('returns 400 when no file is attached (req.file missing)', async () => {
 			// Multer did not attach a file — controller should reject early
-			const req = createReq({ params: { repoId: VALID_ID } });
+			const req = createReq({ params: { repositoryId: VALID_ID } });
 			await controller.fileUpload(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -104,7 +104,7 @@ describe('FileController', () => {
 
 		it('returns 400 for an invalid repository ID', async () => {
 			const req = createReq({
-				params: { repoId: INVALID_ID },
+				params: { repositoryId: INVALID_ID },
 				file: { buffer: Buffer.from('test'), originalname: 'test.txt' }
 			});
 			await controller.fileUpload(req, res, next);
@@ -121,7 +121,7 @@ describe('FileController', () => {
 			mockedFileService.fileUpload.mockRejectedValue(serviceError);
 
 			const req = createReq({
-				params: { repoId: VALID_ID },
+				params: { repositoryId: VALID_ID },
 				file: { buffer: Buffer.from('test'), originalname: 'test.txt' }
 			});
 			await controller.fileUpload(req, res, next);
@@ -142,7 +142,7 @@ describe('FileController', () => {
 			];
 			mockedFileService.getFileList.mockResolvedValue(files);
 
-			const req = createReq({ params: { repoId: VALID_ID } });
+			const req = createReq({ params: { repositoryId: VALID_ID } });
 			await controller.getFileList(req, res, next);
 
 			expect(mockedFileService.getFileList).toHaveBeenCalledWith(VALID_ID);
@@ -152,7 +152,7 @@ describe('FileController', () => {
 		});
 
 		it('returns 400 for an invalid repository ID', async () => {
-			const req = createReq({ params: { repoId: INVALID_ID } });
+			const req = createReq({ params: { repositoryId: INVALID_ID } });
 			await controller.getFileList(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -165,7 +165,7 @@ describe('FileController', () => {
 			const serviceError = new Error('DB connection lost');
 			mockedFileService.getFileList.mockRejectedValue(serviceError);
 
-			const req = createReq({ params: { repoId: VALID_ID } });
+			const req = createReq({ params: { repositoryId: VALID_ID } });
 			await controller.getFileList(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(serviceError);
@@ -180,7 +180,7 @@ describe('FileController', () => {
 		it('deletes a file and returns success message', async () => {
 			mockedFileService.deleteFile.mockResolvedValue(undefined);
 
-			const req = createReq({ params: { repoId: VALID_ID, fileId: VALID_ID_2 } });
+			const req = createReq({ params: { repositoryId: VALID_ID, fileId: VALID_ID_2 } });
 			await controller.deleteFile(req, res, next);
 
 			expect(mockedFileService.deleteFile).toHaveBeenCalledWith(VALID_ID_2, VALID_ID);
@@ -190,7 +190,7 @@ describe('FileController', () => {
 		});
 
 		it('returns 400 for an invalid file ID', async () => {
-			const req = createReq({ params: { repoId: VALID_ID, fileId: INVALID_ID } });
+			const req = createReq({ params: { repositoryId: VALID_ID, fileId: INVALID_ID } });
 			await controller.deleteFile(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -201,8 +201,8 @@ describe('FileController', () => {
 		});
 
 		it('returns 400 for an invalid repository ID (with valid file ID)', async () => {
-			// fileId passes validation but repoId is checked second and fails
-			const req = createReq({ params: { repoId: INVALID_ID, fileId: VALID_ID_2 } });
+			// fileId passes validation but repositoryId is checked second and fails
+			const req = createReq({ params: { repositoryId: INVALID_ID, fileId: VALID_ID_2 } });
 			await controller.deleteFile(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -216,7 +216,7 @@ describe('FileController', () => {
 			const serviceError = new Error('GridFS delete failed');
 			mockedFileService.deleteFile.mockRejectedValue(serviceError);
 
-			const req = createReq({ params: { repoId: VALID_ID, fileId: VALID_ID_2 } });
+			const req = createReq({ params: { repositoryId: VALID_ID, fileId: VALID_ID_2 } });
 			await controller.deleteFile(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(serviceError);

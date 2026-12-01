@@ -13,29 +13,29 @@ function nullAs<T extends z.ZodType>(schema: T, fallback: z.output<T>) {
 	return schema.nullable().transform(v => v ?? fallback).optional();
 }
 
-/** POST /api/v1/story/ — create a new story */
+/** POST /api/v1/stories — create a new story in the repository named by `repositoryId` */
 export const createStorySchema = z.object({
 	title: z.string().min(1, 'Story title is required'),
 	description: z.string().optional(),
-	_id: z.string().min(1, 'Repository ID is required')
+	repositoryId: z.string().min(1, 'Repository ID is required')
 });
 
-/** POST /api/v1/story/:story_id — create a new scenario */
+/** POST /api/v1/stories/:storyId/scenarios — create a new scenario */
 export const createScenarioSchema = z.object({
 	name: z.string().min(1).optional()
 });
 
-/** POST /api/v1/story/oneDriver/:storyID */
+/** PUT /api/v1/stories/:storyId/one-driver */
 export const setOneDriverSchema = z.object({
 	oneDriver: z.boolean()
 });
 
-/** PUT /api/v1/story/list/:repo_id — reorder stories */
+/** PUT /api/v1/repositories/:repositoryId/story-order — reorder stories */
 export const updateStoryOrderSchema = z.object({
 	storyIds: z.array(z.string().min(1))
 });
 
-/** POST /api/v1/story/specialCommands/resolve */
+/** POST /api/v1/stories/special-command-resolutions */
 export const resolveCommandSchema = z.object({
 	command: z.string().min(1, 'Command is required')
 });
@@ -63,8 +63,8 @@ const storedStepDefinitionSchema = stepDefinitionSchema.extend({
 }).passthrough();
 
 /**
- * Scenario as stored in a story — body of PUT /api/v1/story/:story_id/:_id and element of
- * PATCH /api/v1/story/:story_id. Only the fields the controller needs for identity and steps are
+ * Scenario as stored in a story — body of PUT /api/v1/stories/:storyId/scenarios/:scenarioId and element of
+ * PATCH /api/v1/stories/:storyId/scenarios. Only the fields the controller needs for identity and steps are
  * required; DB-only fields (lastTestPassed, testKey, testRunSteps, ...) pass through.
  * multipleScenarios may contain nulls; the controller filters them out.
  */
@@ -78,7 +78,7 @@ export const scenarioSchema = z.object({
 }).passthrough();
 
 /**
- * Story editor fields — body of PUT /api/v1/story/:_id.
+ * Story editor fields — body of PUT /api/v1/stories/:storyId.
  * Only the fields the story editor edits are accepted. Server-owned fields (lastTestPassed, oneDriver,
  * issue_number, story_id, storySource, ...) are stripped because the service $sets exactly what it
  * receives, so a stale tab cannot overwrite them. title and scenarios are required; without them the
@@ -95,5 +95,5 @@ export const updateStorySchema = z.object({
 	version: z.number().int().nonnegative().optional()
 });
 
-/** PATCH /api/v1/story/:story_id — body is the complete scenarios array of the story */
+/** PATCH /api/v1/stories/:storyId/scenarios — body is the complete scenarios array of the story */
 export const updateScenarioListSchema = z.array(scenarioSchema);

@@ -1,7 +1,7 @@
 // src/routes/story.routes.spec.ts
 //
-// Regression guard for story payload validation: PUT /story/:story_id/:_id, PATCH /story/:story_id and
-// PUT /story/:_id passed unvalidated bodies straight into database writes (findOneAndReplace / $set).
+// Regression guard for story payload validation: PUT /stories/:storyId/scenarios/:scenarioId, PATCH /stories/:storyId/scenarios and
+// PUT /stories/:storyId passed unvalidated bodies straight into database writes (findOneAndReplace / $set).
 // Each route must run validate() between authorization and its controller, and must still accept the
 // full documents the frontend sends, including fields the schema does not list (passthrough).
 
@@ -99,55 +99,55 @@ describe('story schemas', () => {
 });
 
 describe('story router — body validation', () => {
-	it('validates PUT /:story_id/:_id between authorization and updateScenario', () => {
-		expect(routeStack('put', '/:story_id/:_id')).toHaveLength(3);
+	it('validates PUT /:storyId/scenarios/:scenarioId between authorization and updateScenario', () => {
+		expect(routeStack('put', '/:storyId/scenarios/:scenarioId')).toHaveLength(3);
 	});
 
-	it('rejects an invalid scenario body on PUT /:story_id/:_id with 400', () => {
-		const result = runValidation('put', '/:story_id/:_id', { name: 'S' });
+	it('rejects an invalid scenario body on PUT /:storyId/scenarios/:scenarioId with 400', () => {
+		const result = runValidation('put', '/:storyId/scenarios/:scenarioId', { name: 'S' });
 		expect(result.status).toBe(400);
 		expect(result.passed).toBe(false);
 	});
 
-	it('passes a frontend scenario body on PUT /:story_id/:_id to the controller', () => {
-		const result = runValidation('put', '/:story_id/:_id', frontendScenario);
+	it('passes a frontend scenario body on PUT /:storyId/scenarios/:scenarioId to the controller', () => {
+		const result = runValidation('put', '/:storyId/scenarios/:scenarioId', frontendScenario);
 		expect(result.passed).toBe(true);
 		expect(result.body).toMatchObject({ lastTestPassed: true, testKey: 'TEST-1' });
 	});
 
-	it('passes a legacy scenario body on PUT /:story_id/:_id to the controller', () => {
-		expect(runValidation('put', '/:story_id/:_id', legacyScenario).passed).toBe(true);
+	it('passes a legacy scenario body on PUT /:storyId/scenarios/:scenarioId to the controller', () => {
+		expect(runValidation('put', '/:storyId/scenarios/:scenarioId', legacyScenario).passed).toBe(true);
 	});
 
-	it('rejects a scenario list with non-array stepDefinitions on PATCH /:story_id with 400', () => {
-		expect(runValidation('patch', '/:story_id', [{ ...legacyScenario, stepDefinitions: 'garbage' }]).status).toBe(400);
+	it('rejects a scenario list with non-array stepDefinitions on PATCH /:storyId/scenarios with 400', () => {
+		expect(runValidation('patch', '/:storyId/scenarios', [{ ...legacyScenario, stepDefinitions: 'garbage' }]).status).toBe(400);
 	});
 
-	it('rejects a story with non-array scenarios on PUT /:_id with 400', () => {
-		expect(runValidation('put', '/:_id', { _id: '507f1f77bcf86cd799439011', title: 'T', scenarios: 'garbage' }).status).toBe(400);
+	it('rejects a story with non-array scenarios on PUT /:storyId with 400', () => {
+		expect(runValidation('put', '/:storyId', { _id: '507f1f77bcf86cd799439011', title: 'T', scenarios: 'garbage' }).status).toBe(400);
 	});
 
-	it('validates PATCH /:story_id between authorization and updateScenarioList', () => {
-		expect(routeStack('patch', '/:story_id')).toHaveLength(3);
+	it('validates PATCH /:storyId/scenarios between authorization and updateScenarioList', () => {
+		expect(routeStack('patch', '/:storyId/scenarios')).toHaveLength(3);
 	});
 
-	it('rejects a non-array body on PATCH /:story_id with 400', () => {
-		expect(runValidation('patch', '/:story_id', { scenario_id: 1 }).status).toBe(400);
+	it('rejects a non-array body on PATCH /:storyId/scenarios with 400', () => {
+		expect(runValidation('patch', '/:storyId/scenarios', { scenario_id: 1 }).status).toBe(400);
 	});
 
-	it('passes an array of frontend scenarios on PATCH /:story_id to the controller', () => {
-		expect(runValidation('patch', '/:story_id', [frontendScenario]).passed).toBe(true);
+	it('passes an array of frontend scenarios on PATCH /:storyId/scenarios to the controller', () => {
+		expect(runValidation('patch', '/:storyId/scenarios', [frontendScenario]).passed).toBe(true);
 	});
 
-	it('validates PUT /:_id between authorization and updateStory', () => {
-		expect(routeStack('put', '/:_id')).toHaveLength(3);
+	it('validates PUT /:storyId between authorization and updateStory', () => {
+		expect(routeStack('put', '/:storyId')).toHaveLength(3);
 	});
 
-	it('rejects a story body without scenarios on PUT /:_id with 400', () => {
-		expect(runValidation('put', '/:_id', { _id: '507f1f77bcf86cd799439011', title: 'T' }).status).toBe(400);
+	it('rejects a story body without scenarios on PUT /:storyId with 400', () => {
+		expect(runValidation('put', '/:storyId', { _id: '507f1f77bcf86cd799439011', title: 'T' }).status).toBe(400);
 	});
 
-	it('passes a full story document on PUT /:_id and strips server-owned story fields', () => {
+	it('passes a full story document on PUT /:storyId and strips server-owned story fields', () => {
 		const story = {
 			_id: '507f1f77bcf86cd799439011',
 			title: 'Checkout',
@@ -156,7 +156,7 @@ describe('story router — body validation', () => {
 			background: { name: '', stepDefinitions: { when: [] } },
 			scenarios: [frontendScenario]
 		};
-		const result = runValidation('put', '/:_id', story);
+		const result = runValidation('put', '/:storyId', story);
 		expect(result.passed).toBe(true);
 		// The service $sets what it receives, so a stale tab must not be able to send storySource and similar fields
 		expect(result.body).toMatchObject({ title: 'Checkout', background: story.background });

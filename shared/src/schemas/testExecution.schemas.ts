@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** POST /api/v1/execute/TempGroup — story IDs for temp execution; the backend loads the stories and checks they belong to repositoryId */
+/** POST /api/v1/temporary-group-runs — story IDs for temp execution; the backend loads the stories and checks they belong to repositoryId */
 export const runTempGroupSchema = z.object({
 	repositoryId: z.string().min(1, 'Repository ID is required'),
 	repository: z.string().optional(),
@@ -12,10 +12,10 @@ export const runTempGroupSchema = z.object({
 	})
 });
 
-/** Request body of POST /execute/TempGroup */
+/** Request body of POST /api/v1/temporary-group-runs */
 export type RunTempGroupRequest = z.input<typeof runTempGroupSchema>;
 
-/** POST /api/v1/execute/Feature and /api/v1/execute/Scenario — minimal body */
+/** POST /api/v1/stories/:storyId/runs and /api/v1/stories/:storyId/scenarios/:scenarioId/runs — minimal body */
 export const runTestSchema = z.object({
 	repositoryId: z.string().min(1, 'Repository ID is required'),
 	browser: z.string().optional(),

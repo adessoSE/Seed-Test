@@ -26,12 +26,12 @@ initializePassport(
 // --- Route Definition with Specific Authentication ---
 
 /**
- * @route   POST /api/v1/sanity/test/:repoID/:groupID
+ * @route   POST /api/v1/sanity/repositories/:repositoryId/groups/:groupId/runs
  * @desc    Run a sanity test for a specific group (requires authentication)
  * @access  Private (Machine-to-Machine via specific passport strategy)
  */
 router.post(
-	'/test/:repoID/:groupID',
+	'/repositories/:repositoryId/groups/:groupId/runs',
 	authLimiter,
 	validate(sanityTestSchema),
 	// Apply the 'normal-local' strategy *without* session support for this route
@@ -48,7 +48,7 @@ router.post(
 		})(req, res, next);
 	},
 	// The CI account must own the repository or be an editing member; otherwise any registered user could run foreign groups
-	authorizeRepo('repoID', { requireEdit: true }),
+	authorizeRepo('repositoryId', { requireEdit: true }),
 	// If authorization passes, proceed to the controller
 	sanityController.runSanityTest
 );

@@ -58,7 +58,7 @@ export interface ExecuteTestRequest {
 	user?: User;
 	params: {
 		scenarioId?: string;
-		issueID?: string;
+		storyId?: string;
 		storySource?: string;
 	};
 }
@@ -165,7 +165,7 @@ export async function executeTest(req: ExecuteTestRequest, mode: TestMode, story
 				: `json:features/${reportName}.json`
 		],
 		worldParameters: worldParameters as unknown as Record<string, unknown>,
-		tags: mode === 'scenario' ? `@${req.params.issueID}_${req.params.scenarioId}` : undefined
+		tags: mode === 'scenario' ? `@${req.params.storyId}_${req.params.scenarioId}` : undefined
 	};
     
 	try {

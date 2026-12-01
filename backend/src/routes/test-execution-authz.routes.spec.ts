@@ -61,10 +61,11 @@ beforeAll(async () => {
 		(req as unknown as Record<string, unknown>).session = { regenerate: (cb: () => void) => cb(), cookie: {} };
 		(req as unknown as Record<string, unknown>).logIn = (_u: unknown, cb: () => void) => cb();
 		(req as unknown as Record<string, unknown>).user = mocks.user;
+		(req as unknown as Record<string, unknown>).isAuthenticated = () => true;
 		next();
 	});
 	app.use('/sanity', sanityRouter);
-	app.use('/execute', testExecutionRouter);
+	app.use(testExecutionRouter);
 	app.use(errorHandler);
 	server = app.listen(0);
 	base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -85,11 +86,11 @@ const credentials = { email: 'stranger@seed.de', password: 'pw' };
 const runBody = { repositoryId: REPO_ID };
 
 const routes: Array<[string, string, Record<string, unknown>]> = [
-	[`/sanity/test/${REPO_ID}/${GROUP_ID}`, 'POST /sanity/test/:repoID/:groupID', credentials],
-	[`/execute/Feature/${STORY_ID}`, 'POST /execute/Feature/:issueID', runBody],
-	[`/execute/Scenario/${STORY_ID}/1`, 'POST /execute/Scenario/:issueID/:scenarioId', runBody],
-	[`/execute/Group/${REPO_ID}/${GROUP_ID}`, 'POST /execute/Group/:repoID/:groupID', {}],
-	['/execute/TempGroup', 'POST /execute/TempGroup', { repositoryId: REPO_ID, group: { storyIds: [STORY_ID] } }]
+	[`/sanity/repositories/${REPO_ID}/groups/${GROUP_ID}/runs`, 'POST /sanity/repositories/:repositoryId/groups/:groupId/runs', credentials],
+	[`/stories/${STORY_ID}/runs`, 'POST /stories/:storyId/runs', runBody],
+	[`/stories/${STORY_ID}/scenarios/1/runs`, 'POST /stories/:storyId/scenarios/:scenarioId/runs', runBody],
+	[`/repositories/${REPO_ID}/groups/${GROUP_ID}/runs`, 'POST /repositories/:repositoryId/groups/:groupId/runs', {}],
+	['/temporary-group-runs', 'POST /temporary-group-runs', { repositoryId: REPO_ID, group: { storyIds: [STORY_ID] } }]
 ];
 
 describe('test-execution routes reject non-members', () => {

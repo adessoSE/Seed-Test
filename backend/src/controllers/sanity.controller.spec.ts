@@ -75,7 +75,7 @@ const INVALID_ID = 'not-a-valid-id';
 function createReq(overrides: Record<string, any> = {}): Request {
 	return {
 		body: {},
-		params: { repoID: VALID_ID, groupID: VALID_ID_2 },
+		params: { repositoryId: VALID_ID, groupId: VALID_ID_2 },
 		query: {},
 		user: { _id: new ObjectId(VALID_ID), email: 'test@seed.de' },
 		...overrides
@@ -121,7 +121,7 @@ describe('sanity.controller', () => {
 
 	describe('runSanityTest', () => {
 		it('should reject invalid repoID', async () => {
-			const req = createReq({ params: { repoID: INVALID_ID, groupID: VALID_ID_2 } });
+			const req = createReq({ params: { repositoryId: INVALID_ID, groupId: VALID_ID_2 } });
 			const res = createRes();
 
 			await controller.runSanityTest(req, res, next);
@@ -130,7 +130,7 @@ describe('sanity.controller', () => {
 		});
 
 		it('should reject invalid groupID', async () => {
-			const req = createReq({ params: { repoID: VALID_ID, groupID: INVALID_ID } });
+			const req = createReq({ params: { repositoryId: VALID_ID, groupId: INVALID_ID } });
 			const res = createRes();
 
 			await controller.runSanityTest(req, res, next);
