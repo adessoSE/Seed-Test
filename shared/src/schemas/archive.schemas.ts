@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { scenarioSchema } from './story.schemas.js';
+import { scenarioSchema, nullAs } from './story.schemas.js';
+
+// Exports write raw MongoDB documents, so any unset optional field can be null; null is dropped so the model default applies.
+const nullDropped = <T extends z.ZodType>(schema: T) => schema.nullish().transform(v => v ?? undefined);
 
 /**
  * Story fields an import may write. Server-owned fields (owner, repositoryId, storySource, story_id,
@@ -21,15 +24,15 @@ export const archiveStorySchema = z.object({
 	// Legacy stored stories hold body null; the Story model requires a string.
 	body: z.string().nullish().transform(v => v === null ? '' : v),
 	scenarios: z.array(scenarioSchema),
-	background: z.object({}).passthrough().optional(),
-	state: z.string().optional(),
-	assignee: z.string().optional(),
-	assignee_avatar_url: z.string().optional(),
-	lastTestPassed: z.boolean().optional(),
-	oneDriver: z.boolean().optional(),
-	repo_type: z.string().optional(),
-	sourceSteps: z.string().optional(),
-	preConditions: z.array(z.object({}).passthrough()).optional(),
-	host: z.string().optional(),
-	aiSuggestion: z.object({}).passthrough().optional()
+	background: nullDropped(z.object({}).passthrough()),
+	state: nullDropped(z.string()),
+	assignee: nullDropped(z.string()),
+	assignee_avatar_url: nullAs(z.string(), ''),
+	lastTestPassed: nullDropped(z.boolean()),
+	oneDriver: nullDropped(z.boolean()),
+	repo_type: nullDropped(z.string()),
+	sourceSteps: nullDropped(z.string()),
+	preConditions: nullDropped(z.array(z.object({}).passthrough())),
+	host: nullDropped(z.string()),
+	aiSuggestion: nullDropped(z.object({}).passthrough())
 });

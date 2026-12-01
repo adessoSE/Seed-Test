@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ObjectId } from 'mongodb';
 import AdmZip from 'adm-zip';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { AppError } from '../helpers/AppError.js';
 import type * as ImportExportServiceModule from './import-export.service.js';
 import type * as RepositoryServiceModule from './repository.service.js';
@@ -340,6 +342,29 @@ describe('ImportExportService', () => {
 
 			// Verify the session was properly ended
 			expect(mockSession.endSession).toHaveBeenCalled();
+		});
+
+		// Regression: the strict archive schema rejected real exports, which hold null for unset optional fields
+		it('should import a real export whose stories hold null optional fields', async () => {
+			const nullStory = { _id: storyId1, title: 'Nulls', body: null, scenarios: [], assignee: null, assignee_avatar_url: null, state: null, lastTestPassed: null, oneDriver: null, repo_type: null, sourceSteps: null, preConditions: null, host: null, aiSuggestion: null, background: null };
+			vi.mocked(repositoryService.getOneRepositoryById).mockResolvedValue(makeRepo() as any);
+			vi.mocked(storyService.getAllStoriesOfRepo).mockResolvedValue([nullStory] as any);
+			vi.mocked(blockService.getBlocks).mockResolvedValue([]);
+			const exported = await importExportService.exportProject(repoId);
+			vi.mocked(repositoryService.createRepo).mockResolvedValue(newRepoOid);
+			vi.mocked(repositoryService.updateRepository).mockResolvedValue(undefined);
+
+			await expect(importExportService.importProject({ buffer: exported }, undefined, 'RoundTrip', true, userId)).resolves.toEqual({ success: true });
+			expect(storyService.createStory).toHaveBeenCalledTimes(1);
+		});
+
+		// Regression: the 1.x fixture used by the E2E suite must stay importable
+		it('should import the SeedE2EImport.zip fixture', async () => {
+			const buffer = readFileSync(resolve(import.meta.dirname, '../../../e2e/fixtures-data/SeedE2EImport.zip'));
+			vi.mocked(repositoryService.createRepo).mockResolvedValue(newRepoOid);
+			vi.mocked(repositoryService.updateRepository).mockResolvedValue(undefined);
+
+			await expect(importExportService.importProject({ buffer }, undefined, 'Fixture', true, userId)).resolves.toEqual({ success: true });
 		});
 
 		it('should create the new repository for the importing user, not the owner stored in the archive', async () => {

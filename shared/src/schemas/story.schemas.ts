@@ -9,7 +9,7 @@ import { stepTypeSchema, stepDefinitionSchema, multipleScenarioSchema } from './
  * @param fallback Value used when the stored field is null
  * @returns Optional schema whose output is never null
  */
-function nullAs<T extends z.ZodType>(schema: T, fallback: z.output<T>) {
+export function nullAs<T extends z.ZodType>(schema: T, fallback: z.output<T>) {
 	return schema.nullable().transform(v => v ?? fallback).optional();
 }
 
