@@ -1,13 +1,13 @@
 services:
   db:
-    image: mongo:latest
+    image: mongo:8
     container_name: "Seed-db"
     restart: on-failure
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?set MONGO_ROOT_USERNAME in .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     # Single-node replica set rs0 for MongoDB transactions; same setup as docker-compose.yml (keyFile generated per start).
     entrypoint:
       - bash

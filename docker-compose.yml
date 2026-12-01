@@ -1,14 +1,15 @@
+# Image tags: set SEED_VERSION in .env (the release tag suffix, e.g. v2.0.0) to pin a release; unset means the newest published image (latest).
 version: "2.12"
 
 services:
   seedmongodb:
     container_name: "Seed-MongoDB"
-    image: mongo
+    image: mongo:8
     volumes:
       - seedDB:/data/db
       - seedDB:/data/configdb
     ports:
-      - "27017-27019:27017-27019"
+      - "127.0.0.1:27017:27017"
     environment:
       - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME:?set MONGO_ROOT_USERNAME in .env}
       - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
@@ -36,7 +37,7 @@ services:
     restart: always
 
   backend:
-    image: seedtest/seed-test-backend:latest
+    image: seedtest/seed-test-backend:${SEED_VERSION:-latest}
     ports:
       - "8080:8080"
     container_name: "Seed-backend"
@@ -73,7 +74,7 @@ services:
       MAX_SAVED_REPORTS:
 
   frontend:
-    image: seedtest/seed-test-frontend:latest
+    image: seedtest/seed-test-frontend:${SEED_VERSION:-latest}
     ports:
       - "4200:4200"
     container_name: "Seed-frontend"
