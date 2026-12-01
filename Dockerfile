@@ -1,4 +1,5 @@
-FROM node:22
+ARG NODE_VERSION=26
+FROM node:${NODE_VERSION}
 
 RUN apt-get update && \
     apt-get install -qq -y wget

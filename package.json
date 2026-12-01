@@ -7,11 +7,28 @@
     "frontend",
     "e2e"
   ],
-  "_comment": "Bitte bei cucumber-html-reporter > 7.2.0 wieder entfernen!",
+  "_comment": [
+    "Bitte bei cucumber-html-reporter > 7.2.0 wieder entfernen!",
+    "Security overrides (npm audit), remove once the parents ship fixed ranges:",
+    "cross-spawn 8 fixes GHSA-ghv9-86vm-4v8m; it is ESM-only, so only eslint --inspect-config/--env-info stop working (lint itself is unaffected).",
+    "glob/minimatch: testcontainers -> archiver-utils and compodoc -> @ts-morph/common pin vulnerable ranges.",
+    "i18next: compodoc pins 26.3.3. uuid: cucumber-html-reporter pins uuid 3."
+  ],
   "overrides": {
     "cucumber-html-reporter": {
       "@cucumber/cucumber": "^13.3.0",
-      "semver": "^7.5.2"
+      "semver": "^7.5.2",
+      "uuid": "^11.1.1"
+    },
+    "cross-spawn": "^8.0.0",
+    "archiver-utils": {
+      "glob": "^15.0.0"
+    },
+    "@ts-morph/common": {
+      "minimatch": "^11.0.10"
+    },
+    "@compodoc/compodoc": {
+      "i18next": "^26.7.2"
     }
   }
 }

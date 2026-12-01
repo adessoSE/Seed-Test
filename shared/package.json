@@ -15,7 +15,7 @@
     "watch": "tsc -b -w"
   },
   "dependencies": {
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": ">=6.0.0 <6.1.0"

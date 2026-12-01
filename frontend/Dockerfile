@@ -1,5 +1,5 @@
 # Use build argument for Node.js version
-ARG NODE_VERSION=22
+ARG NODE_VERSION=26
 FROM node:${NODE_VERSION}
 
 # Create app directory
