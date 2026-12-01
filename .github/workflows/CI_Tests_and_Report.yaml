@@ -38,7 +38,6 @@ jobs:
           JIRA_SALT_FROM_WORKFLOW: ${{ secrets.JIRA_SALT }}
 
           # Frontend Variables
-          API_SERVER_FROM_WORKFLOW: ${{ secrets.API_SERVER }}
           G_CLIENT_ID_FROM_WORKFLOW: ${{ secrets.G_CLIENT_ID }}
           VERSION_FROM_WORKFLOW: "SET"
 
