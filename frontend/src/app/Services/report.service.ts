@@ -53,9 +53,9 @@ export class ReportService {
     * @param reportId
     * @returns
   */
-	deleteReport(reportId: string): Observable<StoryReport | ScenarioReport | GroupReport> {
+	deleteReport(reportId: string): Observable<void> {
 		return this.http
-			.delete<StoryReport | ScenarioReport | GroupReport>(this.apiService.apiServer + '/report/' + reportId, ApiService.getOptions())
+			.delete<void>(this.apiService.apiServer + '/report/' + reportId, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));

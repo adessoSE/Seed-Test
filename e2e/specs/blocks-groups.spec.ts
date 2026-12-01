@@ -49,7 +49,7 @@ async function createBlock(api: APIRequestContext, repoId: string, repoName: str
 		data: { repositoryId: repoId, name, repository: repoName, source: 'db', stepDefinitions: { given: [makeStep(marker)], when: [], then: [] } },
 	});
 	if (response.status() !== 201) throw new Error(`createBlock failed: HTTP ${response.status()} ${await response.text()}`);
-	return ((await response.json()) as { insertedId: string }).insertedId;
+	return ((await response.json()) as { _id: string })._id;
 }
 
 /**
@@ -156,7 +156,7 @@ test.describe('saved blocks', () => {
 			},
 		});
 		expect(saved.status()).toBe(201);
-		const blockId = ((await saved.json()) as { insertedId: string }).insertedId;
+		const blockId = ((await saved.json()) as { _id: string })._id;
 
 		await openScenario(page, targetTitle, targetScenario);
 		await openBlockManager(page);

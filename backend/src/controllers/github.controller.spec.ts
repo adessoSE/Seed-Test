@@ -52,6 +52,7 @@ function createRes(): Response {
 	const res = {} as Response;
 	res.status = vi.fn().mockReturnValue(res);
 	res.json = vi.fn().mockReturnValue(res);
+	res.send = vi.fn().mockReturnValue(res);
 	return res;
 }
 
@@ -222,8 +223,8 @@ describe('GithubController', () => {
 			await controller.disconnectGithub(req, res, next);
 
 			expect(mockedExternalAccountService.disconnectGithub).toHaveBeenCalledWith(new ObjectId(VALID_ID));
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({ message: 'GitHub account disconnected successfully.' });
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
 			expect(next).not.toHaveBeenCalled();
 		});
 
@@ -244,8 +245,8 @@ describe('GithubController', () => {
 
 			expect(mockedExternalAccountService.disconnectGithub).toHaveBeenCalledWith(new ObjectId(VALID_ID));
 			expect(saveMock).toHaveBeenCalled();
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({ message: 'GitHub account disconnected successfully.' });
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
 		});
 
 		it('calls next when session save fails', async () => {

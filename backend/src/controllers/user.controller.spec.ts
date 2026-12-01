@@ -566,7 +566,7 @@ describe('UserController', () => {
 	// ========== register ==========
 
 	describe('register', () => {
-		it('should register a new user and return 201 with insertedId', async () => {
+		it('should register a new user and return 201 with _id', async () => {
 			const insertedId = new ObjectId();
 			vi.mocked(userService.registerUser).mockResolvedValue({ insertedId });
 
@@ -585,7 +585,7 @@ describe('UserController', () => {
 			expect(req.body.hashVersion).toBe(2);
 			expect(userService.registerUser).toHaveBeenCalledWith(req.body);
 			expect(res.status).toHaveBeenCalledWith(201);
-			expect(res.json).toHaveBeenCalledWith({ insertedId });
+			expect(res.json).toHaveBeenCalledWith({ _id: insertedId });
 		});
 
 		it('never passes an _id to the service, even when the body carries userId (account-takeover regression)', async () => {
@@ -745,8 +745,8 @@ describe('UserController', () => {
 			expect(req.logout).toHaveBeenCalled();
 			expect(req.session.destroy).toHaveBeenCalled();
 			expect(res.clearCookie).toHaveBeenCalledWith('connect.sid', { path: '/' });
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({ message: 'User deleted successfully' });
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
 			expect(next).not.toHaveBeenCalled();
 		});
 

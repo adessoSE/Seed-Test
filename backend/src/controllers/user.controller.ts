@@ -175,13 +175,13 @@ export async function register(req: Request, res: Response, next: NextFunction):
 		// CASE 1: GitHub-only stub from the session — add the login to it
 		if (req.isAuthenticated() && sessionUser?._id && userService.isGithubOnlyStub(sessionUser)) {
 			await userService.attachCredentialsToGithubStub(sessionUser._id, body.email as string, body.password as string);
-			res.status(201).json({ insertedId: sessionUser._id });
+			res.status(201).json({ _id: sessionUser._id });
 			return;
 		}
 
 		// CASE 2: Anonymous request, or a session user that already has a login — create a new account
 		const result = await userService.registerUser(req.body as Partial<User>);
-		res.status(201).json({ insertedId: result.insertedId });
+		res.status(201).json({ _id: result.insertedId });
 	} catch (error: unknown) {
 		if (error instanceof Error && error.message === 'User already exists')
 			throw AppError.conflict(error.message);
@@ -428,7 +428,7 @@ export async function deleteUser(req: Request, res: Response, next: NextFunction
 			req.session.destroy((destroyErr) => {
 				if (destroyErr) logger.error(`Error destroying session after user deletion: ${String(destroyErr)}`);
 				res.clearCookie('connect.sid', { path: '/' });
-				res.status(200).json({ message: 'User deleted successfully' });
+				res.status(204).send();
 			});
 		});
 	} catch (error) {

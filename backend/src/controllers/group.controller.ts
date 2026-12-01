@@ -54,7 +54,7 @@ export async function createGroup(req: Request, res: Response, next: NextFunctio
 			sequence ?? false,    // Ensure default false if missing
 			xrayTestSet ?? false
 		);
-		res.status(201).json({ group_id: groupID });
+		res.status(201).json({ _id: groupID });
 	} catch (error) {
 		next(error);
 	}
@@ -92,7 +92,7 @@ export async function deleteGroup(req: Request, res: Response, next: NextFunctio
 		const group_id = requireValidId(param(req, 'group_id'), 'group ID');
 
 		await repositoryService.deleteStoryGroup(repo_id, group_id);
-		res.status(200).json({ message: 'Group deleted' });
+		res.status(204).send();
 	} catch (error) {
 		next(error);
 	}
@@ -126,7 +126,7 @@ export async function removeStoryFromGroup(req: Request, res: Response, next: Ne
 		const story_id = requireValidId(param(req, 'story_id'), 'story ID');
 
 		await repositoryService.removeFromStoryGroup(repo_id, group_id, story_id);
-		res.status(200).json({ message: 'Story removed from group' });
+		res.status(204).send();
 	} catch (error) {
 		next(error);
 	}

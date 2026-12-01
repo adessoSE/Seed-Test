@@ -439,8 +439,8 @@ describe('StoryController', () => {
 			expect(storyService.getOneStory).toHaveBeenCalledWith(VALID_STORY_ID);
 			expect(storyService.deleteStory).toHaveBeenCalledWith(VALID_REPO_ID, VALID_STORY_ID);
 			expect(featureFileService.deleteFeatureFile).toHaveBeenCalledWith('To Delete', VALID_STORY_ID);
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({ message: 'Story deleted' });
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
 		});
 
 		it('should pass 400 AppError to next for invalid repo ID', async () => {
@@ -473,7 +473,7 @@ describe('StoryController', () => {
 
 			expect(storyService.deleteStory).toHaveBeenCalledWith(VALID_REPO_ID, VALID_STORY_ID);
 			expect(featureFileService.deleteFeatureFile).not.toHaveBeenCalled();
-			expect(res.status).toHaveBeenCalledWith(200);
+			expect(res.status).toHaveBeenCalledWith(204);
 			expect(next).not.toHaveBeenCalled();
 		});
 
@@ -744,8 +744,8 @@ describe('StoryController', () => {
 
 			expect(storyService.deleteScenario).toHaveBeenCalledWith(VALID_STORY_ID, 1);
 			expect(featureFileService.updateFeatureFile).toHaveBeenCalledWith(VALID_STORY_ID);
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({ message: 'Scenario deleted successfully.' });
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
 		});
 
 		it('should delete from both DB and XRay when xray-enabled header is true', async () => {
@@ -760,7 +760,7 @@ describe('StoryController', () => {
 			await controller.deleteScenario(req, res, next);
 
 			expect(xrayService.deleteXrayStep).toHaveBeenCalledWith(req.user, 'TEST-123', 2);
-			expect(res.status).toHaveBeenCalledWith(200);
+			expect(res.status).toHaveBeenCalledWith(204);
 		});
 
 		it('should throw when invalid story ID is provided', async () => {
@@ -822,7 +822,7 @@ describe('StoryController', () => {
 			await controller.deleteScenario(req, res, next);
 
 			expect(xrayService.deleteXrayStep).not.toHaveBeenCalled();
-			expect(res.status).toHaveBeenCalledWith(200);
+			expect(res.status).toHaveBeenCalledWith(204);
 		});
 	});
 

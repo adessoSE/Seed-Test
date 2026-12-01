@@ -53,6 +53,7 @@ function createRes(): Response {
 	const res = {} as Response;
 	res.status = vi.fn().mockReturnValue(res);
 	res.json = vi.fn().mockReturnValue(res);
+	res.send = vi.fn().mockReturnValue(res);
 	return res;
 }
 
@@ -139,8 +140,8 @@ describe('BackgroundController', () => {
 			expect(mockedStoryService.deleteBackground).toHaveBeenCalledWith(VALID_ID);
 			// Feature file update must be triggered after the DB delete
 			expect(mockedFeatureFileService.updateFeatureFile).toHaveBeenCalledWith(VALID_ID);
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({});
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
 			expect(next).not.toHaveBeenCalled();
 		});
 

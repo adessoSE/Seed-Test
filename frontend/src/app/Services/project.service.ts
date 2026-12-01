@@ -120,10 +120,10 @@ export class ProjectService {
     * @param name
     * @returns
    */
-	createRepository(name: string): Observable<{ insertedId: string }> {
+	createRepository(name: string): Observable<{ _id: string }> {
 		const body = { 'name': name };
 		return this.http
-			.post<{ insertedId: string }>(this.apiService.apiServer + '/repository/', body, ApiService.getOptions());
+			.post<{ _id: string }>(this.apiService.apiServer + '/repository/', body, ApiService.getOptions());
 	}
 
 	/**

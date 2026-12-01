@@ -42,8 +42,8 @@ export async function expectStatus(response: { status(): number; text(): Promise
 export async function createProject(api: APIRequestContext, name: string): Promise<ProjectRef> {
 	const response = await api.post(`${API_URL}/repository/`, { data: { name } });
 	await expectStatus(response, 201, 'createProject');
-	const body = (await response.json()) as { insertedId: string };
-	return { id: body.insertedId, name };
+	const body = (await response.json()) as { _id: string };
+	return { id: body._id, name };
 }
 
 /**
@@ -55,7 +55,7 @@ export async function createProject(api: APIRequestContext, name: string): Promi
 export async function deleteProject(api: APIRequestContext, id: string): Promise<void> {
 	const response = await api.delete(`${API_URL}/repository/${id}`);
 	if (response.status() !== 404)
-		await expectStatus(response, 200, 'deleteProject');
+		await expectStatus(response, 204, 'deleteProject');
 }
 
 /**

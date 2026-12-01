@@ -166,7 +166,7 @@ export class BlockService {
   */
 	deleteBlock(blockId: string) {
 		const str = this.apiService.apiServer + '/block/' + blockId;
-		return this.http.delete<Block>(str, ApiService.getOptions())
+		return this.http.delete<void>(str, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}),
@@ -179,7 +179,7 @@ export class BlockService {
   */
 	saveBlock(block: Block) {
 		return this.http
-			.post<Block>(this.apiService.apiServer + '/block/', block, ApiService.getOptions())
+			.post<{ _id: string }>(this.apiService.apiServer + '/block/', block, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));

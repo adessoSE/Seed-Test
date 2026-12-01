@@ -136,7 +136,7 @@ export async function deleteStory(req: Request, res: Response, next: NextFunctio
 		// CASE 2: document already gone (retry) → no title to name the file by, so the file step is skipped.
 		if (story)
 			await featureFileService.deleteFeatureFile(story.title, story._id);
-		res.status(200).json({ message: 'Story deleted' });
+		res.status(204).send();
 	} catch (error) {
 		next(error);
 	}
@@ -285,7 +285,7 @@ export async function deleteScenario(req: Request, res: Response, _next: NextFun
 
 	// Step 3: Respond based on results
 	if (!dbError && !xrayError)
-		res.status(200).json({ message: 'Scenario deleted successfully.' });
+		res.status(204).send();
 	else {
 		let errorMessage = 'Error during deletion: ';
 		if (dbError) errorMessage += `Database error: ${dbError.message}. `;

@@ -81,11 +81,11 @@ export async function disconnectGithub(req: Request, res: Response, next: NextFu
 					// For now, pass to error handler for consistency
 					return next(err);
 				}
-				res.status(200).json({ message: 'GitHub account disconnected successfully.' });
+				res.status(204).send();
 			});
 		} else
 			// No session github property — no session save needed, respond immediately
-			res.status(200).json({ message: 'GitHub account disconnected successfully.' });
+			res.status(204).send();
         
 
 	} catch (error) {

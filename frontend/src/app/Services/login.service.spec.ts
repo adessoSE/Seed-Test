@@ -101,7 +101,7 @@ describe('LoginService', () => {
 
 			expect(Object.keys(req.request.body).sort()).toEqual(['email', 'password']);
 			expect(req.request.body.password).not.toBe('password123');
-			req.flush({ insertedId: 'x' });
+			req.flush({ _id: 'x' });
 		});
 	});
 

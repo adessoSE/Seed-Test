@@ -77,7 +77,7 @@ export async function deleteReport(req: Request, res: Response, next: NextFuncti
 		const reportId = requireValidId(param(req, 'reportId'), 'report ID');
 
 		await reportService.deleteReport(reportId);
-		res.status(200).json({ message: 'Report deleted successfully' });
+		res.status(204).send();
 	} catch (error) {
 		next(error);
 	}

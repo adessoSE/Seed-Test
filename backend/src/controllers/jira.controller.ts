@@ -69,7 +69,7 @@ export async function disconnectJira(req: Request, res: Response, next: NextFunc
 
 		await externalAccountService.disconnectJira(user._id.toString());
 
-		res.status(200).json({ message: 'Jira account disconnected successfully.' });
+		res.status(204).send();
 
 	} catch (error) {
 		next(error);

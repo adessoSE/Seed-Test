@@ -52,6 +52,7 @@ function createRes(): Response {
 	const res = {} as Response;
 	res.status = vi.fn().mockReturnValue(res);
 	res.json = vi.fn().mockReturnValue(res);
+	res.send = vi.fn().mockReturnValue(res);
 	return res;
 }
 
@@ -149,8 +150,8 @@ describe('ReportController', () => {
 			await controller.deleteReport(req, res, next);
 
 			expect(mockedReportService.deleteReport).toHaveBeenCalledWith(VALID_ID);
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({ message: 'Report deleted successfully' });
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
 			expect(next).not.toHaveBeenCalled();
 		});
 

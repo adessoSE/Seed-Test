@@ -51,6 +51,7 @@ function createRes(): Response {
 	const res = {} as Response;
 	res.status = vi.fn().mockReturnValue(res);
 	res.json = vi.fn().mockReturnValue(res);
+	res.send = vi.fn().mockReturnValue(res);
 	return res;
 }
 
@@ -80,7 +81,7 @@ describe('BlockController', () => {
 				expect.objectContaining({ name: 'Login Steps' })
 			);
 			expect(res.status).toHaveBeenCalledWith(201);
-			expect(res.json).toHaveBeenCalledWith({ insertedId });
+			expect(res.json).toHaveBeenCalledWith({ _id: insertedId });
 			expect(next).not.toHaveBeenCalled();
 		});
 
@@ -229,8 +230,8 @@ describe('BlockController', () => {
 			await controller.deleteBlock(req, res, next);
 
 			expect(mockedBlockService.deleteBlock).toHaveBeenCalledWith(VALID_ID_2, VALID_ID);
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({ message: 'Block deleted successfully' });
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
 			expect(next).not.toHaveBeenCalled();
 		});
 

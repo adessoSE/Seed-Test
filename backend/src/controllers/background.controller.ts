@@ -38,7 +38,7 @@ export async function deleteBackground(req: Request, res: Response, next: NextFu
 		// Trigger feature file update after successful DB update
 		await featureFileService.updateFeatureFile(storyId);
 
-		res.status(200).json({}); // Send back an empty object or success message
+		res.status(204).send();
 	} catch (error) {
 		next(error); // Pass error to the central handler
 	}

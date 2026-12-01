@@ -111,20 +111,20 @@ export class ScenarioService {
     * @param scenario
     * @returns
   */
-	deleteScenario(storyID: string, scenario: Scenario, xrayEnabled: boolean): Observable<Story> {
+	deleteScenario(storyID: string, scenario: Scenario, xrayEnabled: boolean): Observable<void> {
 		if (xrayEnabled) {
 			const headers = new HttpHeaders()
 				.set('x-xray-enabled', xrayEnabled.toString())
 				.set('x-test-key', scenario.testKey!.toString());
 			const options = { headers: headers, ...ApiService.getOptions() };
 			return this.http
-				.delete<Story>(this.apiService.apiServer + '/story/scenario/' + storyID + '/' + scenario.scenario_id, options)
+				.delete<void>(this.apiService.apiServer + '/story/scenario/' + storyID + '/' + scenario.scenario_id, options)
 				.pipe(tap(() => {
 					//
 				}));
 		} else
 			return this.http
-				.delete<Story>(this.apiService.apiServer + '/story/scenario/' + storyID + '/' + scenario.scenario_id, ApiService.getOptions())
+				.delete<void>(this.apiService.apiServer + '/story/scenario/' + storyID + '/' + scenario.scenario_id, ApiService.getOptions())
 				.pipe(tap(() => {
 					//
 				}));

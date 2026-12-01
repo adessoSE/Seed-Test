@@ -87,9 +87,9 @@ export class BackgroundService {
     * @param storySource
     * @returns
   */
-	deleteBackground(storyID: string): Observable<Background> {
+	deleteBackground(storyID: string): Observable<void> {
 		return this.http
-			.delete<Background>(this.apiService.apiServer + '/background/' + storyID , ApiService.getOptions())
+			.delete<void>(this.apiService.apiServer + '/background/' + storyID , ApiService.getOptions())
 			.pipe(tap(() => {
 				//
 			}));

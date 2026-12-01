@@ -146,9 +146,9 @@ export class StoryService {
     * @param repository Specifies the repository where a Story should be deleted
     * @param _id StoryID
   */
-	public deleteStory(repository: string, _id: string): Observable<Story> {
+	public deleteStory(repository: string, _id: string): Observable<void> {
 		return this.http
-			.delete<Story>(this.apiService.apiServer + '/story/' + repository + '/' + _id, ApiService.getOptions())
+			.delete<void>(this.apiService.apiServer + '/story/' + repository + '/' + _id, ApiService.getOptions())
 			.pipe(tap());
 	}
 	/**

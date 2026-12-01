@@ -53,7 +53,7 @@ export async function deleteFile(req: Request, res: Response, next: NextFunction
 		const repoId = requireValidId(param(req, 'repoId'), 'repository ID');
 
 		await fileService.deleteFile(fileId, repoId);
-		res.status(200).json({ message: 'File deleted successfully' });
+		res.status(204).send();
 	} catch (error) {
 		next(error);
 	}

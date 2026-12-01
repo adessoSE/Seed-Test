@@ -88,7 +88,7 @@ export async function createRepository(req: Request, res: Response, next: NextFu
 			throw AppError.badRequest('Repository name is required');
 
 		const insertedId = await repositoryService.createRepo(user._id!.toString(), name);
-		res.status(201).json({ insertedId });
+		res.status(201).json({ _id: insertedId });
 	} catch (error) {
 		// Duplicate repository name — return 409 Conflict instead of generic 500
 		if (error instanceof Error && error.message.includes('already own a repository'))
@@ -171,7 +171,12 @@ export async function deleteRepository(req: Request, res: Response, next: NextFu
 		const user = req.user as User;
 
 		const result = await repositoryService.deleteRepository(repo_id, user._id!.toString());
-		res.status(200).json(result);
+		// CASE 1: repository deleted, nothing to return
+		if (result.status === 'deleted')
+			res.status(204).send();
+		// CASE 2: ownership was transferred to a workgroup member instead; the client needs the new owner
+		else
+			res.status(200).json(result);
 	} catch (error) {
 		next(error);
 	}

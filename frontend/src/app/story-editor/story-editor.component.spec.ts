@@ -9,7 +9,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { StoryEditorComponent } from './story-editor.component';
 import { Story } from '@seed-test/shared/models/Story';
 import { Scenario } from '@seed-test/shared/models/Scenario';
-import { Background } from '@seed-test/shared/models/Background';
 import { ScenarioEditorComponent } from '../scenario-editor/scenario-editor.component';
 import { ExampleTableComponent } from '../example-table/example-table.component';
 import { MatTableModule } from '@angular/material/table';
@@ -142,7 +141,7 @@ describe('StoryEditorComponent', () => {
 			const base = structuredClone(story.scenarios[0]);
 			const scenarios = [1, 3, 4].map(id => ({ ...base, scenario_id: id, name: `Scenario ${id}` }));
 			const multi: Story = { ...structuredClone(story), scenarios };
-			vi.spyOn(component.scenarioService, 'deleteScenario').mockReturnValue(of(multi));
+			vi.spyOn(component.scenarioService, 'deleteScenario').mockReturnValue(of(undefined));
 			vi.spyOn(component.notify, 'success').mockImplementation(() => undefined);
 			component.selectedStory.set(multi);
 			component.selectScenario(scenarios[0]);
@@ -176,7 +175,7 @@ describe('StoryEditorComponent', () => {
 			component.stories.set(stories);
 			component.selectedStory.set(stories[0]);
 			// Mock deleteBackground to emit synchronously so the subscribe callback fires immediately
-			vi.spyOn(component.backgroundService, 'deleteBackground').mockReturnValue(of({stepDefinitions: { when: [] }} as unknown as Background));
+			vi.spyOn(component.backgroundService, 'deleteBackground').mockReturnValue(of(undefined));
 
 			component.deleteBackground();
 			expect(component.showBackground()).toBeFalsy();
@@ -254,7 +253,7 @@ describe('StoryEditorComponent', () => {
 		it('shows a success toast, not an error toast, when the scenario was deleted', () => {
 			component.stories.set(stories);
 			component.selectedStory.set(stories[0]);
-			vi.spyOn(component.scenarioService, 'deleteScenario').mockReturnValue(of(stories[0]));
+			vi.spyOn(component.scenarioService, 'deleteScenario').mockReturnValue(of(undefined));
 			vi.spyOn(component.notify, 'success').mockImplementation(() => undefined);
 			vi.spyOn(component.notify, 'error').mockImplementation(() => undefined);
 

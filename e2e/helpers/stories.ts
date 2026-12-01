@@ -46,5 +46,5 @@ export async function addScenario(api: APIRequestContext, storyId: string, name:
 export async function deleteStory(api: APIRequestContext, repoId: string, storyId: string): Promise<void> {
 	const response = await api.delete(`${API_URL}/story/${repoId}/${storyId}`);
 	if (response.status() !== 404)
-		await expectStatus(response, 200, 'deleteStory');
+		await expectStatus(response, 204, 'deleteStory');
 }

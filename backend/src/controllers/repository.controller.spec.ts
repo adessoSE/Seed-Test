@@ -70,6 +70,7 @@ function createRes(): Response {
 	const res = {} as Response;
 	res.status = vi.fn().mockReturnValue(res);
 	res.json = vi.fn().mockReturnValue(res);
+	res.send = vi.fn().mockReturnValue(res);
 	return res;
 }
 
@@ -125,7 +126,7 @@ describe('RepositoryController', () => {
 
 			expect(mockedRepoService.createRepo).toHaveBeenCalledWith(VALID_ID, 'NewRepo');
 			expect(res.status).toHaveBeenCalledWith(201);
-			expect(res.json).toHaveBeenCalledWith({ insertedId });
+			expect(res.json).toHaveBeenCalledWith({ _id: insertedId });
 			expect(next).not.toHaveBeenCalled();
 		});
 
@@ -160,7 +161,7 @@ describe('RepositoryController', () => {
 	// deleteRepository
 	// ---------------------------------------------------------------
 	describe('deleteRepository', () => {
-		it('deletes a repository and returns 200', async () => {
+		it('deletes a repository and returns 204', async () => {
 			const result = { status: 'deleted', message: 'Repository deleted' };
 			mockedRepoService.deleteRepository.mockResolvedValue(result);
 
@@ -168,9 +169,19 @@ describe('RepositoryController', () => {
 			await controller.deleteRepository(req, res, next);
 
 			expect(mockedRepoService.deleteRepository).toHaveBeenCalledWith(VALID_ID, VALID_ID);
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
+			expect(next).not.toHaveBeenCalled();
+		});
+
+		it('answers 200 with the new owner when ownership was transferred instead of deleted', async () => {
+			const result = { status: 'ownership_transferred', message: 'Repository ownership transferred to a@b.de.', newOwner: 'a@b.de' };
+			mockedRepoService.deleteRepository.mockResolvedValue(result);
+
+			await controller.deleteRepository(createReq({ params: { repo_id: VALID_ID } }), res, next);
+
 			expect(res.status).toHaveBeenCalledWith(200);
 			expect(res.json).toHaveBeenCalledWith(result);
-			expect(next).not.toHaveBeenCalled();
 		});
 
 		it('returns 400 for an invalid repository ID', async () => {
