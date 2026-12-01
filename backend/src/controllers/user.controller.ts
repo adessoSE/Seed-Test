@@ -104,7 +104,7 @@ export function login(req: Request, res: Response, next: NextFunction): void {
 		if (!user)
 			// CASE: legacy account — the code lets the frontend retry once with the plaintext password. It travels in
 			// AppError data because the error middleware forwards only error and data. Other failures carry no code.
-			return next(AppError.unauthorized(info?.message ?? 'Authentication failed', info?.code ? { data: { code: info.code } } : undefined));
+			return next(AppError.unauthorized(info?.message ?? 'Authentication failed', info?.code ? { code: info.code } : undefined));
 
 		// Session fixation prevention — regenerate before establishing new identity
 		req.session.regenerate((regenerateErr) => {
@@ -175,13 +175,13 @@ export async function register(req: Request, res: Response, next: NextFunction):
 		// CASE 1: GitHub-only stub from the session — add the login to it
 		if (req.isAuthenticated() && sessionUser?._id && userService.isGithubOnlyStub(sessionUser)) {
 			await userService.attachCredentialsToGithubStub(sessionUser._id, body.email as string, body.password as string);
-			res.status(201).json({ insertedId: sessionUser._id });
+			res.status(201).json({ _id: sessionUser._id });
 			return;
 		}
 
 		// CASE 2: Anonymous request, or a session user that already has a login — create a new account
 		const result = await userService.registerUser(req.body as Partial<User>);
-		res.status(201).json({ insertedId: result.insertedId });
+		res.status(201).json({ _id: result.insertedId });
 	} catch (error: unknown) {
 		if (error instanceof Error && error.message === 'User already exists')
 			throw AppError.conflict(error.message);
@@ -196,8 +196,12 @@ export async function register(req: Request, res: Response, next: NextFunction):
 export function logout(req: Request, res: Response, next: NextFunction): void {
 	req.logout((err) => {
 		if (err) return next(err);
-		res.clearCookie('connect.sid', { path: '/' });
-		res.status(200).json({ message: 'Logged out' });
+		// Destroy the stored session, not only the login: a copied session cookie must stop working
+		req.session.destroy((destroyErr) => {
+			if (destroyErr) logger.error(`Error destroying session on logout: ${String(destroyErr)}`);
+			res.clearCookie('connect.sid', { path: '/' });
+			res.status(200).json({ message: 'Logged out' });
+		});
 	});
 }
 
@@ -364,7 +368,7 @@ export async function mergeGithub(req: Request, res: Response, next: NextFunctio
 		// and server-stored — it IS the ownership proof. No client-supplied userId
 		// is trusted; the merge target comes exclusively from intent.userId.
 		if (!token)
-			throw AppError.badRequest('Missing merge token. Call /user/mergeGithub/initiate first.');
+			throw AppError.badRequest('Missing merge token. Call POST /users/me/github-merges/initiation first.');
 
 		// The service deletes the token on every call, so it cannot be replayed even after a failed merge
 		const targetUserId = userService.consumeMergeIntent(token);
@@ -399,7 +403,9 @@ export function getUser(req: Request, res: Response, _next: NextFunction): void 
 }
 
 /**
- * Deletes the currently logged-in user's account.
+ * Deletes the currently logged-in user's account after re-verifying the password.
+ * Irreversible: cascades to every repository the user owns. A session alone is not enough,
+ * otherwise a hijacked or unattended session could wipe the account.
  */
 export async function deleteUser(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
@@ -407,12 +413,23 @@ export async function deleteUser(req: Request, res: Response, next: NextFunction
 		if (!user)
 			throw AppError.unauthorized('Not authenticated');
 
+		// CASE 1: account has a password — it must match (the client sends the same SHA-256 digest as at login)
+		// CASE 2: GitHub-only account without a stored hash — nothing to verify, the session is the only credential
+		if (user.password) {
+			const { currentPassword } = req.body as { currentPassword?: string };
+			if (!currentPassword || !(await bcrypt.compare(currentPassword, user.password)))
+				throw AppError.unauthorized('Current password is incorrect');
+		}
+
 		await userService.deleteUser(user._id!);
 
 		req.logout((err) => {
 			if (err) logger.error(`Error during logout after user deletion: ${err}`);
-			res.clearCookie('connect.sid', { path: '/' });
-			res.status(200).json({ message: 'User deleted successfully' });
+			req.session.destroy((destroyErr) => {
+				if (destroyErr) logger.error(`Error destroying session after user deletion: ${String(destroyErr)}`);
+				res.clearCookie('connect.sid', { path: '/' });
+				res.status(204).send();
+			});
 		});
 	} catch (error) {
 		next(error);
@@ -426,11 +443,10 @@ export async function deleteUser(req: Request, res: Response, next: NextFunction
  */
 export async function updateUser(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const { userID } = req.params;
+		// Always the session user: the route has no user id, so a caller can only change their own password
 		const user = req.user as User | undefined;
-
-		if (user?._id!.toString() !== userID)
-			throw AppError.forbidden('Forbidden: You can only update your own profile');
+		if (!user)
+			throw AppError.unauthorized('Not authenticated');
 
 		// currentPassword/newPassword arrive pre-validated by updateUserSchema via validate()
 		const { currentPassword, newPassword } = req.body as {
@@ -451,7 +467,7 @@ export async function updateUser(req: Request, res: Response, next: NextFunction
 
 		// Write only the changed field. The session user is a snapshot from the start of the request,
 		// so writing it back would overwrite any concurrent change to other fields (lost update).
-		await userService.updateUser(userID, { password: hashed, hashVersion: 2 });
+		await userService.updateUser(user._id!.toString(), { password: hashed, hashVersion: 2 });
 		res.status(200).json(sanitizeUser({ ...user, password: hashed }));
 	} catch (error) {
 		next(error);

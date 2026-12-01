@@ -2,7 +2,6 @@
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ManagementService } from 'src/app/Services/management.service';
 import { NotificationService } from 'src/app/Services/notification.service';
-import type { User } from '@seed-test/shared/models/User';
 import { LayoutModalComponent, MODAL_CONFIG } from '../layout-modal/layout-modal.component';
 
 @Component({
@@ -21,7 +20,7 @@ export class DisconnectJiraAccountComponent {
 	/**
      * Emits a response after the jira account has been disconnected
      */
-	readonly jiraAccountResponse = output<User>();
+	readonly jiraAccountResponse = output<void>();
 
 	readonly disconnectJiraModal = viewChild.required<TemplateRef<unknown>>('disconnectJiraModal');
 
@@ -40,8 +39,8 @@ export class DisconnectJiraAccountComponent {
    */
 	disconnectJiraAccount() {
 		this.managmentService.disconnectJiraAccount().subscribe({
-			next: response => {
-				this.jiraAccountResponse.emit(response);
+			next: () => {
+				this.jiraAccountResponse.emit();
 				window.location.reload();
 			},
 			error: () => this.notify.error('Could not disconnect Jira account')

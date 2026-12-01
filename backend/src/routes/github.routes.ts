@@ -11,18 +11,18 @@ const router = express.Router();
 // --- Route Definitions ---
 
 /**
- * @route   POST /api/github/submitIssue/
+ * @route   POST /api/v1/github/issues
  * @desc    Submit a new StepType request as a GitHub issue
  * @access  Private (or Public depending on if TESTACCOUNT_TOKEN is used) - Requires careful consideration
  */
-router.post('/submitIssue/', validate(submitIssueSchema), githubController.submitIssue);
+router.post('/issues', validate(submitIssueSchema), githubController.submitIssue);
 
 /**
- * @route   DELETE /api/github/disconnectGithub
+ * @route   DELETE /api/v1/github/connection
  * @desc    Disconnect the logged-in user's GitHub account linkage
  * @access  Private (Requires Authentication)
  */
-router.delete('/disconnectGithub', githubController.disconnectGithub);
+router.delete('/connection', githubController.disconnectGithub);
 
 
 export default router;

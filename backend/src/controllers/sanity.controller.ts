@@ -22,8 +22,8 @@ import { AppError } from '../helpers/AppError.js';
 export async function runSanityTest(req: Request, res: Response, next: NextFunction): Promise<void> {
 	let sanityFolderName: string | undefined;
 	try {
-		const repoID = requireValidId(param(req, 'repoID'), 'repository ID');
-		const groupID = requireValidId(param(req, 'groupID'), 'group ID');
+		const repoID = requireValidId(param(req, 'repositoryId'), 'repository ID');
+		const groupID = requireValidId(param(req, 'groupId'), 'group ID');
 
 		const group = await repositoryService.getOneStoryGroup(repoID, groupID);
 		if (!group)
@@ -47,7 +47,7 @@ export async function runSanityTest(req: Request, res: Response, next: NextFunct
 				repositoryId: repoID
 			},
 			params: { // Simulate params if executeTest needs them
-				// issueID etc. might not be relevant here, check executeTest needs
+				// storyId etc. might not be relevant here, check executeTest needs
 			}
 		};
 

@@ -224,7 +224,7 @@ export class AccountManagementComponent {
       * Logs in to GitHub and merges that identity into this Seed account.
       * 1. The initiate endpoint proves that this session owns the account and returns a merge token.
       * 2. The token is kept in localStorage; the OAuth callback reads it and runs the merge.
-      * 3. The OAuth state comes from the same /github/state flow as a plain login. The merge token is never
+      * 3. The OAuth state comes from the same /auth/github/state flow as a plain login. The merge token is never
       *    the state: the backend accepts only the state it issued to this session, so a merge token there is rejected.
       */
 	login() {
@@ -509,11 +509,11 @@ export class AccountManagementComponent {
 			this.notify.success('Password changed successfully.');
 		} catch (err: unknown) {
 			// Backend returns 401 when currentPassword is incorrect
-			const httpErr = err as { status?: number; error?: { message?: string } };
+			const httpErr = err as { status?: number; error?: { error?: string } };
 			if (httpErr.status === 401)
 				this.passwordError.set('Current password is incorrect.');
 			else
-				this.passwordError.set(httpErr?.error?.message ?? 'Password change failed.');
+				this.passwordError.set(httpErr?.error?.error ?? 'Password change failed.');
 		} finally {
 			this.loadingPassword.set(false);
 		}

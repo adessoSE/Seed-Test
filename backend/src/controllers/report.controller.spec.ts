@@ -52,6 +52,7 @@ function createRes(): Response {
 	const res = {} as Response;
 	res.status = vi.fn().mockReturnValue(res);
 	res.json = vi.fn().mockReturnValue(res);
+	res.send = vi.fn().mockReturnValue(res);
 	return res;
 }
 
@@ -118,7 +119,7 @@ describe('ReportController', () => {
 			const history = { storyReports: [{ _id: VALID_ID }], scenarioReports: [] };
 			mockedReportService.getReportHistory.mockResolvedValue(history);
 
-			const req = createReq({ params: { storyId: VALID_ID } });
+			const req = createReq({ query: { storyId:VALID_ID } });
 			await controller.getReportHistory(req, res, next);
 
 			expect(mockedReportService.getReportHistory).toHaveBeenCalledWith(VALID_ID);
@@ -128,7 +129,7 @@ describe('ReportController', () => {
 		});
 
 		it('returns 400 for an invalid story ID', async () => {
-			const req = createReq({ params: { storyId: INVALID_ID } });
+			const req = createReq({ query: { storyId:INVALID_ID } });
 			await controller.getReportHistory(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -149,8 +150,8 @@ describe('ReportController', () => {
 			await controller.deleteReport(req, res, next);
 
 			expect(mockedReportService.deleteReport).toHaveBeenCalledWith(VALID_ID);
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({ message: 'Report deleted successfully' });
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
 			expect(next).not.toHaveBeenCalled();
 		});
 
@@ -197,7 +198,7 @@ describe('ReportController', () => {
 	// unsaveReport
 	// ---------------------------------------------------------------
 	describe('unsaveReport', () => {
-		it('marks a report as unsaved and returns 200', async () => {
+		it('marks a report as unsaved and returns 204', async () => {
 			mockedReportService.setIsSavedTestReport.mockResolvedValue({ ok: 1 });
 
 			const req = createReq({ params: { reportId: VALID_ID } });
@@ -205,8 +206,8 @@ describe('ReportController', () => {
 
 			// Verify the service is called with isSaved=false
 			expect(mockedReportService.setIsSavedTestReport).toHaveBeenCalledWith(VALID_ID, false);
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({ message: 'Report marked as unsaved.' });
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalled();
 			expect(next).not.toHaveBeenCalled();
 		});
 

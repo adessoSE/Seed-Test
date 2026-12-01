@@ -5,6 +5,9 @@ import { Observable, throwError, from } from 'rxjs';
 import { User } from '@seed-test/shared/models/User';
 import { RepositoryContainer } from '@seed-test/shared/models/RepositoryContainer';
 import { sha256Hex } from './crypto';
+import type { GitHubIssueRequest } from '@seed-test/shared/schemas/github.schemas';
+import type { GitHubIssueResponse } from '@seed-test/shared/models/GitHubIssueResponse';
+import type { ChangePasswordRequest } from '@seed-test/shared/schemas/user.schemas';
 import { ActionTrigger } from './action-trigger';
 import { NotificationService } from './notification.service';
 
@@ -26,29 +29,15 @@ interface BackendInfo {
  * Backend URL used when /backendInfo cannot be read. Equals the default in frontend/server.js.
  * Needed because `ng serve` has no server.js, so GET /backendInfo answers index.html there.
  */
-const DEFAULT_API_SERVER = 'http://localhost:8080/api';
+const DEFAULT_API_SERVER = 'http://localhost:8080/api/v1';
 
-/** GitHub issue submission payload */
-interface GitHubIssueRequest {
-	title: string;
-	body: string;
-	assignees: string[];
-	milestone: number | null;
-	labels: string[];
-}
-
-/** GitHub issue submission response */
-interface GitHubIssueResponse {
-	id: number;
-	number: number;
-	html_url: string;
-}
-
-/** Payload for changing the user's own password while logged in */
-export interface ChangePasswordPayload {
-	currentPassword: string;
-	newPassword: string;
-}
+// Migrate a backend URL cached by a pre-2.0 frontend (".../api") to the versioned root: the backend
+// no longer serves unversioned /api routes, and a stale url_backend would pin the browser to dead URLs.
+try {
+	const cachedBackendUrl = localStorage.getItem('url_backend');
+	if (cachedBackendUrl?.endsWith('/api'))
+		localStorage.setItem('url_backend', cachedBackendUrl + '/v1');
+} catch { /* storage unavailable: the in-memory default applies */ }
 
 /**
  * Service for communication between components and the backend
@@ -258,7 +247,7 @@ export class ApiService {
     * @param payload - current and new password values
     * @returns Observable of the updated User
     */
-	updateUser(userID: string, payload: ChangePasswordPayload): Observable<User> {
+	updateUser(userID: string, payload: ChangePasswordRequest): Observable<User> {
 		// Hash both passwords the same way the login service hashes credentials,
 		// otherwise bcrypt.compare inside the controller never matches the stored
 		// hash (which is bcrypt(SHA-256(password))) and the change returns 401.
@@ -268,7 +257,7 @@ export class ApiService {
 					// withCredentials is required: the SPA (port 4200) and backend
 					// (port 8080) are cross-origin, so without it the session cookie
 					// is never sent and isAuthenticated 401s before the controller runs
-					.post<User>(this.apiServer + '/user/update/' + userID, {
+					.patch<User>(this.apiServer + '/users/me', {
 						currentPassword: currentHash,
 						newPassword: newHash
 					}, ApiService.getOptions())
@@ -308,7 +297,7 @@ export class ApiService {
    */
 	submitGithub(obj: GitHubIssueRequest) {
 		return this.http.post<GitHubIssueResponse>(
-			this.apiServer + '/github/submitIssue/',
+			this.apiServer + '/github/issues',
 			obj,
 			ApiService.getOptions()
 		);
@@ -349,7 +338,7 @@ export class ApiService {
 		// WHY: Unwrapped here so callers compare and display a string. Without the map,
 		// the object reached the tooltip as "[object Object]" and never equalled the command.
 		return this.http.post<{ resolved: string }>(
-			this.apiServer + '/story/specialCommands/resolve',
+			this.apiServer + '/stories/special-command-resolutions',
 			{ command: command },
 			ApiService.getOptions()
 		).pipe(map(res => res.resolved));

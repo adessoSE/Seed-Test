@@ -8,7 +8,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:4200';
 
 /** Backend API root (including /api). Override with E2E_API_URL. */
-export const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8080/api';
+export const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8080/api/v1';
 
 /** Root of the e2e package (the directory that holds playwright.config.ts). */
 export const E2E_ROOT = path.resolve(here, '..');

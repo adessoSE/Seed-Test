@@ -247,7 +247,7 @@ describe('AccountManagementComponent', () => {
 		});
 	});
 
-	// Merge flow: the merge token is a server-signed intent for /mergeGithub. OAuth state comes from /github/state.
+	// Merge flow: the merge token is a server-signed intent for /users/me/github-merges. OAuth state comes from /auth/github/state.
 	describe('login (GitHub merge start)', () => {
 		beforeEach(() => {
 			component.id = 'user123';

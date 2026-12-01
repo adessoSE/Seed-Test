@@ -5,47 +5,22 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import type { User } from '@seed-test/shared/models/User';
 import { sha256Hex } from './crypto';
-
-/** Response from the GitHub OAuth callback endpoint */
-interface GithubCallbackResponse {
-	error?: boolean;
-	status?: number;
-	login: string;
-	id: number;
-}
-
-/** Response from GET /user/github/state: the OAuth state bound to this browser session */
-interface GithubStateResponse {
-	state: string;
-}
-
-/** Response from the merge-initiate endpoint */
-interface MergeInitiateResponse {
-	mergeToken: string;
-}
+import type { GithubCallbackResponse } from '@seed-test/shared/models/GithubCallbackResponse';
+import type { GithubStateResponse } from '@seed-test/shared/models/GithubStateResponse';
+import type { MergeInitiateResponse } from '@seed-test/shared/models/MergeInitiateResponse';
+import type { ResetResponse } from '@seed-test/shared/models/ResetResponse';
+import type { LoginRequest } from '@seed-test/shared/schemas/user.schemas';
 
 /**
  * True when the backend rejected the hashed login because the account still has a legacy password
- * (401 with data.code LEGACY_PASSWORD, see user.controller login). Only this response may trigger the plaintext fallback.
+ * (401 with code LEGACY_PASSWORD, see user.controller login). Only this response may trigger the plaintext fallback.
  * @param err error from the hashed login request
  * @returns true for a legacy-account rejection
  */
 function isLegacyPasswordRejection(err: unknown): boolean {
 	if (!(err instanceof HttpErrorResponse) || err.status !== 401) return false;
-	const body = err.error as { data?: { code?: unknown } } | null;
-	return body?.data?.code === 'LEGACY_PASSWORD';
-}
-
-/** Credentials payload for login endpoints */
-interface LoginCredentials {
-	email: string;
-	password: string;
-	stayLoggedIn?: boolean;
-}
-
-/** Response from password reset request */
-interface ResetResponse {
-	message: string;
+	const body = err.error as { code?: unknown } | null;
+	return body?.code === 'LEGACY_PASSWORD';
 }
 
 /**
@@ -82,8 +57,8 @@ export class LoginService {
    * @returns observable with the state value
    */
 	fetchGithubState(): Observable<string> {
-		const url = this.apiService.apiServer + '/user/github/state';
-		return this.http.get<GithubStateResponse>(url, ApiService.getOptions()).pipe(
+		const url = this.apiService.apiServer + '/auth/github/state';
+		return this.http.post<GithubStateResponse>(url, {}, ApiService.getOptions()).pipe(
 			map((resp) => resp.state),
 			catchError(this.apiService.handleError)
 		);
@@ -116,7 +91,7 @@ export class LoginService {
    * @returns
    */
 	githubCallback(code: string, state: string): Observable<GithubCallbackResponse> {
-		const url = this.apiService.apiServer + '/user/callback';
+		const url = this.apiService.apiServer + '/auth/github/callback';
 		const params = new HttpParams().set('code', code).set('state', state);
 		return this.http.get<GithubCallbackResponse>(url, { ...ApiService.getOptions(), params }).pipe(
 			tap((_) => {
@@ -135,7 +110,7 @@ export class LoginService {
     * @returns observable with mergeToken
     */
 	initiateMergeGithub(userId: string) {
-		const str = this.apiService.apiServer + '/user/mergeGithub/initiate';
+		const str = this.apiService.apiServer + '/users/me/github-merges/initiation';
 		const body = { userId };
 
 		return this.http.post<MergeInitiateResponse>(str, body, ApiService.getOptions()).pipe(
@@ -151,7 +126,7 @@ export class LoginService {
     * @returns
     */
 	mergeAccountGithub(mergeToken: string) {
-		const str = this.apiService.apiServer + '/user/mergeGithub';
+		const str = this.apiService.apiServer + '/users/me/github-merges';
 		const body = { mergeToken };
 
 		return this.http.post<User>(str, body, ApiService.getOptions()).pipe(
@@ -164,8 +139,8 @@ export class LoginService {
    * @param user
    * @returns
    */
-	loginUserLegacy(user: LoginCredentials): Observable<User | null> {
-		const str = this.apiService.apiServer + '/user/login';
+	loginUserLegacy(user: LoginRequest): Observable<User | null> {
+		const str = this.apiService.apiServer + '/auth/login';
 
 		// HttpClient already parses the JSON body. The former pipe was discarded (a no-op), and
 		// running JSON.parse on the parsed object would throw, so the raw request is returned.
@@ -178,8 +153,8 @@ export class LoginService {
    * @param user
    * @returns
    */
-	loginUser(user: LoginCredentials): Observable<User | null> {
-		const str = this.apiService.apiServer + '/user/login';
+	loginUser(user: LoginRequest): Observable<User | null> {
+		const str = this.apiService.apiServer + '/auth/login';
 		// Digest is sent in every context: sha256Hex falls back to pure TS without crypto.subtle (plain http),
 		// so digest-stored accounts can log in over http too. Plaintext is only sent by the legacy retry below.
 		return from(sha256Hex(user.password)).pipe(
@@ -187,7 +162,7 @@ export class LoginService {
 				const req1: Observable<User> = this.http.post<User>(str, { ...user, password: hash }, ApiService.getOptions());
 				return req1.pipe(
 					tap(ab=> {if (ab._id) return ab; else throw Error('unsuccessfull');}),
-					// Only a legacy-account rejection (data.code LEGACY_PASSWORD) retries with the plaintext password.
+					// Only a legacy-account rejection (code LEGACY_PASSWORD) retries with the plaintext password.
 					// Wrong password, 429 and 500 are rethrown, so the plaintext is never sent for them.
 					catchError((err: unknown) => isLegacyPasswordRejection(err) ? this.loginUserLegacy(user) : throwError(() => err))
 				);
@@ -210,7 +185,7 @@ export class LoginService {
 	public requestReset(email: string): Observable<ResetResponse> {
 		const body = { email: email };
 		return this.http
-			.post<ResetResponse>(this.apiService.apiServer + '/user/resetpassword/', body)
+			.post<ResetResponse>(this.apiService.apiServer + '/password-resets', body)
 			.pipe(
 				tap((_) => {
 					//
@@ -227,7 +202,7 @@ export class LoginService {
 	confirmReset(uuid: string, password: string): Observable<ResetResponse> {
 		return from(sha256Hex(password)).pipe(
 			switchMap(hash => {
-				const req1: Observable<ResetResponse> = this.http.patch<ResetResponse>(this.apiService.apiServer + '/user/reset', { uuid: uuid, password: hash });
+				const req1: Observable<ResetResponse> = this.http.patch<ResetResponse>(this.apiService.apiServer + '/password-resets',{ uuid: uuid, password: hash });
 				return req1.pipe(
 					tap((_) => {
 						//
@@ -249,7 +224,7 @@ export class LoginService {
    * @returns
    */
 	logoutUser() {
-		const url = this.apiService.apiServer + '/user/logout';
+		const url = this.apiService.apiServer + '/auth/logout';
 		localStorage.removeItem('login');
 		// Clear persisted repoId so a subsequent login by a different user
 		// does not send a stale repoId that triggers a 403.
@@ -263,7 +238,7 @@ export class LoginService {
 		localStorage.removeItem('repositoryType');
 		localStorage.removeItem('userId');
 		localStorage.removeItem('reportComponent');
-		return this.http.get<string[]>(url, ApiService.getOptions()).pipe(
+		return this.http.post<string[]>(url, {}, ApiService.getOptions()).pipe(
 			tap((_) => {
 				//
 			}),
@@ -282,7 +257,7 @@ export class LoginService {
 
 		return from(sha256Hex(user.password as string)).pipe(
 			switchMap(hash => {
-				const req1: Observable<User> = this.http.post<User>(this.apiService.apiServer + '/user/register', { ...user, password: hash }, ApiService.getOptions());
+				const req1: Observable<User> = this.http.post<User>(this.apiService.apiServer + '/users',{ ...user, password: hash }, ApiService.getOptions());
 				return req1.pipe(
 					tap((_) => {
 						//

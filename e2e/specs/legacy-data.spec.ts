@@ -65,22 +65,22 @@ test.describe('legacy data written by older Seed-Test versions', () => {
 		await page.goto('/');
 		await openStory(page, 'Test Story Playwright MCP');
 
-		// Story save: PUT /story/:_id with the rename modal (body is sent as null, the schema turns it into '')
+		// Story save: PUT /stories/:storyId with the rename modal (body is sent as null, the schema turns it into '')
 		const newTitle = `Legacy renamed ${Date.now()}`;
 		await page.locator('button[matTooltip="Change Story Title"]').click();
 		await page.locator('#newStoryTitle').clear();
 		await page.locator('#newStoryTitle').pressSequentially(newTitle);
-		const storySave = page.waitForResponse(r => r.request().method() === 'PUT' && r.url() === `${API_URL}/story/${storyId}`);
+		const storySave = page.waitForResponse(r => r.request().method() === 'PUT' && r.url() === `${API_URL}/stories/${storyId}`);
 		await page.locator('#submitRenameStory').click();
 		expect((await storySave).status()).toBeLessThan(300);
 
-		// Scenario save: PUT /story/:story_id/:scenario, comment null becomes ''
+		// Scenario save: PUT /stories/:storyId/scenarios/:scenarioId, comment null becomes ''
 		const scenarioName = `Legacy scenario ${Date.now()}`;
 		await page.locator('button[matTooltip="Change Scenario Title"]').click();
 		await page.locator('#newTitle').clear();
 		await page.locator('#newTitle').pressSequentially(scenarioName);
 		await page.locator('mat-dialog-container button[type="submit"]:visible').click();
-		const scenarioSave = page.waitForResponse(r => r.request().method() === 'PUT' && new RegExp(`/story/${storyId}/[^/]+$`).test(r.url()));
+		const scenarioSave = page.waitForResponse(r => r.request().method() === 'PUT' && new RegExp(`/stories/${storyId}/scenarios/[^/]+$`).test(r.url()));
 		await page.locator('button[name="saveScenario"]#saveButton:visible').click();
 		expect((await scenarioSave).status()).toBeLessThan(300);
 
@@ -133,7 +133,7 @@ test.describe('legacy data written by older Seed-Test versions', () => {
 		// WHY: the legacy scenario already shows the "not passed" icon (lastTestPassed null), so the icon alone cannot
 		// show that the run finished. Wait for the run response instead; the status emit runs after it.
 		const runResponse = page.waitForResponse(
-			r => r.request().method() === 'POST' && r.url() === `${API_URL}/execute/Scenario/${storyId}/${scenarioId}`,
+			r => r.request().method() === 'POST' && r.url() === `${API_URL}/stories/${storyId}/scenarios/${scenarioId}/runs`,
 			{ timeout: 170_000 }
 		);
 		await page.locator('#run_scenario:visible').click();

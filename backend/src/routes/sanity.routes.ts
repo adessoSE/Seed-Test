@@ -3,10 +3,16 @@ import passport from 'passport';
 import initializePassport from '../passport-config.js';
 import * as userService from '../services/user.service.js';
 import * as sanityController from '../controllers/sanity.controller.js';
+import { AppError } from '../helpers/AppError.js';
 import { validate } from '../middleware/validate.js';
+import { createAuthLimiter } from '../middleware/authLimiter.js';
+import { authorizeRepo } from '../middleware/authorize.js';
 import { sanityTestSchema } from '@seed-test/shared/schemas/sanity.schemas.js';
 
 const router = express.Router();
+
+// This route checks a password from the body, so it needs the same brute-force protection as login
+const authLimiter = createAuthLimiter();
 
 // CORS, body parsing, and authentication are handled globally in server.ts.
 
@@ -20,12 +26,13 @@ initializePassport(
 // --- Route Definition with Specific Authentication ---
 
 /**
- * @route   POST /api/sanity/test/:repoID/:groupID
+ * @route   POST /api/v1/sanity/repositories/:repositoryId/groups/:groupId/runs
  * @desc    Run a sanity test for a specific group (requires authentication)
  * @access  Private (Machine-to-Machine via specific passport strategy)
  */
 router.post(
-	'/test/:repoID/:groupID',
+	'/repositories/:repositoryId/groups/:groupId/runs',
+	authLimiter,
 	validate(sanityTestSchema),
 	// Apply the 'normal-local' strategy *without* session support for this route
 	(req: Request, res: Response, next: NextFunction) => {
@@ -33,14 +40,16 @@ router.post(
 			if (err)  return next(err); 
 			if (!user) 
 			// Authentication failed
-				return res.status(401).json({ error: info?.message ?? 'Authentication failed' });
+				return next(AppError.unauthorized(info?.message ?? 'Authentication failed'));
             
 			// Manually attach user to request if needed by the controller
 			req.user = user;
 			next(); // Proceed to the controller
 		})(req, res, next);
 	},
-	// If authentication passes, proceed to the controller
+	// The CI account must own the repository or be an editing member; otherwise any registered user could run foreign groups
+	authorizeRepo('repositoryId', { requireEdit: true }),
+	// If authorization passes, proceed to the controller
 	sanityController.runSanityTest
 );
 

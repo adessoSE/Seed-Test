@@ -44,7 +44,7 @@ test.describe.serial('members and ownership', () => {
 				await deleteProject(owner, created.shared.id);
 		} finally {
 			if (created.member) {
-				await deleteOwnAccount(created.member.api);
+				await deleteOwnAccount(created.member.api, created.member.password);
 				await created.member.api.dispose();
 			}
 			if (created.owner)
@@ -112,7 +112,7 @@ test.describe.serial('members and ownership', () => {
 
 	test('member with read-only access cannot update the story through the API', async () => {
 		const story = await getStory(owner, storyId);
-		const response = await member.api.put(`${API_URL}/story/${storyId}`, { data: { ...story, title: 'Changed by read-only member' } });
+		const response = await member.api.put(`${API_URL}/stories/${storyId}`, { data: { ...story, title: 'Changed by read-only member' } });
 		expect(response.status()).toBe(403);
 		expect((await getStory(owner, storyId)).title).toBe(storyTitle);
 	});
@@ -146,7 +146,7 @@ test.describe.serial('members and ownership', () => {
 			// Select the old title and type over it; clear() does not fire the keyup the form validates on
 			await rename.press('ControlOrMeta+A');
 			await rename.pressSequentially(newTitle);
-			const saved = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().includes('/story/'));
+			const saved = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().includes('/stories/'));
 			await page.locator('#submitRenameStory:visible').click();
 			expect((await saved).ok()).toBe(true);
 		} finally {
@@ -169,23 +169,23 @@ test.describe.serial('members and ownership', () => {
 		await expect(members.row(member.email)).toHaveCount(0);
 		expect((await getWorkgroup(owner, shared.id)).member).toEqual([]);
 
-		const repositories = await member.api.get(`${API_URL}/repository/`);
+		const repositories = await member.api.get(`${API_URL}/repositories`);
 		expect(JSON.stringify(await repositories.json())).not.toContain(shared.id);
-		const stories = await member.api.get(`${API_URL}/story/`, { params: { source: 'db', id: shared.id } });
+		const stories = await member.api.get(`${API_URL}/stories`, { params: { source: 'db', repositoryId: shared.id } });
 		expect(stories.status()).toBe(403);
 		expect(runtimeErrors).toEqual([]);
 	});
 
 	test('cancelling the ownership dialog keeps the current owner', async ({ page, runtimeErrors }) => {
 		dedicated = await createProject(owner, `E2E ownership ${runSuffix()}`);
-		const invite = await owner.post(`${API_URL}/workgroup/${dedicated.id}/members`, { data: { email: member.email, canEdit: false } });
+		const invite = await owner.post(`${API_URL}/repositories/${dedicated.id}/members`, { data: { email: member.email, canEdit: false } });
 		expect(invite.ok()).toBe(true);
 
 		const projects = new ProjectsPage(page);
 		const members = new MembersPage(page);
 		let transferRequests = 0;
 		page.on('request', r => {
-			if (r.url().includes('/repository/owner/')) transferRequests++;
+			if (r.url().endsWith('/owner')) transferRequests++;
 		});
 
 		await new AppPage(page).gotoAccount();

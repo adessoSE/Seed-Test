@@ -12,6 +12,8 @@ import { chromium, firefox, webkit, type BrowserType } from '@playwright/test';
 import { logger, httpLog } from './logging.js';
 import { isAuthenticated } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { originGuard } from './middleware/originGuard.js';
+import { AppError } from './helpers/AppError.js';
 import { ensureFeaturesDirectory } from './helpers/featuresDirectory.js';
 
 import * as dbConnector from './database/DbConnector.js';
@@ -37,7 +39,6 @@ import playwrightRouter from './routes/playwright.routes.js';
 import reportRouter from './routes/report.routes.js';
 import repositoryRouter from './routes/repository.routes.js';
 import sanityRouter from './routes/sanity.routes.js';
-import scriptRouter from './routes/script.routes.js';
 import storyRouter from './routes/story.routes.js';
 import testExecutionRouter from './routes/testExecution.routes.js';
 import userRouter from './routes/user.routes.js';
@@ -119,11 +120,11 @@ app.use(express.urlencoded({ limit: '500kb', extended: true }));
 // Sanitize request data against MongoDB operator injection ($gt, $ne, etc.)
 // Express 5 makes req.query a read-only getter, so we sanitize body/params in place
 // and reject requests with dangerous operators in query strings.
-app.use((req: Request, res: Response, next: NextFunction) => {
+app.use((req: Request, _res: Response, next: NextFunction) => {
 	sanitize(req.body);
 	sanitize(req.params);
 	if (hasDangerousKeys(req.query)) {
-		res.status(400).json({ error: 'Invalid query parameters' });
+		next(AppError.badRequest('Invalid query parameters'));
 		return;
 	}
 	next();
@@ -142,7 +143,7 @@ const globalLimiter = rateLimit({
 	max: 500, // 500 req/min/IP — generous for project setup (~70 page-loads at 7 calls each)
 	standardHeaders: true,
 	legacyHeaders: false,
-	message: { error: 'Too many requests, please try again later.' },
+	message: { error: 'Too many requests, please try again later.', code: 'RATE_LIMITED' },
 	validate: { ip: false }
 });
 
@@ -151,7 +152,7 @@ const logLimiter = rateLimit({
 	max: 60, // 60 log messages per minute per IP
 	standardHeaders: true,
 	legacyHeaders: false,
-	message: { error: 'Too many log requests.' },
+	message: { error: 'Too many log requests.', code: 'RATE_LIMITED' },
 	validate: { ip: false }
 });
 
@@ -159,22 +160,26 @@ const logLimiter = rateLimit({
 
 // Apply global rate limit to all API routes (auth routes have additional stricter limiters)
 app.use('/api', globalLimiter);
+// Reject cross-origin state-changing requests before any route (CSRF defence in depth)
+app.use('/api', originGuard(process.env.FRONTEND_URL));
 
 // Public routes
-app.get('/api/health', (_, res) => res.status(200).send('OK'));
-app.get('/api/ai/available', async (_, res) => {
+// All routers live under one versioned parent so a future /api/v2 can run beside it
+const api = express.Router();
+api.get('/health', (_, res) => res.status(200).send('OK'));
+api.get('/ai/available', async (_, res) => {
 	const available = await aiService.isAiParserAvailable();
 	res.json({ available });
 });
-app.get('/api', (_, res) => res.sendFile('htmlresponse/apistandartresponse.html', { root: import.meta.dirname }));
-app.use('/api/log', logLimiter, loggingRouter);
-// Auth rate limiting is applied per-route in user.routes.ts (login, register, reset only)
-app.use('/api/user', userRouter);
-app.use('/api/playwright', playwrightRouter);
+api.get('/', (_, res) => res.sendFile('htmlresponse/apistandartresponse.html', { root: import.meta.dirname }));
+api.use('/logs', logLimiter, loggingRouter);
+// userRouter holds full paths (/auth, /users, /password-resets); rate limiting and isAuthenticated are applied per route there
+api.use(userRouter);
+api.use('/playwright', playwrightRouter);
 
 
 // Protected routes (require authentication via isAuthenticated middleware)
-app.get('/api/stepTypes', isAuthenticated, async (_, res, next) => {
+api.get('/step-types', isAuthenticated, async (_, res, next) => {
 	try {
 		const result = await stepTypeService.showSteptypes();
 		res.status(200).json(result);
@@ -182,20 +187,22 @@ app.get('/api/stepTypes', isAuthenticated, async (_, res, next) => {
 		next(error); // Pass error to central handler
 	}
 });
-app.use('/api/repository', isAuthenticated, repositoryRouter);
-app.use('/api/story', isAuthenticated, storyRouter);
-app.use('/api/block', isAuthenticated, blockRouter);
-app.use('/api/group', isAuthenticated, groupRouter);
-app.use('/api/workgroup', isAuthenticated, workgroupRouter);
-app.use('/api/files', isAuthenticated, fileRouter);
-app.use('/api/jira', isAuthenticated, jiraRouter); // Contains linking which needs auth
-app.use('/api/github', isAuthenticated, githubRouter); // Contains linking/disconnect which needs auth
-app.use('/api/script', isAuthenticated, scriptRouter); // Script execution needs auth
-app.use('/api/execute', isAuthenticated, testExecutionRouter); // Test execution needs auth
-app.use('/api/report', isAuthenticated, reportRouter); // Report management needs auth
-app.use('/api/background', isAuthenticated, backgroundRouter);
+// Nested routers use mergeParams so :repositoryId / :storyId reach them
+api.use('/repositories/:repositoryId/groups', isAuthenticated, groupRouter);
+api.use('/repositories/:repositoryId/members', isAuthenticated, workgroupRouter);
+api.use('/repositories/:repositoryId/files', isAuthenticated, fileRouter);
+api.use('/repositories', isAuthenticated, repositoryRouter);
+api.use('/stories/:storyId/background', isAuthenticated, backgroundRouter);
+api.use('/stories', isAuthenticated, storyRouter);
+api.use('/blocks', isAuthenticated, blockRouter);
+api.use('/jira', isAuthenticated, jiraRouter); // Contains linking which needs auth
+api.use('/github', isAuthenticated, githubRouter); // Contains linking/disconnect which needs auth
+api.use('/reports', isAuthenticated, reportRouter); // Report management needs auth
+// Full paths (/stories/:storyId/runs, ...) and isAuthenticated per route inside the router
+api.use(testExecutionRouter);
 // No session guard: the CI sanity run posts credentials and the route authenticates them itself (passport 'normal-local', session: false)
-app.use('/api/sanity', sanityRouter);
+api.use('/sanity', sanityRouter);
+app.use('/api/v1', api);
 
 // --- Central Error Handling Middleware ---
 // This MUST be the last middleware added

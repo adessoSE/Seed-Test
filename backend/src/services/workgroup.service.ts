@@ -4,13 +4,14 @@ import { getUserById } from './user.service.js';
 import { oid, type RepositoryDoc } from '../types/mongo.types.js';
 import { AppError } from '../helpers/AppError.js';
 import { COLLECTIONS } from '../database/collections.js';
+import type { WorkgroupMember } from '@seed-test/shared/models/WorkgroupMember.js';
 
 export interface Workgroup {
 	_id?: ObjectId;
 	name: string;
 	owner: string;
 	Repo: ObjectId;
-	Members: { email: string, canEdit: boolean }[];
+	Members: WorkgroupMember[];
 }
 
 /**

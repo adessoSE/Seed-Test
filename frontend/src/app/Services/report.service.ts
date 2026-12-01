@@ -28,7 +28,7 @@ export class ReportService {
    */
 	getReportData(reportID: string): Observable<StoryReport | ScenarioReport | GroupReport> {
 		return this.http
-			.get<StoryReport | ScenarioReport | GroupReport>(this.apiService.apiServer + '/report/' + reportID, ApiService.getOptions())
+			.get<StoryReport | ScenarioReport | GroupReport>(this.apiService.apiServer + '/reports/' + reportID, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));
@@ -40,8 +40,8 @@ export class ReportService {
     * @returns
   */
 	getReport(reportName: string): Observable<Record<string, unknown>> {
-		const str = this.apiService.apiServer + '/report/regenerate/' + reportName;
-		return this.http.get<Record<string, unknown>>(str, { responseType: 'json', withCredentials: true })
+		const str = this.apiService.apiServer + '/reports/by-name/' + reportName + '/regeneration';
+		return this.http.post<Record<string, unknown>>(str, {}, { responseType: 'json', withCredentials: true })
 			.pipe(tap(_ => {
 				//
 			}),
@@ -53,9 +53,9 @@ export class ReportService {
     * @param reportId
     * @returns
   */
-	deleteReport(reportId: string): Observable<StoryReport | ScenarioReport | GroupReport> {
+	deleteReport(reportId: string): Observable<void> {
 		return this.http
-			.delete<StoryReport | ScenarioReport | GroupReport>(this.apiService.apiServer + '/report/' + reportId, ApiService.getOptions())
+			.delete<void>(this.apiService.apiServer + '/reports/' + reportId, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));
@@ -68,7 +68,7 @@ export class ReportService {
   */
 	saveReport(reportId: string): Observable<StoryReport | ScenarioReport | GroupReport> {
 		return this.http
-			.put<StoryReport | ScenarioReport | GroupReport>(this.apiService.apiServer + '/report/save/' + reportId, {}, ApiService.getOptions())
+			.put<StoryReport | ScenarioReport | GroupReport>(this.apiService.apiServer + '/reports/' + reportId + '/saved', {}, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));
@@ -79,9 +79,9 @@ export class ReportService {
     * @param reportId
     * @returns
   */
-	unsaveReport(reportId: string): Observable<StoryReport | ScenarioReport | GroupReport> {
+	unsaveReport(reportId: string): Observable<void> {
 		return this.http
-			.put<StoryReport | ScenarioReport | GroupReport>(this.apiService.apiServer + '/report/unsave/' + reportId, {}, ApiService.getOptions())
+			.delete<void>(this.apiService.apiServer + '/reports/' + reportId + '/saved', ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));
@@ -94,7 +94,7 @@ export class ReportService {
   */
 	getReportHistory(storyId: string): Observable<ReportContainer> {
 		return this.http
-			.get<ReportContainer>(this.apiService.apiServer + '/report/history/' + storyId, ApiService.getOptions())
+			.get<ReportContainer>(this.apiService.apiServer + '/reports', { ...ApiService.getOptions(), params: { storyId } })
 			.pipe(tap(() => {
 				//
 			}));

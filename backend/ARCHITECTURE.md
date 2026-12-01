@@ -19,7 +19,7 @@ Three rules govern every change to the backend:
 
 ### Global Middleware Stack
 
-Every request to `/api/*` passes through this fixed sequence in `server.ts`:
+Every request to `/api/v1/*` passes through this fixed sequence in `server.ts`:
 
 ```
 helmet()
@@ -31,7 +31,7 @@ helmet()
   → passport.initialize()
   → passport.session()
   → httpLog (Winston)
-  → globalLimiter (100 req/min per IP on all /api/*)
+  → globalLimiter (100 req/min per IP on all /api/v1/*)
   → router dispatch
 ```
 
@@ -62,9 +62,9 @@ All guards share the same logic: owner → always allowed; workgroup member → 
 
 ### Rate Limiting Strategy
 
-- **Global**: 100 req/min per IP on all `/api/*` routes (anti-abuse)
+- **Global**: 100 req/min per IP on all `/api/v1/*` routes (anti-abuse)
 - **Auth routes** (`login`, `register`, `resetpassword`, `reset`): 20 req/15min per IP (brute-force protection)
-- **Log endpoint** (`/api/log`): 60 req/min per IP (prevent log flooding)
+- **Log endpoint** (`/api/v1/log`): 60 req/min per IP (prevent log flooding)
 
 Auth rate limiters are defined **inside** `user.routes.ts` and applied per-route — not globally — because only specific routes need strict limiting.
 
@@ -76,7 +76,7 @@ The backend enforces a strict 4-layer separation. Dependencies only flow inward:
 
 Express Router instances. Their sole responsibility is: register routes, wire middleware in declaration order, export a single `default` router. Zero business logic. They import controllers and middleware by reference — never by calling service functions directly.
 
-There are 16 domain routes (`background`, `block`, `file`, `github`, `group`, `jira`, `logging`, `playwright`, `report`, `repository`, `sanity`, `script`, `story`, `testExecution`, `user`, `workgroup`) plus the monolithic `sanity` route. All mounted under `/api/` in `server.ts`.
+There are 15 domain routes (`background`, `block`, `file`, `github`, `group`, `jira`, `logging`, `playwright`, `report`, `repository`, `sanity`, `story`, `testExecution`, `user`, `workgroup`) plus the monolithic `sanity` route. All mounted under `/api/v1/` in `server.ts`.
 
 ### `controllers/` — HTTP request/response
 

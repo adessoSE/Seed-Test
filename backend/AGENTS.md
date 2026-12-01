@@ -11,9 +11,9 @@ Zod schemas live in `shared/src/schemas/*.schemas.ts` (not in the backend). Ever
 ## Rate limiting
 Limiter definitions are the source of truth; do not copy their numbers into docs.
 - `globalLimiter` on all `/api` routes: `backend/src/server.ts`.
-- `logLimiter` on `/api/log`: `backend/src/server.ts`.
+- `logLimiter` on `/api/v1/log`: `backend/src/server.ts`.
 - `authLimiter` on `login`, `register`, `resetpassword`, `reset`: `backend/src/routes/user.routes.ts`. Any new authentication route uses `authLimiter` too.
-- Routes that verify a password (for example `POST /api/user/update/:userID`) should get their own limiter. The global limiter alone is too loose to stop password guessing.
+- Routes that verify a password (for example `POST /api/v1/user/update/:userID`) should get their own limiter. The global limiter alone is too loose to stop password guessing.
 
 ## Test runners
 `backend/src/testing/test-runners/{playwright,selenium-webdriver}`. The runner is chosen by the request body field `testRunner`; `seleniumWebdriver` is the default (`backend/src/testing/test-runner.service.ts`). Engine details: `docs/test-execution.md`.

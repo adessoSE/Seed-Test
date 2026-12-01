@@ -8,35 +8,35 @@ const router = express.Router();
 
 // CORS, body parsing, and authentication are handled globally in server.ts.
 
-// Authorization: GET checks repo access via URL param; POST checks via body; PUT/DELETE enforce block ownership in service layer
-const canRead = authorizeRepo('repoId');
+// Authorization: GET checks repo access via query param; POST checks via body; PUT/DELETE enforce block ownership in service layer
+const canRead = authorizeRepo('repositoryId', { source: 'query' });
 const canCreateBlock = authorizeRepo('repositoryId', { requireEdit: true, source: 'body' });
 
 // --- Route Definitions ---
 
 /**
- * @route   POST /api/block/
+ * @route   POST /api/v1/blocks
  * @desc    Save a new custom block
  * @access  Private (Authenticated users)
  */
 router.post('/', validate(saveBlockSchema), canCreateBlock, blockController.saveBlock);
 
 /**
- * @route   GET /api/block/getBlocks/:repoId
+ * @route   GET /api/v1/blocks?repositoryId=
  * @desc    Get all blocks for a repository
  * @access  Private (repo member)
  */
-router.get('/getBlocks/:repoId', canRead, blockController.getBlocks);
+router.get('/', canRead, blockController.getBlocks);
 
 /**
- * @route   PUT /api/block/:blockId
+ * @route   PUT /api/v1/blocks/:blockId
  * @desc    Update an existing block by its ID
  * @access  Private (block ownership checked in service layer)
  */
 router.put('/:blockId', validate(updateBlockSchema), blockController.updateBlock);
 
 /**
- * @route   DELETE /api/block/:blockId
+ * @route   DELETE /api/v1/blocks/:blockId
  * @desc    Delete a block by its ID
  * @access  Private (block ownership checked in service layer)
  */

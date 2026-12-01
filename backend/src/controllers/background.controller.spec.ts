@@ -53,6 +53,7 @@ function createRes(): Response {
 	const res = {} as Response;
 	res.status = vi.fn().mockReturnValue(res);
 	res.json = vi.fn().mockReturnValue(res);
+	res.send = vi.fn().mockReturnValue(res);
 	return res;
 }
 
@@ -76,7 +77,7 @@ describe('BackgroundController', () => {
 			mockedFeatureFileService.updateFeatureFile.mockResolvedValue(undefined);
 
 			const backgroundData = { name: 'Background', stepDefinitions: { when: [] } };
-			const req = createReq({ params: { storyID: VALID_ID }, body: backgroundData });
+			const req = createReq({ params: { storyId:VALID_ID }, body: backgroundData });
 			await controller.updateBackground(req, res, next);
 
 			expect(mockedStoryService.updateBackground).toHaveBeenCalledWith(VALID_ID, backgroundData);
@@ -88,7 +89,7 @@ describe('BackgroundController', () => {
 		});
 
 		it('returns 400 for an invalid story ID', async () => {
-			const req = createReq({ params: { storyID: INVALID_ID } });
+			const req = createReq({ params: { storyId:INVALID_ID } });
 			await controller.updateBackground(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -101,7 +102,7 @@ describe('BackgroundController', () => {
 			const serviceError = new Error('DB write failed');
 			mockedStoryService.updateBackground.mockRejectedValue(serviceError);
 
-			const req = createReq({ params: { storyID: VALID_ID }, body: {} });
+			const req = createReq({ params: { storyId:VALID_ID }, body: {} });
 			await controller.updateBackground(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(serviceError);
@@ -115,7 +116,7 @@ describe('BackgroundController', () => {
 			const featureError = new Error('Feature file write failed');
 			mockedFeatureFileService.updateFeatureFile.mockRejectedValue(featureError);
 
-			const req = createReq({ params: { storyID: VALID_ID }, body: {} });
+			const req = createReq({ params: { storyId:VALID_ID }, body: {} });
 			await controller.updateBackground(req, res, next);
 
 			// Story service succeeds, but feature file update fails
@@ -133,19 +134,19 @@ describe('BackgroundController', () => {
 			mockedStoryService.deleteBackground.mockResolvedValue(undefined);
 			mockedFeatureFileService.updateFeatureFile.mockResolvedValue(undefined);
 
-			const req = createReq({ params: { storyID: VALID_ID } });
+			const req = createReq({ params: { storyId:VALID_ID } });
 			await controller.deleteBackground(req, res, next);
 
 			expect(mockedStoryService.deleteBackground).toHaveBeenCalledWith(VALID_ID);
 			// Feature file update must be triggered after the DB delete
 			expect(mockedFeatureFileService.updateFeatureFile).toHaveBeenCalledWith(VALID_ID);
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({});
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
 			expect(next).not.toHaveBeenCalled();
 		});
 
 		it('returns 400 for an invalid story ID', async () => {
-			const req = createReq({ params: { storyID: INVALID_ID } });
+			const req = createReq({ params: { storyId:INVALID_ID } });
 			await controller.deleteBackground(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(
@@ -158,7 +159,7 @@ describe('BackgroundController', () => {
 			const serviceError = new Error('DB delete failed');
 			mockedStoryService.deleteBackground.mockRejectedValue(serviceError);
 
-			const req = createReq({ params: { storyID: VALID_ID } });
+			const req = createReq({ params: { storyId:VALID_ID } });
 			await controller.deleteBackground(req, res, next);
 
 			expect(next).toHaveBeenCalledWith(serviceError);
@@ -172,7 +173,7 @@ describe('BackgroundController', () => {
 			const featureError = new Error('Feature file write failed');
 			mockedFeatureFileService.updateFeatureFile.mockRejectedValue(featureError);
 
-			const req = createReq({ params: { storyID: VALID_ID } });
+			const req = createReq({ params: { storyId:VALID_ID } });
 			await controller.deleteBackground(req, res, next);
 
 			// Story service succeeds, but feature file update fails

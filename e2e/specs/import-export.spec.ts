@@ -58,7 +58,7 @@ test('importing the fixture zip as a new project shows a success toast and lists
 	await expect(page.locator('#DBRepositoriesList a.repoLink', { hasText: name })).toBeVisible();
 
 	const repoId = await findRepoId(api, name);
-	expect(repoId, 'imported project is stored in GET /repository/').toBeDefined();
+	expect(repoId, 'imported project is stored in GET /repositories').toBeDefined();
 	track(repoId!);
 });
 
@@ -103,8 +103,8 @@ test('an imported project shows its 11 stories in fixture order, persists a step
 	await stepValue.pressSequentially(` ${token}`, { delay: 70 });
 
 	const [putRequest, saved] = await Promise.all([
-		page.waitForRequest(r => r.method() === 'PUT' && r.url().endsWith(`/story/${lemma._id}/${scenarioId}`)),
-		page.waitForResponse(r => r.url().endsWith(`/story/${lemma._id}/${scenarioId}`) && r.request().method() === 'PUT'),
+		page.waitForRequest(r => r.method() === 'PUT' && r.url().endsWith(`/stories/${lemma._id}/scenarios/${scenarioId}`)),
+		page.waitForResponse(r => r.url().endsWith(`/stories/${lemma._id}/scenarios/${scenarioId}`) && r.request().method() === 'PUT'),
 		page.locator('button#saveButton[matTooltip="Save Scenario"]').locator('visible=true').first().click()
 	]);
 	expect(saved.status()).toBeGreaterThanOrEqual(200);
@@ -159,7 +159,7 @@ test('exporting a project downloads a zip without secrets, and importing that ex
 
 	// Importing the export as a second new project restores the same 11 titles
 	const copyName = uniqueName('export-copy');
-	const copy = await uploadArchive(api, 'POST', `?projectName=${encodeURIComponent(copyName)}`, zipBuffer, `${name}-export.zip`);
+	const copy = await uploadArchive(api, `?projectName=${encodeURIComponent(copyName)}`, zipBuffer, `${name}-export.zip`);
 	expect(copy.status, copy.body).toBe(200);
 	const copyId = track((await findRepoId(api, copyName))!);
 	const titles = (await getStories<ImportedStory>(api, copyId)).map(story => story.title);
@@ -168,11 +168,11 @@ test('exporting a project downloads a zip without secrets, and importing that ex
 
 test('importing the fixture into an existing project doubles the stories with unique titles and issue numbers', async ({ api }) => {
 	const name = uniqueName('existing');
-	const created = await uploadArchive(api, 'POST', `?projectName=${encodeURIComponent(name)}`, readFileSync(FIXTURE_ZIP));
+	const created = await uploadArchive(api, `?projectName=${encodeURIComponent(name)}`, readFileSync(FIXTURE_ZIP));
 	expect(created.status, created.body).toBe(200);
 	const repoId = track((await findRepoId(api, name))!);
 
-	const merged = await uploadArchive(api, 'PUT', `?repo_id=${repoId}&importMode=true`, readFileSync(FIXTURE_ZIP));
+	const merged = await uploadArchive(api, `?repositoryId=${repoId}&importMode=true`, readFileSync(FIXTURE_ZIP));
 	expect(merged.status, merged.body).toBe(200);
 
 	const stories = await getStories<ImportedStory>(api, repoId);
@@ -192,7 +192,7 @@ test('importing the fixture into an existing project doubles the stories with un
 
 test('uploading a malformed file renamed to .zip shows a readable error and creates no project', async ({ page, api }) => {
 	const name = uniqueName('malformed');
-	const before = (await api.get(`${API_URL}/repository/`).then(r => r.json())) as { repoName: string }[];
+	const before = (await api.get(`${API_URL}/repositories`).then(r => r.json())) as { repoName: string }[];
 	await new AppPage(page).gotoAccount();
 
 	const dialog = await openNewProjectImportModal(page);
@@ -209,7 +209,7 @@ test('uploading a malformed file renamed to .zip shows a readable error and crea
 	await expect(toast).not.toHaveText(/^\s*$/);
 	await expect(toast).not.toContainText('undefined');
 
-	const after = (await api.get(`${API_URL}/repository/`).then(r => r.json())) as { repoName: string }[];
+	const after = (await api.get(`${API_URL}/repositories`).then(r => r.json())) as { repoName: string }[];
 	expect(after.length).toBe(before.length);
 	expect(after.some(repo => repo.repoName === name)).toBe(false);
 });

@@ -124,7 +124,8 @@ function mockReqResNext(overrides: {
 		isAuthenticated: () => !!(overrides.user !== undefined ? overrides.user : null),
 		session: {
 			cookie: { maxAge: null },
-			regenerate: vi.fn((cb: (err: any) => void) => cb(null))
+			regenerate: vi.fn((cb: (err: any) => void) => cb(null)),
+			destroy: vi.fn((cb: (err: any) => void) => cb(null))
 		},
 		logIn: vi.fn((_user: any, cb: (err: any) => void) => cb(null)),
 		logout: vi.fn((cb: (err: any) => void) => cb(null))
@@ -512,7 +513,7 @@ describe('UserController', () => {
 			const error = next.mock.calls[0][0] as AppError;
 			expect(error).toBeInstanceOf(AppError);
 			expect(error.statusCode).toBe(401);
-			expect(error.data).toEqual({ code: 'LEGACY_PASSWORD' });
+			expect(error.code).toBe('LEGACY_PASSWORD');
 		});
 
 		it('answers 401 without a code for an account that already uses the new hash', () => {
@@ -565,7 +566,7 @@ describe('UserController', () => {
 	// ========== register ==========
 
 	describe('register', () => {
-		it('should register a new user and return 201 with insertedId', async () => {
+		it('should register a new user and return 201 with _id', async () => {
 			const insertedId = new ObjectId();
 			vi.mocked(userService.registerUser).mockResolvedValue({ insertedId });
 
@@ -584,7 +585,7 @@ describe('UserController', () => {
 			expect(req.body.hashVersion).toBe(2);
 			expect(userService.registerUser).toHaveBeenCalledWith(req.body);
 			expect(res.status).toHaveBeenCalledWith(201);
-			expect(res.json).toHaveBeenCalledWith({ insertedId });
+			expect(res.json).toHaveBeenCalledWith({ _id: insertedId });
 		});
 
 		it('never passes an _id to the service, even when the body carries userId (account-takeover regression)', async () => {
@@ -731,18 +732,44 @@ describe('UserController', () => {
 	describe('deleteUser', () => {
 		it('should delete the authenticated user, clear session, and respond 200', async () => {
 			vi.mocked(userService.deleteUser).mockResolvedValue({ deletedCount: 1 });
+			vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
 
 			const { req, res, next } = mockReqResNext({
-				user: { ...fakeUser }
+				user: { ...fakeUser },
+				body: { currentPassword: 'digest' }
 			});
 
 			await userController.deleteUser(req, res, next);
 
 			expect(userService.deleteUser).toHaveBeenCalledWith(fakeUser._id);
 			expect(req.logout).toHaveBeenCalled();
+			expect(req.session.destroy).toHaveBeenCalled();
 			expect(res.clearCookie).toHaveBeenCalledWith('connect.sid', { path: '/' });
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({ message: 'User deleted successfully' });
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
+			expect(next).not.toHaveBeenCalled();
+		});
+
+		it('should reject with 401 and delete nothing when the current password is wrong or missing', async () => {
+			vi.mocked(bcrypt.compare).mockResolvedValue(false as never);
+			for (const body of [{ currentPassword: 'wrong' }, {}]) {
+				const { req, res, next } = mockReqResNext({ user: { ...fakeUser }, body });
+
+				await userController.deleteUser(req, res, next);
+
+				expect(next.mock.calls[0][0].statusCode).toBe(401);
+			}
+			expect(userService.deleteUser).not.toHaveBeenCalled();
+		});
+
+		it('should delete when the current password matches', async () => {
+			vi.mocked(userService.deleteUser).mockResolvedValue({ deletedCount: 1 });
+			vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
+			const { req, res, next } = mockReqResNext({ user: { ...fakeUser }, body: { currentPassword: 'digest' } });
+
+			await userController.deleteUser(req, res, next);
+
+			expect(userService.deleteUser).toHaveBeenCalledWith(fakeUser._id);
 			expect(next).not.toHaveBeenCalled();
 		});
 
@@ -1052,8 +1079,8 @@ describe('UserController', () => {
 			expect(req.session.githubOAuthState).toBeUndefined();
 		});
 
-		// Contract with the frontend: the state from GET /user/github/state, sent back unchanged in the callback, must log in
-		it('accepts the state returned by GET /user/github/state when the same session sends it back', async () => {
+		// Contract with the frontend: the state from POST /auth/github/state, sent back unchanged in the callback, must log in
+		it('accepts the state returned by POST /auth/github/state when the same session sends it back', async () => {
 			const issue = mockReqResNext();
 			userController.issueGithubState(issue.req, issue.res, issue.next);
 			const { state } = (issue.res.json as ReturnType<typeof vi.fn>).mock.calls[0][0] as { state: string };
@@ -1107,7 +1134,6 @@ describe('UserController', () => {
 			vi.mocked(userService.updateUser).mockResolvedValue({ ...fakeUser });
 
 			const { req, res, next } = mockReqResNext({
-				params: { userID: fakeUserId },
 				body: { currentPassword: 'current_pw', newPassword: 'brand_new_password' },
 				user: { ...fakeUser }
 			});
@@ -1132,7 +1158,6 @@ describe('UserController', () => {
 			vi.mocked(userService.updateUser).mockResolvedValue({ ...fakeUser });
 
 			const { req, res, next } = mockReqResNext({
-				params: { userID: fakeUserId },
 				body: { currentPassword: 'wrong_current', newPassword: 'brand_new_password' },
 				user: { ...fakeUser }
 			});
@@ -1150,26 +1175,8 @@ describe('UserController', () => {
 			expect(error.statusCode).toBe(401);
 		});
 
-		it('should call next with 403 AppError when userID does not match logged-in user', async () => {
-			const otherUserId = new ObjectId().toHexString();
-
+		it('should call next with 401 AppError when user is not authenticated', async () => {
 			const { req, res, next } = mockReqResNext({
-				params: { userID: otherUserId },
-				body: { currentPassword: 'current_pw', newPassword: 'brand_new_password' },
-				user: { ...fakeUser }
-			});
-
-			await userController.updateUser(req, res, next);
-
-			expect(next).toHaveBeenCalledTimes(1);
-			const error = next.mock.calls[0][0];
-			expect(error).toBeInstanceOf(AppError);
-			expect(error.statusCode).toBe(403);
-		});
-
-		it('should call next with 403 AppError when user is not authenticated', async () => {
-			const { req, res, next } = mockReqResNext({
-				params: { userID: fakeUserId },
 				body: { currentPassword: 'current_pw', newPassword: 'brand_new_password' },
 				user: null
 			});
@@ -1179,7 +1186,7 @@ describe('UserController', () => {
 			expect(next).toHaveBeenCalledTimes(1);
 			const error = next.mock.calls[0][0];
 			expect(error).toBeInstanceOf(AppError);
-			expect(error.statusCode).toBe(403);
+			expect(error.statusCode).toBe(401);
 		});
 	});
 });

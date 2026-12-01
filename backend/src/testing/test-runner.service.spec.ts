@@ -144,7 +144,7 @@ describe('test-runner.service', () => {
 		});
 
 		it('should return success result for scenario mode', async () => {
-			const req = createReq({ params: { scenarioId: '1', issueID: 'ISSUE-1' } });
+			const req = createReq({ params: { scenarioId: '1', storyId: 'ISSUE-1' } });
 			const story = mockStory();
 
 			const result = await executeTest(req, 'scenario', story as any);
@@ -246,7 +246,7 @@ describe('test-runner.service', () => {
 		});
 
 		it('should multiply parameters for scenarios with examples', async () => {
-			const req = createReq({ params: { scenarioId: '1', issueID: 'ISSUE-1' } });
+			const req = createReq({ params: { scenarioId: '1', storyId: 'ISSUE-1' } });
 			const story = mockStory({
 				scenarios: [{
 					scenario_id: 1,
@@ -270,7 +270,7 @@ describe('test-runner.service', () => {
 				browser: 'firefox',
 				stepWaitTime: 500
 			});
-			const req = createReq({ params: { scenarioId: '1', issueID: 'ISSUE-1' } });
+			const req = createReq({ params: { scenarioId: '1', storyId: 'ISSUE-1' } });
 			const story = mockStory();
 
 			await executeTest(req, 'scenario', story as any);
@@ -284,7 +284,7 @@ describe('test-runner.service', () => {
 			vi.mocked(repositoryService.getRepoSettingsById).mockResolvedValue({});
 			const req = createReq({
 				body: { repositoryId: VALID_ID, browser: 'webkit', stepWaitTime: 200 },
-				params: { scenarioId: '1', issueID: 'ISSUE-1' }
+				params: { scenarioId: '1', storyId: 'ISSUE-1' }
 			});
 			const story = mockStory();
 
@@ -296,7 +296,7 @@ describe('test-runner.service', () => {
 		});
 
 		it('should set tags for scenario mode', async () => {
-			const req = createReq({ params: { scenarioId: '1', issueID: 'ISSUE-42' } });
+			const req = createReq({ params: { scenarioId: '1', storyId: 'ISSUE-42' } });
 			const story = mockStory();
 
 			await executeTest(req, 'scenario', story as any);
@@ -320,7 +320,7 @@ describe('test-runner.service', () => {
 				activated: true,
 				emulator: 'iPhone 12'
 			});
-			const req = createReq({ params: { scenarioId: '1', issueID: 'ISSUE-1' } });
+			const req = createReq({ params: { scenarioId: '1', storyId: 'ISSUE-1' } });
 			const story = mockStory();
 
 			await executeTest(req, 'scenario', story as any);
@@ -336,7 +336,7 @@ describe('test-runner.service', () => {
 				width: 1920,
 				height: 1080
 			});
-			const req = createReq({ params: { scenarioId: '1', issueID: 'ISSUE-1' } });
+			const req = createReq({ params: { scenarioId: '1', storyId: 'ISSUE-1' } });
 			const story = mockStory();
 
 			await executeTest(req, 'scenario', story as any);
@@ -436,7 +436,7 @@ describe('test-runner.service', () => {
 		it('should apply headless mode in scenario mode too', async () => {
 			setPlatform('linux');
 			delete process.env.DISPLAY;
-			const req = createReq({ params: { scenarioId: '1', issueID: 'ISSUE-1' } });
+			const req = createReq({ params: { scenarioId: '1', storyId: 'ISSUE-1' } });
 
 			await executeTest(req, 'scenario', mockStory() as any);
 

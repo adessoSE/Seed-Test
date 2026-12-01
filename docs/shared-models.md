@@ -299,6 +299,10 @@ interface StoryStatus {
 
 `frontend/src/app/model/` holds one local copy, `Group.ts`, which duplicates the shared `Group` model. All other frontend code imports from `@seed-test/shared/models/*`. Prefer the shared import; delete the copy when touching it.
 
+## API response models
+
+Plain response interfaces, one file each in `shared/src/models/`: `GithubCallbackResponse`, `GithubStateResponse`, `MergeInitiateResponse`, `ResetResponse`, `GitHubIssueResponse`, `AiGenerationResponse`, `AiStatusResult`, `WorkgroupMember`, `WorkgroupResponse`. Frontend services import them; request body types are inferred from the Zod schemas (see below).
+
 ## Zod schemas (`shared/src/schemas/`)
 
 The request validation schemas are exported through the package root, `import { ... } from '@seed-test/shared'`. The backend applies them with `validate()`. One file per feature:
@@ -308,17 +312,16 @@ The request validation schemas are exported through the package root, `import { 
 | `shared.schemas.ts` | `stepTypeSchema`, `stepDefinitionSchema`, `stepDefinitionBackgroundSchema`, `multipleScenarioSchema` | Domain shapes reused by other schemas |
 | `background.schemas.ts` | `updateBackgroundSchema` | Background PUT |
 | `block.schemas.ts` | `saveBlockSchema`, `updateBlockSchema` | Block create and update |
-| `github.schemas.ts` | `submitIssueSchema` | GitHub issue submission |
+| `github.schemas.ts` | `submitIssueSchema`, type `GitHubIssueRequest` | GitHub issue submission |
 | `group.schemas.ts` | `createGroupSchema` | Group create |
 | `jira.schemas.ts` | `linkJiraSchema`, `jiraLoginSchema`, `updateXrayStatusSchema` | Jira link, login (`jiraAccountName` required only for basic auth), Xray status |
 | `logging.schemas.ts` | `logMessageSchema` | Frontend log endpoint |
 | `repository.schemas.ts` | `createRepositorySchema`, `updateSettingsSchema`, `transferOwnerSchema` | Repository create, settings, owner transfer |
 | `sanity.schemas.ts` | `sanityTestSchema` | Sanity test route |
-| `script.schemas.ts` | `scriptGroupSchema`, `scriptFeatureSchema` | Script runs |
 | `story.schemas.ts` | `createStorySchema`, `createScenarioSchema`, `setOneDriverSchema`, `updateStoryOrderSchema`, `resolveCommandSchema` | Story and scenario routes |
 | `testExecution.schemas.ts` | `runTestSchema`, `runTempGroupSchema` | Test execution routes |
-| `user.schemas.ts` | `loginSchema`, `registerSchema`, `forgotPasswordSchema`, `resetPasswordSchema`, `mergeGithubSchema`, `initiateMergeGithubSchema`, `updateUserSchema` | User routes |
-| `workgroup.schemas.ts` | `addMemberSchema`, `updateMemberSchema`, `removeMemberSchema` | Workgroup member routes |
+| `user.schemas.ts` | `loginSchema`, `registerSchema`, `forgotPasswordSchema`, `resetPasswordSchema`, `mergeGithubSchema`, `initiateMergeGithubSchema`, `updateUserSchema`, types `LoginRequest`, `ChangePasswordRequest` | User routes |
+| `workgroup.schemas.ts` | `addMemberSchema`, `updateMemberSchema` | Workgroup member routes |
 
 The directory listing is the source of truth for the exact set of files.
 

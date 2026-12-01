@@ -14,10 +14,10 @@ const SESSION_READ_RETRIES = 5;
 /** Pause between session-file read attempts. */
 const SESSION_READ_RETRY_MS = 500;
 
-/** How long GET /user/ may keep failing on network errors (backend restarting) before the run stops with an error. */
+/** How long GET /users/me may keep failing on network errors (backend restarting) before the run stops with an error. */
 const PROBE_TIMEOUT_MS = 90_000;
 
-/** Pause between GET /user/ attempts while the backend is unreachable. */
+/** Pause between GET /users/me attempts while the backend is unreachable. */
 const PROBE_RETRY_MS = 2_000;
 
 /** Shape of a Playwright storageState object (cookies plus per-origin localStorage). */
@@ -105,7 +105,7 @@ async function readSessionFile(): Promise<Session | undefined> {
 }
 
 /**
- * Checks a saved session against the backend with GET /user/.
+ * Checks a saved session against the backend with GET /users/me.
  * WHY: only a definite rejection (401/403) means the session is gone. Any other failure (connection refused or reset
  * while the backend restarts, a 5xx from a proxy) is retried, because registering a new user here would spend the
  * shared auth rate-limit budget for nothing.
@@ -120,7 +120,7 @@ async function probeSession(session: Session): Promise<'valid' | 'expired'> {
 		let lastFailure = '';
 		for (;;) {
 			try {
-				const response = await api.get(`${API_URL}/user/`);
+				const response = await api.get(`${API_URL}/users/me`);
 				if (response.status() === 200)
 					return 'valid';
 				if (response.status() === 401 || response.status() === 403)
@@ -130,7 +130,7 @@ async function probeSession(session: Session): Promise<'valid' | 'expired'> {
 				lastFailure = error instanceof Error ? error.message : String(error);
 			}
 			if (Date.now() >= deadline)
-				throw new Error(`global-setup: GET /user/ kept failing for ${PROBE_TIMEOUT_MS / 1000} s (${lastFailure}); backend down? No new user was registered.`);
+				throw new Error(`global-setup: GET /users/me kept failing for ${PROBE_TIMEOUT_MS / 1000} s (${lastFailure}); backend down? No new user was registered.`);
 			await sleep(PROBE_RETRY_MS);
 		}
 	} finally {
@@ -179,11 +179,11 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
 	const api = await request.newContext();
 	try {
 		// The frontend sends the SHA-256 digest, never the plaintext, to register and login
-		const register = await api.post(`${API_URL}/user/register`, { data: { email, password: sha256Hex(password) } });
+		const register = await api.post(`${API_URL}/users`, { data: { email, password: sha256Hex(password) } });
 		if (register.status() !== 201)
 			throw new Error(`global-setup: register failed with HTTP ${register.status()}: ${await register.text()}`);
 
-		const login = await api.post(`${API_URL}/user/login`, { data: { email, password: sha256Hex(password) } });
+		const login = await api.post(`${API_URL}/auth/login`, { data: { email, password: sha256Hex(password) } });
 		if (login.status() !== 200)
 			throw new Error(`global-setup: login failed with HTTP ${login.status()}: ${await login.text()}`);
 

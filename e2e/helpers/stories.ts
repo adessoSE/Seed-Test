@@ -28,7 +28,7 @@ export async function getScenarios(api: APIRequestContext, storyId: string): Pro
  * @returns The scenario as stored (with its numeric `scenario_id`).
  */
 export async function addScenario(api: APIRequestContext, storyId: string, name: string): Promise<ScenarioDto> {
-	const response = await api.post(`${API_URL}/story/${storyId}`, { data: { name } });
+	const response = await api.post(`${API_URL}/stories/${storyId}/scenarios`, { data: { name } });
 	await expectStatus(response, 201, 'addScenario');
 	const created = (await getScenarios(api, storyId)).find(scenario => scenario.name === name);
 	if (!created)
@@ -44,7 +44,7 @@ export async function addScenario(api: APIRequestContext, storyId: string, name:
  * @param storyId Story id.
  */
 export async function deleteStory(api: APIRequestContext, repoId: string, storyId: string): Promise<void> {
-	const response = await api.delete(`${API_URL}/story/${repoId}/${storyId}`);
+	const response = await api.delete(`${API_URL}/stories/${storyId}?repositoryId=${repoId}`);
 	if (response.status() !== 404)
-		await expectStatus(response, 200, 'deleteStory');
+		await expectStatus(response, 204, 'deleteStory');
 }

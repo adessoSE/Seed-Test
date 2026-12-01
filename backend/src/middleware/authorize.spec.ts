@@ -63,15 +63,13 @@ describe('authorizeRepo', () => {
 			params: { repo_id: 'not-an-oid' }
 		});
 		await authorizeRepo('repo_id')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(400);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400 }));
 	});
 
 	it('rejects with 400 when param is missing', async () => {
 		const { req, res, next } = mockReqResNext({ params: {} });
 		await authorizeRepo('repo_id')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(400);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400 }));
 	});
 
 	it('rejects with 401 when user is not authenticated', async () => {
@@ -80,7 +78,7 @@ describe('authorizeRepo', () => {
 			user: null
 		});
 		await authorizeRepo('repo_id')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(401);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 401 }));
 	});
 
 	it('allows repo owner through', async () => {
@@ -101,7 +99,7 @@ describe('authorizeRepo', () => {
 			user: { _id: otherUserId, email: 'stranger@test.de' }
 		});
 		await authorizeRepo('repo_id')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(403);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 	});
 
 	it('allows workgroup member with read access', async () => {
@@ -127,7 +125,7 @@ describe('authorizeRepo', () => {
 			user: { _id: otherUserId, email: 'member@test.de' }
 		});
 		await authorizeRepo('repo_id', { requireEdit: true })(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(403);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 	});
 
 	it('allows member WITH canEdit on requireEdit routes', async () => {
@@ -150,7 +148,7 @@ describe('authorizeRepo', () => {
 			user: { _id: otherUserId, email: 'member@test.de' }
 		});
 		await authorizeRepo('repo_id', { ownerOnly: true })(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(403);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 	});
 
 	it('returns 404 when repo does not exist', async () => {
@@ -159,7 +157,7 @@ describe('authorizeRepo', () => {
 			params: { repo_id: repoId.toHexString() }
 		});
 		await authorizeRepo('repo_id')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(404);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
 	});
 
 	it('reads repo ID from req.body with source: "body"', async () => {
@@ -190,8 +188,7 @@ describe('authorizeByStory', () => {
 			params: { story_id: 'not-valid' }
 		});
 		await authorizeByStory('story_id')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(400);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400 }));
 	});
 
 	it('resolves story → repo, then allows owner through', async () => {
@@ -211,7 +208,7 @@ describe('authorizeByStory', () => {
 			params: { story_id: storyId.toHexString() }
 		});
 		await authorizeByStory('story_id')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(404);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
 	});
 
 	it('reads story ID from req.body with source: "body"', async () => {
@@ -253,8 +250,7 @@ describe('authorizeByReport', () => {
 			params: { reportId: 'not-valid' }
 		});
 		await authorizeByReport('reportId')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(400);
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400 }));
 	});
 
 	it('rejects with 401 when user is not authenticated', async () => {
@@ -263,7 +259,7 @@ describe('authorizeByReport', () => {
 			user: null
 		});
 		await authorizeByReport('reportId')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(401);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 401 }));
 	});
 
 	it('returns 404 when report does not exist', async () => {
@@ -272,7 +268,7 @@ describe('authorizeByReport', () => {
 			params: { reportId: reportId.toHexString() }
 		});
 		await authorizeByReport('reportId')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(404);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
 	});
 
 
@@ -297,7 +293,7 @@ describe('authorizeByReport', () => {
 			user: { _id: otherUserId, email: 'stranger@test.de' }
 		});
 		await authorizeByReport('reportId')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(403);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 	});
 
 	it('supports name-based lookup with lookupBy: "name"', async () => {
@@ -324,7 +320,7 @@ describe('authorizeByReport', () => {
 			user: { _id: otherUserId, email: 'reader@test.de' }
 		});
 		await authorizeByReport('reportId', { requireEdit: true })(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(403);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 	});
 });
 
@@ -332,7 +328,7 @@ describe('authorizeByIssueKey', () => {
 	it('rejects with 400 when issue key is missing', async () => {
 		const { req, res, next } = mockReqResNext({ params: {} });
 		await authorizeByIssueKey('issue_key')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(400);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400 }));
 	});
 
 	it('rejects with 401 when user is not authenticated', async () => {
@@ -341,7 +337,7 @@ describe('authorizeByIssueKey', () => {
 			user: null
 		});
 		await authorizeByIssueKey('issue_key')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(401);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 401 }));
 	});
 
 	it('returns 404 when no story matches the issue key', async () => {
@@ -350,7 +346,7 @@ describe('authorizeByIssueKey', () => {
 			params: { issue_key: 'PROJ-999' }
 		});
 		await authorizeByIssueKey('issue_key')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(404);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
 	});
 
 
@@ -374,6 +370,6 @@ describe('authorizeByIssueKey', () => {
 			user: { _id: otherUserId, email: 'stranger@test.de' }
 		});
 		await authorizeByIssueKey('issue_key')(req, res, next);
-		expect(res.status).toHaveBeenCalledWith(403);
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
 	});
 });

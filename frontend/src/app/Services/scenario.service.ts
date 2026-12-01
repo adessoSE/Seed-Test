@@ -58,7 +58,7 @@ export class ScenarioService {
 	/* Updating scenario list */
 	public updateScenarioList(story_id: string, scenario_list: Scenario[]): Observable<Story> {
 		return this.http
-			.patch<Story>(this.apiService.apiServer + '/story/' + story_id, scenario_list, ApiService.getOptions())
+			.patch<Story>(this.apiService.apiServer + '/stories/' + story_id + '/scenarios', scenario_list, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));
@@ -72,16 +72,7 @@ export class ScenarioService {
 	addScenario(storyID: string, scenarioTitle: string): Observable<Scenario> {
 		const body = { 'name': scenarioTitle };
 		return this.http
-			.post<Scenario>(this.apiService.apiServer + '/story/' + storyID, body, ApiService.getOptions());
-	}
-	/**
-  * Add the First Scenario
-  * @param storyID
-  * @returns
-*/
-	public addFirstScenario(storyID: string): Observable<Scenario> {// not used ?
-		return this.http
-			.get<Scenario>(this.apiService.apiServer + '/mongo/scenario/add/' + storyID, ApiService.getOptions());// route doesn't exist
+			.post<Scenario>(this.apiService.apiServer + '/stories/' + storyID + '/scenarios', body, ApiService.getOptions());
 	}
 	/**
    * get's single Scenario
@@ -90,7 +81,7 @@ export class ScenarioService {
   */
 	getScenario(storyID: string, scenarioID: number): Observable<Scenario> {
 		return this.http
-			.get<Scenario>(this.apiService.apiServer + '/story/' + storyID + '/' + scenarioID, ApiService.getOptions());
+			.get<Scenario>(this.apiService.apiServer + '/stories/' + storyID + '/scenarios/' + scenarioID, ApiService.getOptions());
 	}
 	/**
     * Updates the scenario
@@ -100,7 +91,7 @@ export class ScenarioService {
   */
 	updateScenario(storyID: string, scenario: Scenario): Observable<Scenario> {
 		return this.http
-			.put<Scenario>(this.apiService.apiServer + '/story/' + storyID + '/' + scenario.scenario_id, scenario, ApiService.getOptions())
+			.put<Scenario>(this.apiService.apiServer + '/stories/' + storyID + '/scenarios/' + scenario.scenario_id, scenario, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));
@@ -111,20 +102,20 @@ export class ScenarioService {
     * @param scenario
     * @returns
   */
-	deleteScenario(storyID: string, scenario: Scenario, xrayEnabled: boolean): Observable<Story> {
+	deleteScenario(storyID: string, scenario: Scenario, xrayEnabled: boolean): Observable<void> {
 		if (xrayEnabled) {
 			const headers = new HttpHeaders()
 				.set('x-xray-enabled', xrayEnabled.toString())
 				.set('x-test-key', scenario.testKey!.toString());
 			const options = { headers: headers, ...ApiService.getOptions() };
 			return this.http
-				.delete<Story>(this.apiService.apiServer + '/story/scenario/' + storyID + '/' + scenario.scenario_id, options)
+				.delete<void>(this.apiService.apiServer + '/stories/' + storyID + '/scenarios/' + scenario.scenario_id, options)
 				.pipe(tap(() => {
 					//
 				}));
 		} else
 			return this.http
-				.delete<Story>(this.apiService.apiServer + '/story/scenario/' + storyID + '/' + scenario.scenario_id, ApiService.getOptions())
+				.delete<void>(this.apiService.apiServer + '/stories/' + storyID + '/scenarios/' + scenario.scenario_id, ApiService.getOptions())
 				.pipe(tap(() => {
 					//
 				}));

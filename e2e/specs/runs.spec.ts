@@ -42,7 +42,7 @@ async function pageWasNotReloaded(page: Page): Promise<boolean> {
  * report element alone hides whether the request was sent at all and fails only after the full timeout.
  * @param page Page to drive.
  * @param button Visible run button.
- * @param executePath Run route the frontend posts to, e.g. `/execute/Feature/<storyId>`.
+ * @param executePath Run route the frontend posts to, e.g. `/stories/<storyId>/runs`.
  */
 async function runAndWaitForReport(page: Page, button: Locator, executePath: string): Promise<void> {
 	const executed = page.waitForResponse(
@@ -70,7 +70,7 @@ test.describe('runs', () => {
 			await expect(stories.scenarioIcon(storyTitle, scenarioName)).toHaveClass(/(^|\s)undefined(\s|$)/);
 
 			await markPage(page);
-			await runAndWaitForReport(page, page.locator('#run_scenario').filter({ visible: true }), `/execute/Scenario/${storyId}/${scenario.scenario_id}`);
+			await runAndWaitForReport(page, page.locator('#run_scenario').filter({ visible: true }), `/stories/${storyId}/scenarios/${scenario.scenario_id}/runs`);
 
 			await expect(stories.scenarioIcon(storyTitle, scenarioName)).toHaveClass(/(^|\s)passed(\s|$)/);
 			expect(await pageWasNotReloaded(page)).toBe(true);
@@ -93,7 +93,7 @@ test.describe('runs', () => {
 			await expect(stories.scenarioIcon(storyTitle, scenarioName)).toHaveClass(/(^|\s)undefined(\s|$)/);
 
 			await markPage(page);
-			await runAndWaitForReport(page, page.locator('#run_scenario').filter({ visible: true }), `/execute/Scenario/${storyId}/${scenario.scenario_id}`);
+			await runAndWaitForReport(page, page.locator('#run_scenario').filter({ visible: true }), `/stories/${storyId}/scenarios/${scenario.scenario_id}/runs`);
 
 			await expect(stories.scenarioIcon(storyTitle, scenarioName)).toHaveClass(/(^|\s)notPassed(\s|$)/);
 			expect(await pageWasNotReloaded(page)).toBe(true);
@@ -119,7 +119,7 @@ test.describe('runs', () => {
 			await stories.expandStory(storyTitle);
 
 			await markPage(page);
-			await runAndWaitForReport(page, page.locator('#run_story').filter({ visible: true }), `/execute/Feature/${storyId}`);
+			await runAndWaitForReport(page, page.locator('#run_story').filter({ visible: true }), `/stories/${storyId}/runs`);
 			await expect.poll(() => getStoryStatus(api, storyId)).toBe(false);
 			expect((await getStory(api, storyId)).lastTestPassed).toBe(false);
 

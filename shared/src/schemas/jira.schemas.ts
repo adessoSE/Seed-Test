@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * POST /api/jira/link
+ * POST /api/v1/jira/link
  * Discriminated on jiraAuthMethod: Basic auth builds "user:password", so it needs the account name;
  * a Bearer token (PAT) identifies the user by itself, and the Bearer tab has no account-name field.
  * A missing jiraAuthMethod falls through to the Bearer branch, matching the controller default.
@@ -27,7 +27,7 @@ export const linkJiraSchema = z.preprocess(
 );
 
 /**
- * POST /api/jira/login (legacy route; the frontend no longer calls it)
+ * POST /api/v1/jira/login (legacy route; the frontend no longer calls it)
  * Same auth rule as linkJiraSchema: Basic needs the account name, Bearer does not.
  * A missing AuthMethod falls through to the Bearer branch, matching buildAuthString's default.
  */
@@ -51,7 +51,7 @@ export const jiraLoginSchema = z.preprocess(
 	])
 );
 
-/** PUT /api/jira/xray-status — frontend sends numeric IDs, coerce to string for URL construction */
+/** PUT /api/v1/jira/xray-status — frontend sends numeric IDs, coerce to string for URL construction */
 export const updateXrayStatusSchema = z.object({
 	testRunId: z.coerce.string().min(1, 'testRunId is required'),
 	stepId: z.coerce.string().min(1, 'stepId is required'),

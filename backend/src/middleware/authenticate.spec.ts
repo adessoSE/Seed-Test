@@ -30,7 +30,7 @@ describe('isAuthenticated middleware', () => {
 		isAuthenticated(req as any, res, next);
 
 		expect(next).toHaveBeenCalledOnce();
-		expect(res.status).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith();
 	});
 
 	it('should return 401 when user is not authenticated', () => {
@@ -40,8 +40,6 @@ describe('isAuthenticated middleware', () => {
 
 		isAuthenticated(req as any, res, next);
 
-		expect(next).not.toHaveBeenCalled();
-		expect(res.status).toHaveBeenCalledWith(401);
-		expect(res.json).toHaveBeenCalledWith({ error: 'Unauthorized: Please log in.' });
+		expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 401, code: 'UNAUTHORIZED', message: 'Unauthorized: Please log in.' }));
 	});
 });

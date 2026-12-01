@@ -18,22 +18,19 @@ import { logger } from '../logging.js';
 import { AppError } from '../helpers/AppError.js';
 
 
-// Helper function to extract common parameters
-function extractRunParams(req: Request): { repoId: string, repositoryName: string } {
-	const body = req.body as Record<string, unknown>;
-	let repoId: string | undefined;
-
-	// Try route param first, then body fields — treat empty strings as absent
-	const routeParam = param(req, 'repoID');
-	if (typeof routeParam === 'string' && routeParam) repoId = routeParam;
-	if (!repoId && typeof body.id === 'string' && body.id) repoId = body.id;
-	if (!repoId && typeof body.repoId === 'string' && body.repoId) repoId = body.repoId;
-	if (!repoId && typeof body.repositoryId === 'string' && body.repositoryId) repoId = body.repositoryId;
-
-	requireValidId(repoId, 'repository ID');
-	const repositoryName = body.repository as string; // Assuming this comes in the body for groups/temps
-
-	return { repoId: repoId!, repositoryName };
+/**
+ * Pins the repository ID that the runner and the report use to the repository that actually contains the story.
+ * The authorization middleware checked access to that repository, so a client-supplied body.repositoryId
+ * that differs would let the run read another repository's settings.
+ * @throws AppError (404) when no repository contains the story.
+ */
+async function pinRepositoryToStory(req: Request, storyId: string): Promise<string> {
+	const repo = await repositoryService.getRepoByStoryId(storyId);
+	if (!repo?._id)
+		throw AppError.notFound('Story not found in any repository');
+	const repoId = repo._id.toString();
+	(req.body as Record<string, unknown>).repositoryId = repoId;
+	return repoId;
 }
 
 /**
@@ -62,7 +59,7 @@ export async function handleReportResult(res: Response, reportResult: TestExecut
 		res.json({ htmlFile: htmlContent, reportId: report._id, report });
 	} catch (readError: unknown) {
 		logger.error(`Error reading HTML report: ${readError instanceof Error ? readError.message : String(readError)}`);
-		throw new AppError('Failed to read HTML report file.', 500, undefined, { data: { reportId: report._id } });
+		throw new AppError('Failed to read HTML report file.', 500, undefined, { details: { reportId: report._id } });
 	} finally {
 		// Clean up temporary files after a delay
 		const deletionTime = parseInt(process.env.REPORT_DELETION_TIME ?? '5') * 60000;
@@ -84,15 +81,13 @@ export async function handleReportResult(res: Response, reportResult: TestExecut
  */
 export async function runFeature(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, 'issueID'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 
 		const story = await storyService.getOneStory(storyId);
 		if (!story)
 			throw AppError.notFound('Story not found');
 
-		// TODO: Determine repoId if needed for global settings lookup
-		// Assuming req.body might contain repositoryId or we fetch it based on story?
-		const repoId = (req.body as Record<string, unknown>).repositoryId as string; // Adjust as needed
+		const repoId = await pinRepositoryToStory(req, storyId);
 		const parameters = { repositoryId: repoId, stories: [story] };
 
 		const reportResult = await testRunnerService.executeTest(req as unknown as ExecuteTestRequest, ExecutionMode.STORY, story);
@@ -108,7 +103,7 @@ export async function runFeature(req: Request, res: Response, next: NextFunction
  */
 export async function runScenario(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, 'issueID'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 		const scenarioId = param(req, 'scenarioId');
 
 		// Scenario ID is numeric in the model
@@ -122,8 +117,7 @@ export async function runScenario(req: Request, res: Response, next: NextFunctio
 		if (!story.scenarios.some(s => s.scenario_id === parseInt(scenarioId)))
 			throw AppError.notFound('Scenario not found in story');
 
-		// TODO: Determine repoId if needed
-		const repoId = (req.body as Record<string, unknown>).repositoryId as string;
+		const repoId = await pinRepositoryToStory(req, storyId);
 		const parameters = { repositoryId: repoId, stories: [story] };
 
 		const reportResult = await testRunnerService.executeTest(req as unknown as ExecuteTestRequest, ExecutionMode.SCENARIO, story);
@@ -140,8 +134,8 @@ export async function runScenario(req: Request, res: Response, next: NextFunctio
 export async function runGroup(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
 		// The predefined-group endpoint carries the repository ID in its URL, not its body.
-		const repoId = requireValidId(param(req, 'repoID'), 'repository ID');
-		const groupId = requireValidId(param(req, 'groupID'), 'group ID');
+		const repoId = requireValidId(param(req, 'repositoryId'), 'repository ID');
+		const groupId = requireValidId(param(req, 'groupId'), 'group ID');
 
 		(req.body as Record<string, unknown>).repositoryId = repoId;
 
@@ -236,9 +230,14 @@ export async function runGroup(req: Request, res: Response, next: NextFunction):
 export async function runTempGroup(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
 		const body = req.body as Record<string, unknown>;
-		const tempGroup = body.group as { member_stories?: Story[]; isSequential?: boolean; [key: string]: unknown } | undefined;
-		const repoInfo = extractRunParams(req); // Contains repoId and potentially repository name
-		const validStories = (tempGroup?.member_stories ?? []).filter((s: Story | null) => s !== null);
+		const tempGroup = body.group as { storyIds: string[]; isSequential?: boolean; name?: string };
+		const repoId = requireValidId(body.repositoryId as string | undefined, 'repository ID');
+
+		// Stories are loaded from the database, never taken from the request body: a client-supplied story
+		// object would run arbitrary steps, and a foreign ID would run another repository's story.
+		await storyService.assertStoriesInRepo(repoId, tempGroup.storyIds);
+		const loaded = await Promise.all(tempGroup.storyIds.map(id => storyService.getOneStory(id)));
+		const validStories = loaded.filter((s): s is Story => s !== null);
 
 		if (validStories.length === 0)
 			throw AppError.badRequest('No valid stories provided in the temporary group');
@@ -247,10 +246,10 @@ export async function runTempGroup(req: Request, res: Response, next: NextFuncti
 		fs.mkdirSync(path.join(process.cwd(), 'features', body.name as string), { recursive: true });
 
 		// name last: tempGroup.name must not override the directory created above
-		const parameters = { ...tempGroup, name: body.name, repositoryId: repoInfo.repoId, stories: validStories, repository: repoInfo.repositoryName };
+		const parameters = { ...tempGroup, name: body.name, repositoryId: repoId, stories: validStories, repository: body.repository };
 		let lastReportResult: TestExecutionResult | undefined;
 
-		if (tempGroup?.isSequential) 
+		if (tempGroup.isSequential) 
 			for (const story of validStories) 
 				lastReportResult = await testRunnerService.executeTest(req as unknown as ExecuteTestRequest, ExecutionMode.GROUP, story);
             

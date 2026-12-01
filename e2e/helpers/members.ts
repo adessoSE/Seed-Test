@@ -11,9 +11,11 @@ export interface MemberSession {
 	email: string;
 	/** Logged-in API context of the member. Its cookie jar is copied into the member's browser context. */
 	api: APIRequestContext;
+	/** Plaintext password; needed to confirm account deletion. */
+	password: string;
 }
 
-/** Workgroup member list returned by GET /workgroup/:id/members. */
+/** Workgroup member list returned by GET /repositories/:repositoryId/members. */
 export interface WorkgroupDto {
 	owner: { email: string };
 	member: { email: string; canEdit: boolean }[];
@@ -32,19 +34,19 @@ export async function registerAndLogin(): Promise<MemberSession> {
 	const api = await request.newContext({ storageState: { cookies: [], origins: [] } });
 	try {
 		// The frontend sends the SHA-256 digest, never the plaintext
-		const register = await api.post(`${API_URL}/user/register`, { data: { email, password: sha256Hex(password) } });
+		const register = await api.post(`${API_URL}/users`, { data: { email, password: sha256Hex(password) } });
 		if (register.status() !== 201)
 			throw new Error(`registerAndLogin: register failed with HTTP ${register.status()}: ${await register.text()}`);
 
 		// WHY: the session cookie is set by login, so the API context must log in before its storageState is usable in a browser
-		const login = await api.post(`${API_URL}/user/login`, { data: { email, password: sha256Hex(password) } });
+		const login = await api.post(`${API_URL}/auth/login`, { data: { email, password: sha256Hex(password) } });
 		if (login.status() !== 200)
 			throw new Error(`registerAndLogin: login failed with HTTP ${login.status()}: ${await login.text()}`);
 	} catch (error) {
 		await api.dispose();
 		throw error;
 	}
-	return { email, api };
+	return { email, password, api };
 }
 
 /**
@@ -101,7 +103,7 @@ export async function openMemberContext(
  * @returns The owner and the member list as stored on the server.
  */
 export async function getWorkgroup(api: APIRequestContext, repoId: string): Promise<WorkgroupDto> {
-	const response = await api.get(`${API_URL}/workgroup/${repoId}/members`);
+	const response = await api.get(`${API_URL}/repositories/${repoId}/members`);
 	if (response.status() !== 200)
 		throw new Error(`getWorkgroup failed: HTTP ${response.status()} ${await response.text()}`);
 	return (await response.json()) as WorkgroupDto;
@@ -111,9 +113,11 @@ export async function getWorkgroup(api: APIRequestContext, repoId: string): Prom
  * Deletes the account of the logged-in user. Irreversible: removes the user on the server.
  * WHY: members created by this spec remove themselves so no test user is left behind.
  * @param api Request context carrying the session cookie of the account to delete.
+ * @param password Plaintext password of that account (digested before sending).
  */
-export async function deleteOwnAccount(api: APIRequestContext): Promise<void> {
-	const response = await api.delete(`${API_URL}/user/`);
+export async function deleteOwnAccount(api: APIRequestContext, password: string): Promise<void> {
+	// currentPassword is the same SHA-256 digest the login sent
+	const response = await api.post(`${API_URL}/users/me/deletion`, { data: { currentPassword: sha256Hex(password) } });
 	if (!response.ok())
 		throw new Error(`deleteOwnAccount failed: HTTP ${response.status()} ${await response.text()}`);
 }

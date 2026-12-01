@@ -58,7 +58,7 @@ export class CreateCustomProjectComponent {
 			this.projectService.createRepository(title).subscribe({
 				next: resp => {
 					// The id is assigned by the backend; the form has no _id field to read it from
-					const id = resp.insertedId;
+					const id = resp._id;
 					const repo: RepositoryContainer = { _id: id, repoName: title, source: 'db' };
 					this.notify.info('', 'Project created');
 					this.projectService.addRepositoryToCache(repo);

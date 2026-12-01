@@ -2,7 +2,7 @@
 import { Block } from '@seed-test/shared/models/Block';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ApiService } from '../Services/api.service';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { catchError, tap } from 'rxjs/operators';
 import { Story } from '@seed-test/shared/models/Story';
 import { StepType } from '@seed-test/shared/models/StepType';
@@ -138,8 +138,8 @@ export class BlockService {
   * @returns
   */
 	getBlocks(repoId: string): Observable<Block[]> {
-		const str = this.apiService.apiServer + '/block/getBlocks/' + repoId;
-		return this.http.get<Block[]>(str, ApiService.getOptions())
+		const str = this.apiService.apiServer + '/blocks';
+		return this.http.get<Block[]>(str, { ...ApiService.getOptions(), params: new HttpParams().set('repositoryId', repoId) })
 			.pipe(tap(_ => {
 				//
 			}),
@@ -153,7 +153,7 @@ export class BlockService {
   */
 	updateBlock(block: Block): Observable<Block> {
 		return this.http
-			.put<Block>(this.apiService.apiServer + '/block/' + block._id, block, ApiService.getOptions())
+			.put<Block>(this.apiService.apiServer + '/blocks/' + block._id, block, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}),
@@ -165,8 +165,8 @@ export class BlockService {
   * @returns
   */
 	deleteBlock(blockId: string) {
-		const str = this.apiService.apiServer + '/block/' + blockId;
-		return this.http.delete<Block>(str, ApiService.getOptions())
+		const str = this.apiService.apiServer + '/blocks/' + blockId;
+		return this.http.delete<void>(str, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}),
@@ -179,7 +179,7 @@ export class BlockService {
   */
 	saveBlock(block: Block) {
 		return this.http
-			.post<Block>(this.apiService.apiServer + '/block/', block, ApiService.getOptions())
+			.post<{ _id: string }>(this.apiService.apiServer + '/blocks', block, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));
@@ -209,7 +209,7 @@ export class BlockService {
      */
 	editBlock(block: Block) {
 		return this.http
-			.put<Block>(this.apiService.apiServer + '/block/' + block._id, block, ApiService.getOptions())
+			.put<Block>(this.apiService.apiServer + '/blocks/' + block._id, block, ApiService.getOptions())
 			.pipe(tap(),
 				catchError(this.apiService.handleError)
 			);

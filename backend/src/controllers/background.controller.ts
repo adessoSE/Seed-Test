@@ -11,7 +11,7 @@ import { type Background } from '@seed-test/shared/models/Background.js';
  */
 export async function updateBackground(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, 'storyID'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 
 		const backgroundData = req.body as Background;
 
@@ -32,13 +32,13 @@ export async function updateBackground(req: Request, res: Response, next: NextFu
  */
 export async function deleteBackground(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, 'storyID'), 'story ID');
+		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
 
 		await storyService.deleteBackground(storyId);
 		// Trigger feature file update after successful DB update
 		await featureFileService.updateFeatureFile(storyId);
 
-		res.status(200).json({}); // Send back an empty object or success message
+		res.status(204).send();
 	} catch (error) {
 		next(error); // Pass error to the central handler
 	}

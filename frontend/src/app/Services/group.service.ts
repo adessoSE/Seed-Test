@@ -5,6 +5,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 
 import { Group } from '@seed-test/shared/models/Group';
 import type { RepositoryContainer } from '@seed-test/shared/models/RepositoryContainer';
+import type { RunTempGroupRequest } from '@seed-test/shared/schemas/testExecution.schemas';
 import { ActionTrigger } from './action-trigger';
 
 /** Payload for creating a custom group via the signal */
@@ -31,14 +32,6 @@ interface GroupExecutionParams {
 	source: string;
 }
 
-/** Parameters for running a temporary group */
-interface TempGroupParams {
-	id?: string | null;
-	repositoryId?: string | null;
-	repository: string | null;
-	source: string | null;
-	group: Record<string, unknown>;
-}
 
 /**
  * Service for communication between group component and the backend
@@ -83,7 +76,7 @@ export class GroupService {
   */
 	getGroups(repoId: string): Observable<Group[]> {
 		return this.http
-			.get<Group[]>(this.apiService.apiServer + '/group/' + repoId, ApiService.getOptions());
+			.get<Group[]>(this.apiService.apiServer + '/repositories/' + repoId + '/groups', ApiService.getOptions());
 	}
 	/**
     * Delete a group
@@ -93,7 +86,7 @@ export class GroupService {
   */
 	deleteGroup(repoId: string, groupId: string) {
 		return this.http
-			.delete(this.apiService.apiServer + '/group/' + repoId + '/' + groupId, ApiService.getOptions());
+			.delete(this.apiService.apiServer + '/repositories/' + repoId + '/groups/' + groupId, ApiService.getOptions());
 	}
 	/**
     * Update a group
@@ -104,7 +97,7 @@ export class GroupService {
   */
 	updateGroup(repoId: string, groupId: string, updatedGroup: Group): Observable<Group> {
 		return this.http
-			.put<Group>(this.apiService.apiServer + '/group/' + repoId + '/' + groupId, updatedGroup, ApiService.getOptions());
+			.put<Group>(this.apiService.apiServer + '/repositories/' + repoId + '/groups/' + groupId, updatedGroup, ApiService.getOptions());
 	}
 	/**
     * Create a group
@@ -116,11 +109,11 @@ export class GroupService {
   */
 	createGroup(title: string, repoId: string, member_stories: string[], isSequential: boolean): Observable<Group> {
 		return this.http
-			.post<Group>(this.apiService.apiServer + '/group/' + repoId, { 'name': title, 'member_stories': member_stories, 'sequence': isSequential }, ApiService.getOptions());
+			.post<Group>(this.apiService.apiServer + '/repositories/' + repoId + '/groups', { 'name': title, 'member_stories': member_stories, 'sequence': isSequential }, ApiService.getOptions());
 	}
 	updateGroupsArray(repoId: string, groupsArray: Group[]) {
 		return this.http
-			.put(this.apiService.apiServer + '/group/' + repoId, groupsArray, ApiService.getOptions());
+			.put(this.apiService.apiServer + '/repositories/' + repoId + '/groups', groupsArray, ApiService.getOptions());
 	}
 	/**
     * Whether another group already uses this name
@@ -142,15 +135,15 @@ export class GroupService {
 	runGroup(repoID: string, groupID: string, params: GroupExecutionParams) {
 		const timeout = 6000000;
 		return this.http
-			.post(this.apiService.apiServer + '/execute/Group/' + repoID + '/' + groupID, params, { withCredentials: true, headers: new HttpHeaders({ timeout: `${timeout}` }) });
+			.post(this.apiService.apiServer + '/repositories/' + repoID + '/groups/' + groupID + '/runs', params, { withCredentials: true, headers: new HttpHeaders({ timeout: `${timeout}` }) });
 	}
 
 	/*
   * Running a temporary group with precondition storys
   */
-	runTempGroup(params: TempGroupParams): Observable<unknown> {
+	runTempGroup(params: RunTempGroupRequest): Observable<unknown> {
 		const timeout = 6000000;
 		return this.http
-			.post(this.apiService.apiServer + '/execute/TempGroup', params, { withCredentials: true, headers: new HttpHeaders({ timeout: `${timeout}` }) });
+			.post(this.apiService.apiServer + '/temporary-group-runs', params, { withCredentials: true, headers: new HttpHeaders({ timeout: `${timeout}` }) });
 	}
 }

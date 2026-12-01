@@ -13,7 +13,7 @@ export interface StoredStep {
 	values: string[];
 }
 
-/** One report entry of GET /report/history/:storyId (only the fields the suite reads). */
+/** One report entry of GET /reports?storyId= (only the fields the suite reads). */
 export interface ReportEntry {
 	_id: string;
 	reportName: string;
@@ -21,7 +21,7 @@ export interface ReportEntry {
 	scenariosTested: { failed: number; [key: string]: unknown };
 }
 
-/** Body of GET /report/history/:storyId. */
+/** Body of GET /reports?storyId=. */
 export interface ReportHistory {
 	storyReports: ReportEntry[];
 	scenarioReports: ReportEntry[];
@@ -40,7 +40,7 @@ interface AdmZipLike {
  * @returns Story, scenario and group reports as the API lists them.
  */
 export async function getReportHistory(api: APIRequestContext, storyId: string): Promise<ReportHistory> {
-	const response = await api.get(`${API_URL}/report/history/${storyId}`);
+	const response = await api.get(`${API_URL}/reports?storyId=${storyId}`);
 	if (response.status() !== 200)
 		throw new Error(`getReportHistory failed: HTTP ${response.status()} ${await response.text()}`);
 	return (await response.json()) as ReportHistory;

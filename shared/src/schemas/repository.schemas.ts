@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** POST /api/repository/ */
+/** POST /api/v1/repository/ */
 export const createRepositorySchema = z.object({
 	name: z.string().min(1, 'Repository name is required')
 });
@@ -19,7 +19,7 @@ const aiConfigSchema = z.object({
 	jsonConversion: aiProviderConfigSchema.optional()
 });
 
-/** PUT /api/repository/settings/:repo_id */
+/** PUT /api/v1/repository/settings/:repo_id */
 export const updateSettingsSchema = z.object({
 	repoName: z.string().min(1).optional(),
 	settings: z.object({
@@ -40,7 +40,7 @@ export const updateSettingsSchema = z.object({
 // the AI job needs the nested providers and crashed with a TypeError on the flat shape.
 const NESTED_AI_CONFIG_MESSAGE = 'aiConfig must contain textPreparation and jsonConversion; the legacy flat format is not supported';
 
-/** POST /api/story/:story_id/generate-scenarios */
+/** POST /api/v1/story/:story_id/generate-scenarios */
 export const generateAiScenariosSchema = z.object({
 	aiConfig: z.object({
 		textPreparation: z.object(aiProviderConfigSchema.shape, { error: NESTED_AI_CONFIG_MESSAGE }),
@@ -48,7 +48,7 @@ export const generateAiScenariosSchema = z.object({
 	}, { error: 'AI configuration is missing.' })
 });
 
-/** PUT /api/repository/owner/:repo_id */
+/** PUT /api/v1/repository/owner/:repo_id */
 export const transferOwnerSchema = z.object({
 	email: z.string().email()
 });

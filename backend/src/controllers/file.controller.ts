@@ -6,14 +6,14 @@ import { AppError } from '../helpers/AppError.js';
 
 /**
  * Handles the upload of a single file to a repository.
- * Expects 'repoId' in params and the file in 'req.file'.
+ * Expects 'repositoryId' in params and the file in 'req.file'.
  */
 export async function fileUpload(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
 		if (!req.file)
 			throw AppError.badRequest('No file uploaded.');
 
-		const repoId = requireValidId(param(req, 'repoId'), 'repository ID');
+		const repoId = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		// The file service handles GridFS upload
 		const fileMetadata = await fileService.fileUpload(
@@ -30,11 +30,11 @@ export async function fileUpload(req: Request, res: Response, next: NextFunction
 
 /**
  * Retrieves a list of all files associated with a repository.
- * Expects 'repoId' in params.
+ * Expects 'repositoryId' in params.
  */
 export async function getFileList(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repoId = requireValidId(param(req, 'repoId'), 'repository ID');
+		const repoId = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		const files = await fileService.getFileList(repoId);
 		res.status(200).json(files);
@@ -50,10 +50,10 @@ export async function getFileList(req: Request, res: Response, next: NextFunctio
 export async function deleteFile(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
 		const fileId = requireValidId(param(req, 'fileId'), 'file ID');
-		const repoId = requireValidId(param(req, 'repoId'), 'repository ID');
+		const repoId = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		await fileService.deleteFile(fileId, repoId);
-		res.status(200).json({ message: 'File deleted successfully' });
+		res.status(204).send();
 	} catch (error) {
 		next(error);
 	}

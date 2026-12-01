@@ -45,7 +45,7 @@ describe('passport local strategy', () => {
 
 		const done = await runLocalStrategy({ _id: 'u1', password: stored, transitioned: false }, sha256Hex('legacyPassword'));
 
-		expect(done).toHaveBeenCalledWith(null, false, { message: 'Password incorrect', code: 'LEGACY_PASSWORD' });
+		expect(done).toHaveBeenCalledWith(null, false, { message: 'Invalid email or password', code: 'LEGACY_PASSWORD' });
 	});
 
 	// Regression: transitioned === true is not proof of the digest format. An account migrated by the old login
@@ -55,7 +55,7 @@ describe('passport local strategy', () => {
 
 		const done = await runLocalStrategy({ _id: 'u1', password: stored, transitioned: true }, sha256Hex('legacyPassword'));
 
-		expect(done).toHaveBeenCalledWith(null, false, { message: 'Password incorrect', code: 'LEGACY_PASSWORD' });
+		expect(done).toHaveBeenCalledWith(null, false, { message: 'Invalid email or password', code: 'LEGACY_PASSWORD' });
 	});
 
 	it('does not flag a hashVersion 2 account on a wrong password', async () => {
@@ -63,7 +63,7 @@ describe('passport local strategy', () => {
 
 		const done = await runLocalStrategy({ _id: 'u1', password: stored, transitioned: true, hashVersion: 2 }, sha256Hex('wrongPassword'));
 
-		expect(done).toHaveBeenCalledWith(null, false, { message: 'Password incorrect' });
+		expect(done).toHaveBeenCalledWith(null, false, { message: 'Invalid email or password' });
 	});
 
 	it('accepts the plaintext password of a legacy account (fallback request)', async () => {
@@ -73,5 +73,16 @@ describe('passport local strategy', () => {
 		const done = await runLocalStrategy(storedUser, 'legacyPassword');
 
 		expect(done).toHaveBeenCalledWith(null, storedUser);
+	});
+
+	// Regression: an unknown e-mail used to answer with its own text, which let anyone probe registered e-mails
+	it('answers an unknown e-mail with the same text as a wrong password', async () => {
+		const stored = await bcrypt.hash(sha256Hex('rightPassword'), 4);
+
+		const unknown = await runLocalStrategy(null, sha256Hex('anything'));
+		const wrong = await runLocalStrategy({ _id: 'u1', password: stored, hashVersion: 2 }, sha256Hex('wrongPassword'));
+
+		expect(unknown).toHaveBeenCalledWith(null, false, { message: 'Invalid email or password' });
+		expect(wrong.mock.calls[0]).toEqual(unknown.mock.calls[0]);
 	});
 });

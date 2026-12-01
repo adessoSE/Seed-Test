@@ -61,7 +61,7 @@ export async function regenerateReport(req: Request, res: Response, next: NextFu
  */
 export async function getReportHistory(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const storyId = requireValidId(param(req, 'storyId'), 'story ID');
+		const storyId = requireValidId(req.query.storyId as string | undefined, 'story ID');
 		const reportContainer = await reportService.getReportHistory(storyId);
 		res.status(200).json(reportContainer);
 	} catch (error) {
@@ -77,7 +77,7 @@ export async function deleteReport(req: Request, res: Response, next: NextFuncti
 		const reportId = requireValidId(param(req, 'reportId'), 'report ID');
 
 		await reportService.deleteReport(reportId);
-		res.status(200).json({ message: 'Report deleted successfully' });
+		res.status(204).send();
 	} catch (error) {
 		next(error);
 	}
@@ -101,7 +101,7 @@ export async function unsaveReport(req: Request, res: Response, next: NextFuncti
 		const reportId = requireValidId(param(req, 'reportId'), 'report ID');
 
 		await reportService.setIsSavedTestReport(reportId, false);
-		res.status(200).json({ message: 'Report marked as unsaved.' });
+		res.status(204).send();
 	} catch (error) {
 		next(error);
 	}

@@ -1,6 +1,6 @@
 // src/routes/group.routes.spec.ts
 //
-// Regression guard for group payload validation: PUT /group/:repo_id/:group_id and PUT /group/:repo_id
+// Regression guard for group payload validation: PUT /repositories/:repositoryId/groups/:groupId and PUT /repositories/:repositoryId/groups
 // used to pass unvalidated bodies to the controller, so a null or non-array body crashed it with a
 // TypeError (HTTP 500). Each mutating route with a body must run validate() before its controller.
 
@@ -51,16 +51,16 @@ describe('group schemas', () => {
 });
 
 describe('group router — body validation', () => {
-	it('validates the body of PUT /:repo_id/:group_id before the controller', () => {
+	it('validates the body of PUT /:groupId before the controller', () => {
 		// canEdit + validate + controller
-		expect(handlerCount('put', '/:repo_id/:group_id')).toBe(3);
+		expect(handlerCount('put', '/:groupId')).toBe(3);
 	});
 
-	it('validates the body of PUT /:repo_id before the controller', () => {
-		expect(handlerCount('put', '/:repo_id')).toBe(3);
+	it('validates the body of PUT / before the controller', () => {
+		expect(handlerCount('put', '/')).toBe(3);
 	});
 
-	it('validates the body of POST /:repo_id before the controller', () => {
-		expect(handlerCount('post', '/:repo_id')).toBe(3);
+	it('validates the body of POST / before the controller', () => {
+		expect(handlerCount('post', '/')).toBe(3);
 	});
 });

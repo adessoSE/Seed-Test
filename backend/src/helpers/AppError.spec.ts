@@ -16,9 +16,9 @@ describe('AppError', () => {
 		expect(err.code).toBe('INTERNAL');
 	});
 
-	it('should leave code undefined when not provided', () => {
-		const err = new AppError('no code', 400);
-		expect(err.code).toBeUndefined();
+	it('should derive the code from the status when not provided', () => {
+		expect(new AppError('no code', 400).code).toBe('BAD_REQUEST');
+		expect(new AppError('boom', 500).code).toBe('INTERNAL_ERROR');
 	});
 
 	describe('static factory methods', () => {
@@ -78,24 +78,24 @@ describe('AppError', () => {
 		});
 	});
 
-	describe('data property', () => {
+	describe('details property', () => {
 		it('carries structured data through the constructor', () => {
 			const err = new AppError('Validation failed', 400, 'VALIDATION', {
-				data: { field: 'email', reason: 'invalid format' }
+				details: { field: 'email', reason: 'invalid format' }
 			});
-			expect(err.data).toEqual({ field: 'email', reason: 'invalid format' });
+			expect(err.details).toEqual({ field: 'email', reason: 'invalid format' });
 		});
 
 		it('is undefined when not provided', () => {
 			const err = new AppError('Plain error', 400);
-			expect(err.data).toBeUndefined();
+			expect(err.details).toBeUndefined();
 		});
 
 		it('is available on factory-created errors', () => {
 			const err = AppError.badRequest('Bad input', 'VALIDATION', {
-				data: { missing: ['name', 'email'] }
+				details: { missing: ['name', 'email'] }
 			});
-			expect(err.data).toEqual({ missing: ['name', 'email'] });
+			expect(err.details).toEqual({ missing: ['name', 'email'] });
 		});
 	});
 });

@@ -36,7 +36,6 @@ jobs:
           SESSION_SECRET_FROM_WORKFLOW: ${{ secrets.SESSION_SECRET }}
 
           # Frontend Variables
-          API_SERVER_FROM_WORKFLOW: ${{ secrets.API_SERVER }}
           G_CLIENT_ID_FROM_WORKFLOW: ${{ secrets.G_CLIENT_ID }}
           VERSION_FROM_WORKFLOW: "SET"
 

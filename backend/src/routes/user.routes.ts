@@ -1,27 +1,11 @@
 import express from 'express';
-import rateLimit from 'express-rate-limit';
 import * as userController from '../controllers/user.controller.js';
 import { isAuthenticated } from '../middleware/authenticate.js';
 import { validate } from '../middleware/validate.js';
-import { loginSchema, registerSchema, forgotPasswordSchema, resetPasswordSchema, mergeGithubSchema, updateUserSchema, initiateMergeGithubSchema } from '@seed-test/shared/schemas/user.schemas.js';
+import { createAuthLimiter } from '../middleware/authLimiter.js';
+import { loginSchema, registerSchema, forgotPasswordSchema, resetPasswordSchema, mergeGithubSchema, updateUserSchema, initiateMergeGithubSchema, deleteUserSchema } from '@seed-test/shared/schemas/user.schemas.js';
 
 const router = express.Router();
-
-/**
- * Builds a limiter with the same window and budget for every call. Each call creates its own store,
- * so limiters built here do not share a counter.
- */
-function createAuthLimiter() {
-	return rateLimit({
-		windowMs: 15 * 60 * 1000, // 15 minutes
-		max: 20, // max 20 attempts per window
-		standardHeaders: true,
-		legacyHeaders: false,
-		message: { error: 'Too many requests. Please try again later.' },
-		// Express 5 can yield undefined req.ip on destroyed connections
-		validate: { ip: false }
-	});
-}
 
 // WHY separate buckets: a flood of failed logins or resets must not lock out a signed-in user from
 // changing a password or deleting the account, and the reverse must not happen either.
@@ -38,94 +22,94 @@ const mergeInitiateLimiter = createAuthLimiter();
 // --- Authentication Routes ---
 
 /**
- * @route   POST /api/user/login
+ * @route   POST /api/v1/auth/login
  * @desc    Logs in a user with email/password
  * @access  Public
  */
-router.post('/login', authLimiter, validate(loginSchema), userController.login);
+router.post('/auth/login', authLimiter, validate(loginSchema), userController.login);
 
 /**
- * @route   POST /api/user/register
+ * @route   POST /api/v1/users
  * @desc    Registers a new user
  * @access  Public
  */
-router.post('/register', authLimiter, validate(registerSchema), userController.register);
+router.post('/users', authLimiter, validate(registerSchema), userController.register);
 
 /**
- * @route   GET /api/user/logout
+ * @route   POST /api/v1/auth/logout
  * @desc    Logs out the current user
  * @access  Private (requires session)
  */
-router.get('/logout', userController.logout);
+router.post('/auth/logout', userController.logout);
 
 // --- Password Reset Routes ---
 
 /**
- * @route   POST /api/user/resetpassword
+ * @route   POST /api/v1/password-resets
  * @desc    Requests a password reset email
  * @access  Public
  */
-router.post('/resetpassword', authLimiter, validate(forgotPasswordSchema), userController.forgotPassword);
+router.post('/password-resets', authLimiter, validate(forgotPasswordSchema), userController.forgotPassword);
 
 /**
- * @route   PATCH /api/user/reset
+ * @route   PATCH /api/v1/password-resets
  * @desc    Resets the password using a UUID
  * @access  Public
  */
-router.patch('/reset', authLimiter, validate(resetPasswordSchema), userController.resetPassword);
+router.patch('/password-resets', authLimiter, validate(resetPasswordSchema), userController.resetPassword);
 
 // --- GitHub OAuth Routes ---
 
 /**
- * @route   GET /api/user/github/state
+ * @route   POST /api/v1/auth/github/state
  * @desc    Issues the OAuth state (CSRF nonce) stored in the session; the frontend passes it to GitHub
  * @access  Public
  */
-router.get('/github/state', userController.issueGithubState);
+router.post('/auth/github/state', userController.issueGithubState);
 
 /**
- * @route   GET /api/user/callback
- * @desc    GitHub OAuth callback URL (requires the state issued by /github/state)
+ * @route   GET /api/v1/auth/github/callback
+ * @desc    GitHub OAuth callback URL (requires the state issued by POST /auth/github/state)
  * @access  Public
  */
-router.get('/callback', userController.githubCallback);
+router.get('/auth/github/callback', userController.githubCallback);
 
 /**
- * @route   POST /api/user/mergeGithub/initiate
+ * @route   POST /api/v1/users/me/github-merges/initiation
  * @desc    Initiate GitHub merge — proves ownership of target Seed account
  * @access  Private
  */
-router.post('/mergeGithub/initiate', mergeInitiateLimiter, isAuthenticated, validate(initiateMergeGithubSchema), userController.initiateMergeGithub);
+router.post('/users/me/github-merges/initiation', mergeInitiateLimiter, isAuthenticated, validate(initiateMergeGithubSchema), userController.initiateMergeGithub);
 
 /**
- * @route   POST /api/user/mergeGithub
+ * @route   POST /api/v1/users/me/github-merges
  * @desc    Complete GitHub merge — verifies merge-intent token and merges verified GitHub identity
  * @access  Private
  */
-router.post('/mergeGithub', isAuthenticated, validate(mergeGithubSchema), userController.mergeGithub);
+router.post('/users/me/github-merges', isAuthenticated, validate(mergeGithubSchema), userController.mergeGithub);
 
 // --- User Management Routes ---
 
 /**
- * @route   GET /api/user/
+ * @route   GET /api/v1/users/me
  * @desc    Get the logged-in user's data
  * @access  Private
  */
-router.get('/', isAuthenticated, userController.getUser);
+router.get('/users/me', isAuthenticated, userController.getUser);
 
 /**
- * @route   DELETE /api/user/
- * @desc    Delete the logged-in user's account
+ * @route   POST /api/v1/users/me/deletion
+ * @desc    Delete the logged-in user's account (POST, not DELETE: the body carries currentPassword; responds 204)
  * @access  Private
  */
-router.delete('/', passwordLimiter, isAuthenticated, userController.deleteUser);
+router.post('/users/me/deletion', passwordLimiter, isAuthenticated, validate(deleteUserSchema), userController.deleteUser);
 
 /**
- * @route   POST /api/user/update/:userID
+ * @route   PATCH /api/v1/users/me
  * @desc    Change the logged-in user's password (current password required). Uses the password limiter
  *          so the current-password check cannot be brute-forced.
  * @access  Private
  */
-router.post('/update/:userID', passwordLimiter, isAuthenticated, validate(updateUserSchema), userController.updateUser);
+router.patch('/users/me', passwordLimiter, isAuthenticated, validate(updateUserSchema), userController.updateUser);
 
 export default router;

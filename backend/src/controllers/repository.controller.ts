@@ -88,7 +88,7 @@ export async function createRepository(req: Request, res: Response, next: NextFu
 			throw AppError.badRequest('Repository name is required');
 
 		const insertedId = await repositoryService.createRepo(user._id!.toString(), name);
-		res.status(201).json({ insertedId });
+		res.status(201).json({ _id: insertedId });
 	} catch (error) {
 		// Duplicate repository name — return 409 Conflict instead of generic 500
 		if (error instanceof Error && error.message.includes('already own a repository'))
@@ -103,7 +103,7 @@ export async function createRepository(req: Request, res: Response, next: NextFu
  */
 export async function updateRepositorySettings(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		const { repoName, settings, aiConfig } = req.body as { repoName?: string; settings?: Record<string, unknown>; aiConfig?: AiConfig };
 
@@ -120,7 +120,7 @@ export async function updateRepositorySettings(req: Request, res: Response, next
  */
 export async function getRepositorySettings(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		const settings = await repositoryService.getRepoSettingsById(repo_id);
 		res.status(200).json(settings);
@@ -134,7 +134,7 @@ export async function getRepositorySettings(req: Request, res: Response, next: N
  */
 export async function getRepositoryAiConfig(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
 
 		const aiConfig = await repositoryService.getRepoAiConfigById(repo_id);
 		res.status(200).json(aiConfig);
@@ -148,7 +148,7 @@ export async function getRepositoryAiConfig(req: Request, res: Response, next: N
  */
 export async function updateRepositoryOwner(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
 		const user = req.user as User;
 
 		const newOwner = await userService.getUserByEmail((req.body as Record<string, unknown>).email as string);
@@ -167,11 +167,16 @@ export async function updateRepositoryOwner(req: Request, res: Response, next: N
  */
 export async function deleteRepository(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repo_id = requireValidId(param(req, 'repo_id'), 'repository ID');
+		const repo_id = requireValidId(param(req, 'repositoryId'), 'repository ID');
 		const user = req.user as User;
 
 		const result = await repositoryService.deleteRepository(repo_id, user._id!.toString());
-		res.status(200).json(result);
+		// CASE 1: repository deleted, nothing to return
+		if (result.status === 'deleted')
+			res.status(204).send();
+		// CASE 2: ownership was transferred to a workgroup member instead; the client needs the new owner
+		else
+			res.status(200).json(result);
 	} catch (error) {
 		next(error);
 	}

@@ -55,7 +55,7 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/v1/health"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -70,7 +70,7 @@ services:
     container_name: "Seed-frontend"
     restart: on-failure
     environment:
-      API_SERVER: http://localhost:8080/api
+      API_SERVER: http://localhost:8080/api/v1
     depends_on:
       backend:
         condition: service_healthy

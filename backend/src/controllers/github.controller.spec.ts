@@ -52,6 +52,7 @@ function createRes(): Response {
 	const res = {} as Response;
 	res.status = vi.fn().mockReturnValue(res);
 	res.json = vi.fn().mockReturnValue(res);
+	res.send = vi.fn().mockReturnValue(res);
 	return res;
 }
 
@@ -187,7 +188,7 @@ describe('GithubController', () => {
 			expect(fetch).not.toHaveBeenCalled();
 		});
 
-		it('forwards GitHub error status when API returns non-ok response', async () => {
+		it('wraps the GitHub error as a 502 when API returns non-ok response', async () => {
 			const errorData = { message: 'Validation Failed' };
 			vi.mocked(fetch).mockResolvedValue(mockFetchResponse({
 				ok: false,
@@ -198,10 +199,12 @@ describe('GithubController', () => {
 			const req = createReq({ body: { title: 'Bad issue' } });
 			await controller.submitIssue(req, res, next);
 
-			// Controller forwards GitHub's status code directly to the client
-			expect(res.status).toHaveBeenCalledWith(422);
-			expect(res.json).toHaveBeenCalledWith(errorData);
-			expect(next).not.toHaveBeenCalled();
+			// GitHub's body is wrapped into the one error shape; its status travels as details
+			const error = next.mock.calls[0][0] as AppError;
+			expect(error.statusCode).toBe(502);
+			expect(error.message).toBe('Validation Failed');
+			expect(error.details).toEqual({ upstreamStatus: 422, upstream: errorData });
+			expect(res.status).not.toHaveBeenCalled();
 		});
 	});
 
@@ -220,8 +223,8 @@ describe('GithubController', () => {
 			await controller.disconnectGithub(req, res, next);
 
 			expect(mockedExternalAccountService.disconnectGithub).toHaveBeenCalledWith(new ObjectId(VALID_ID));
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({ message: 'GitHub account disconnected successfully.' });
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
 			expect(next).not.toHaveBeenCalled();
 		});
 
@@ -242,8 +245,8 @@ describe('GithubController', () => {
 
 			expect(mockedExternalAccountService.disconnectGithub).toHaveBeenCalledWith(new ObjectId(VALID_ID));
 			expect(saveMock).toHaveBeenCalled();
-			expect(res.status).toHaveBeenCalledWith(200);
-			expect(res.json).toHaveBeenCalledWith({ message: 'GitHub account disconnected successfully.' });
+			expect(res.status).toHaveBeenCalledWith(204);
+			expect(res.send).toHaveBeenCalledWith();
 		});
 
 		it('calls next when session save fails', async () => {

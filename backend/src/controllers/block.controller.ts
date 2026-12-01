@@ -23,7 +23,7 @@ export async function saveBlock(req: Request, res: Response, next: NextFunction)
 		(blockData as unknown as Record<string, unknown>).owner = oid(user._id);
 
 		const result = await blockService.saveBlock(blockData) as InsertOneResult<BlockDoc>;
-		res.status(201).json({ insertedId: result.insertedId });
+		res.status(201).json({ _id: result.insertedId });
 	} catch (error) {
 		next(error);
 	}
@@ -31,12 +31,12 @@ export async function saveBlock(req: Request, res: Response, next: NextFunction)
 
 /**
  * Handles retrieving all blocks for a specific repository.
- * Expects repository ID in the URL parameters.
+ * Expects repository ID in the `repositoryId` query parameter.
  * Assumes authentication might not be strictly required or handled globally.
  */
 export async function getBlocks(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const repoId = requireValidId(param(req, 'repoId'), 'repository ID');
+		const repoId = requireValidId(req.query.repositoryId as string | undefined, 'repository ID');
 		const result = await blockService.getBlocks(repoId);
 		res.status(200).json(result);
 	} catch (error) {
@@ -85,7 +85,7 @@ export async function deleteBlock(req: Request, res: Response, next: NextFunctio
 		const result = await blockService.deleteBlock(blockId, userId) as DeleteResult;
 		if (result.deletedCount === 0)
 			throw AppError.notFound('Block not found or user not authorized to delete');
-		res.status(200).json({ message: 'Block deleted successfully' });
+		res.status(204).send();
 	} catch (error) {
 		next(error);
 	}

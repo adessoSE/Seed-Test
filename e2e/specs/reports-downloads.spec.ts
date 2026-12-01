@@ -99,7 +99,7 @@ test.describe('reports', () => {
 		const first = await addScenario(api, storyId, uniqueLabel('Feature Scenario One'));
 		const second = await addScenario(api, storyId, uniqueLabel('Feature Scenario Two'));
 
-		const response = await api.get(`${API_URL}/story/download/story/${storyId}`);
+		const response = await api.get(`${API_URL}/stories/${storyId}/feature-file`);
 		expect(response.status()).toBe(200);
 		expect(response.headers()['content-disposition']).toContain('.feature');
 		const body = await response.text();

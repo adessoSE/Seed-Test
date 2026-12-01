@@ -8,6 +8,8 @@ import type { AiConfig, RepositoryContainer } from '@seed-test/shared/models/Rep
 import { catchError, tap } from 'rxjs/operators';
 import { StepType } from '@seed-test/shared/models/StepType';
 import { ActionTrigger } from './action-trigger';
+import type { AiGenerationResponse } from '@seed-test/shared/models/AiGenerationResponse';
+import type { AiStatusResult } from '@seed-test/shared/models/AiStatusResult';
 
 /** Payload for creating a custom story via the signal */
 interface CreateCustomStoryPayload {
@@ -19,22 +21,6 @@ interface CreateCustomStoryPayload {
 interface TestExecutionParams {
 	repository?: string;
 	source?: string;
-}
-
-/** Response from the AI scenario generation endpoint */
-interface AiGenerationResponse {
-	message: string;
-	status: string;
-	error?: string;
-}
-
-/** SSE result from the AI status stream */
-interface AiStatusResult {
-	status: string;
-	error?: string;
-	scenarios?: unknown[];
-	/** Present on the success payload only — the error branch omits it */
-	storyId?: string;
 }
 
 /**
@@ -96,7 +82,7 @@ export class StoryService {
   */
 	public getStory(_id: string): Observable<Story> {
 		return this.http
-			.get<Story>(this.apiService.apiServer + '/story/' + _id, ApiService.getOptions())
+			.get<Story>(this.apiService.apiServer + '/stories/' + _id, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));
@@ -108,7 +94,7 @@ export class StoryService {
    * @return single Story object
   */
 	public getStoryByIssueKey(issueKey: string): Observable<Story> {
-		return this.http.get<Story>(`${this.apiService.apiServer}/story/issueKey/${issueKey}`, ApiService.getOptions());
+		return this.http.get<Story>(`${this.apiService.apiServer}/stories/by-issue-key/${issueKey}`, ApiService.getOptions());
 	}
 
 	/**
@@ -120,9 +106,9 @@ export class StoryService {
     * @returns
   */
 	public createStory(title: string, description: string, repository: string, _id: string): Observable<Story> {
-		const body = { 'title': title, 'description': description, 'repo': repository, '_id': _id };
+		const body = { 'title': title, 'description': description, 'repo': repository, 'repositoryId': _id };
 		return this.http
-			.post<Story>(this.apiService.apiServer + '/story/', body, ApiService.getOptions())
+			.post<Story>(this.apiService.apiServer + '/stories', body, ApiService.getOptions())
 			.pipe(
 				tap(_ => {
 					//
@@ -136,7 +122,7 @@ export class StoryService {
 	public updateStory(story: Story): Observable<Story> {
 		return this.http
 			// A legacy story without a stored version counts as version 0, so its first save is checked too
-			.put<Story>(this.apiService.apiServer + '/story/' + story._id, { ...story, version: story.version ?? 0 }, ApiService.getOptions())
+			.put<Story>(this.apiService.apiServer + '/stories/' + story._id, { ...story, version: story.version ?? 0 }, ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));
@@ -146,9 +132,9 @@ export class StoryService {
     * @param repository Specifies the repository where a Story should be deleted
     * @param _id StoryID
   */
-	public deleteStory(repository: string, _id: string): Observable<Story> {
+	public deleteStory(repository: string, _id: string): Observable<void> {
 		return this.http
-			.delete<Story>(this.apiService.apiServer + '/story/' + repository + '/' + _id, ApiService.getOptions())
+			.delete<void>(this.apiService.apiServer + '/stories/' + _id, { ...ApiService.getOptions(), params: { repositoryId: repository } })
 			.pipe(tap());
 	}
 	/**
@@ -160,15 +146,15 @@ export class StoryService {
 		let params: Record<string, string> = {};
 		if (repository.source === 'github') {
 			const repo = repository.repoName.split('/');
-			params = { repoName: repository.repoName, githubName: repo[0], repository: repo[1], source: repository.source, id: repository._id! };
+			params = { repoName: repository.repoName, githubName: repo[0], repository: repo[1], source: repository.source, repositoryId: repository._id! };
 		} else if (repository.source === 'jira') 
-			params = { projectKey: repository.repoName, source: repository.source, id: repository._id! };
+			params = { projectKey: repository.repoName, source: repository.source, repositoryId: repository._id! };
 		else if (repository.source === 'db') 
-			params = { repoName: repository.repoName, source: repository.source, id: repository._id! };
+			params = { repoName: repository.repoName, source: repository.source, repositoryId: repository._id! };
     
 
 		return this.http
-			.get<Story[]>(this.apiService.apiServer + '/story/', { params, withCredentials: true })
+			.get<Story[]>(this.apiService.apiServer + '/stories', { params, withCredentials: true })
 			.pipe(
 				tap(resp => {
 					this.stories.set(resp);
@@ -182,7 +168,7 @@ export class StoryService {
   */
 	updateStoryList(repo_id: string, storiesList: (string | undefined)[]) {
 		return this.http
-			.put(this.apiService.apiServer + '/story/list/' + repo_id, { storyIds: storiesList.filter((id): id is string => id != null) }, ApiService.getOptions())
+			.put(this.apiService.apiServer + '/repositories/' + repo_id + '/story-order', { storyIds: storiesList.filter((id): id is string => id != null) }, ApiService.getOptions())
 			.pipe(tap());
 	}
 	/**
@@ -196,10 +182,10 @@ export class StoryService {
 		const timeout = 900000;
 		if (scenarioID) 
 			return this.http
-				.post(this.apiService.apiServer + '/execute/Scenario/' + storyID + '/' + scenarioID, params, { withCredentials: true, headers: new HttpHeaders({ timeout: `${timeout}` }) });
+				.post(this.apiService.apiServer + '/stories/' + storyID + '/scenarios/' + scenarioID + '/runs', params, { withCredentials: true, headers: new HttpHeaders({ timeout: `${timeout}` }) });
     
 		return this.http
-			.post(this.apiService.apiServer + '/execute/Feature/' + storyID, params, { withCredentials: true, headers: new HttpHeaders({ timeout: `${timeout}` }) });
+			.post(this.apiService.apiServer + '/stories/' + storyID + '/runs', params, { withCredentials: true, headers: new HttpHeaders({ timeout: `${timeout}` }) });
 	}
 	/**
     * Download a file with story feature
@@ -208,7 +194,7 @@ export class StoryService {
   */
 	downloadStoryFeatureFile(_id: string): Observable<Blob> {
 		return this.http
-			.get<Blob>(this.apiService.apiServer + '/story/download/story/' + _id, { withCredentials: true, responseType: 'blob' as 'json' });
+			.get<Blob>(this.apiService.apiServer + '/stories/' + _id + '/feature-file', { withCredentials: true, responseType: 'blob' as 'json' });
 	}
 
 	/**
@@ -219,7 +205,7 @@ export class StoryService {
   */
 	public changeOneDriver(oneDriver: boolean, storyID: string) {
 		return this.http
-			.post(this.apiService.apiServer + '/story/oneDriver/' + storyID, { oneDriver }, ApiService.getOptions());
+			.put(this.apiService.apiServer + '/stories/' + storyID + '/one-driver', { oneDriver }, ApiService.getOptions());
 	}
 	/**
     * Checking the same name of the story
@@ -247,7 +233,7 @@ export class StoryService {
    */
 	getStepTypes(): Observable<StepType[]> {
 		return this.http
-			.get<StepType[]>(this.apiService.apiServer + '/stepTypes', ApiService.getOptions())
+			.get<StepType[]>(this.apiService.apiServer + '/step-types', ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));
@@ -277,7 +263,7 @@ export class StoryService {
    * @returns Obervable with success message.
    */
 	generateScenariosFromAI(storyId: string, aiConfig: AiConfig, repoId: string): Observable<AiGenerationResponse> {
-		const url = this.apiService.apiServer + `/story/${storyId}/generate-scenarios`;
+		const url = this.apiService.apiServer + `/stories/${storyId}/scenario-generations`;
 		const timeout = 300000; // 5 minutes timeout
     
 		// Create custom headers to set the timeout for this specific request
@@ -300,7 +286,7 @@ export class StoryService {
    * @returns An Observable that emits the result object from the backend.
    */
 	listenForAiResults(storyId: string): Observable<AiStatusResult> {
-		const url = this.apiService.apiServer + `/story/${storyId}/generate-scenarios/status`;
+		const url = this.apiService.apiServer + `/stories/${storyId}/scenario-generations/status`;
     
 		return new Observable(observer => {
 			const eventSource = new EventSource(url, { withCredentials: true });

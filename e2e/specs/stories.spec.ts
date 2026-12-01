@@ -37,7 +37,7 @@ async function onlyScenarioId(api: APIRequestContext, storyId: string): Promise<
  * @param scenarioId Numeric `scenario_id`.
  */
 async function deleteScenarioViaApi(api: APIRequestContext, storyId: string, scenarioId: number): Promise<void> {
-	const response = await api.delete(`${API_URL}/story/scenario/${storyId}/${scenarioId}`);
+	const response = await api.delete(`${API_URL}/stories/${storyId}/scenarios/${scenarioId}`);
 	if (!response.ok())
 		throw new Error(`deleteScenario failed: HTTP ${response.status()} ${await response.text()}`);
 }
@@ -89,12 +89,12 @@ test.describe('stories', () => {
 		await stories.openDeleteStoryDialog();
 		await stories.confirmDialog('Cancel');
 		await expect(page.locator('mat-dialog-container')).toHaveCount(0);
-		expect((await api.get(`${API_URL}/story/${storyId}`)).status()).toBe(200);
+		expect((await api.get(`${API_URL}/stories/${storyId}`)).status()).toBe(200);
 		await expect(page.locator('span.storyTitle').first()).toContainText(title);
 
 		await stories.openDeleteStoryDialog();
 		await stories.confirmDialog('Delete');
-		await expect.poll(async () => (await api.get(`${API_URL}/story/${storyId}`)).status()).toBe(404);
+		await expect.poll(async () => (await api.get(`${API_URL}/stories/${storyId}`)).status()).toBe(404);
 		await expect(page.locator('#storyList').filter({ hasText: title })).toHaveCount(0);
 	});
 

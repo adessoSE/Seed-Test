@@ -1374,9 +1374,9 @@ export class StoryEditorComponent implements OnInit, AfterViewChecked {
 					try {
 						const temp_group = await this.createTempGroup();
 						const params = {
-							repositoryId: localStorage.getItem('id'),
-							repository: localStorage.getItem('repository'),
-							source: localStorage.getItem('source'),
+							repositoryId: localStorage.getItem('id') ?? '',
+							repository: localStorage.getItem('repository') ?? undefined,
+							source: localStorage.getItem('source') ?? undefined,
 							group: temp_group
 						};
 						this.groupService.runTempGroup(params).subscribe({
@@ -1501,10 +1501,10 @@ export class StoryEditorComponent implements OnInit, AfterViewChecked {
 
 		member_stories.push(story);
 
+		// Only IDs are sent: the backend loads the stories itself and checks they belong to the repository
 		const temp_group = {
-			_id: -1,
 			name: story.title,
-			member_stories: member_stories,
+			storyIds: member_stories.map(s => s._id!),
 			isSequential: true
 		};
 
@@ -2320,7 +2320,7 @@ export class StoryEditorComponent implements OnInit, AfterViewChecked {
 								console.error('Error receiving AI results:', err);
 								this.snackBar.open(
 									`Error during AI generation: ${
-										err.error?.message || 'An unknown error occurred.'
+										err.error?.error || 'An unknown error occurred.'
 									}`,
 									'Close',
 									{ duration: 7000 }
@@ -2331,7 +2331,7 @@ export class StoryEditorComponent implements OnInit, AfterViewChecked {
 					error: (err) => {
 						this.aiLoadingStories.delete(storyId);
 						console.error('Failed to queue AI job:', err);
-						this.snackBar.open(err.error?.message || 'Could not start the AI generation task.', 'Close', { duration: 5000 });
+						this.snackBar.open(err.error?.error || 'Could not start the AI generation task.', 'Close', { duration: 5000 });
 					}
 				});
 			},

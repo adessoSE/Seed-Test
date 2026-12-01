@@ -260,7 +260,7 @@ describe('WorkgroupEditComponent', () => {
 			component.updateRepository({ ...mockProject });
 
 			// A getRepositories() call that is never subscribed sends no request, so the list stayed stale
-			http.expectOne(req => req.method === 'GET' && req.url.endsWith('/repository/')).flush([]);
+			http.expectOne(req => req.method === 'GET' && req.url.endsWith('/repositories')).flush([]);
 			http.verify();
 		});
 	});

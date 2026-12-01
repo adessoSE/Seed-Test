@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** POST /api/group/:repo_id — create a new group */
+/** POST /api/v1/group/:repo_id — create a new group */
 export const createGroupSchema = z.object({
 	name: z.string().min(1, 'Group name is required'),
 	member_stories: z.array(z.string()).optional().default([]),
@@ -20,8 +20,8 @@ const groupSchema = z.object({
 	xrayTestSet: z.boolean().optional()
 });
 
-/** PUT /api/group/:repo_id/:group_id — replace one existing group */
+/** PUT /api/v1/group/:repo_id/:group_id — replace one existing group */
 export const updateGroupSchema = groupSchema;
 
-/** PUT /api/group/:repo_id — replace the whole group array (e.g. reorder). Must be an array, never null. */
+/** PUT /api/v1/group/:repo_id — replace the whole group array (e.g. reorder). Must be an array, never null. */
 export const updateGroupsArraySchema = z.array(groupSchema);

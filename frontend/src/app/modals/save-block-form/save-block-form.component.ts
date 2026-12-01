@@ -211,9 +211,8 @@ export class SaveBlockFormComponent implements OnInit {
 			this.blockService.saveBlock(this.block).subscribe({
 				next: (resp) => {
 					if (!this.saveAsSingleSteps){
-						// Backend's insert response returns { insertedId }, not a full Block — block.service's
-						// return type doesn't reflect this, so we cast locally rather than weaken it to `any`
-						this.block._id = (resp as unknown as { insertedId: string }).insertedId;
+						// Backend's create response is { _id }, not a full Block
+						this.block._id = resp._id;
 						this.blockService.convertToReferenceEmitter(this.block);
 						this.saveAsSingleSteps = (!this.saveAsSingleSteps);
 					}
