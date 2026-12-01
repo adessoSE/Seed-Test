@@ -69,8 +69,8 @@ describe('user router — GitHub auth hardening', () => {
 		expect(handlerCount('post', '/update/:userID')).toBe(4);
 	});
 
-	it('applies a limiter to DELETE / (passwordLimiter, isAuthenticated, controller)', () => {
-		expect(handlerCount('delete', '/')).toBe(3);
+	it('applies a limiter to DELETE / (passwordLimiter, isAuthenticated, validate, controller)', () => {
+		expect(handlerCount('delete', '/')).toBe(4);
 	});
 
 	// The first handler of a route is its limiter instance. Equal instances share a counter.
