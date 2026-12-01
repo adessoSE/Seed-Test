@@ -108,6 +108,8 @@ test('a duplicate project name gives a readable error and creates no second proj
 	// UI: typing the taken name disables Save and shows the duplicate message
 	const projects = new ProjectsPage(page);
 	await new AppPage(page).gotoAccount();
+	// Without this wait the project list can load after the last keyup, and the duplicate message is never shown
+	await expect(projects.projectRow(name)).toBeVisible();
 	await projects.openCreateModal();
 	await projects.typeProjectName(name);
 	await expect(projects.saveButton()).toBeDisabled();
