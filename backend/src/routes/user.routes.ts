@@ -1,27 +1,11 @@
 import express from 'express';
-import rateLimit from 'express-rate-limit';
 import * as userController from '../controllers/user.controller.js';
 import { isAuthenticated } from '../middleware/authenticate.js';
 import { validate } from '../middleware/validate.js';
+import { createAuthLimiter } from '../middleware/authLimiter.js';
 import { loginSchema, registerSchema, forgotPasswordSchema, resetPasswordSchema, mergeGithubSchema, updateUserSchema, initiateMergeGithubSchema } from '@seed-test/shared/schemas/user.schemas.js';
 
 const router = express.Router();
-
-/**
- * Builds a limiter with the same window and budget for every call. Each call creates its own store,
- * so limiters built here do not share a counter.
- */
-function createAuthLimiter() {
-	return rateLimit({
-		windowMs: 15 * 60 * 1000, // 15 minutes
-		max: 20, // max 20 attempts per window
-		standardHeaders: true,
-		legacyHeaders: false,
-		message: { error: 'Too many requests. Please try again later.' },
-		// Express 5 can yield undefined req.ip on destroyed connections
-		validate: { ip: false }
-	});
-}
 
 // WHY separate buckets: a flood of failed logins or resets must not lock out a signed-in user from
 // changing a password or deleting the account, and the reverse must not happen either.

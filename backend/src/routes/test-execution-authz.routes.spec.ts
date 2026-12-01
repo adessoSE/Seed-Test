@@ -111,3 +111,15 @@ describe('test-execution routes reject non-members', () => {
 		expect(mocks.controller).toHaveBeenCalledTimes(1);
 	});
 });
+
+// Regression: script and sanity check a password from the body and had no login limiter
+describe('credential routes are rate limited', () => {
+	it.each(routes.slice(0, 3))('%s answers 429 after repeated attempts (%s)', async (path, _label, body) => {
+		const statuses: number[] = [];
+		for (let i = 0; i < 25; i++) {
+			const res = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+			statuses.push(res.status);
+		}
+		expect(statuses).toContain(429);
+	});
+});

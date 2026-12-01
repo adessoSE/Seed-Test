@@ -6,9 +6,13 @@ import * as scriptController from '../controllers/script.controller.js';
 import { validate } from '../middleware/validate.js';
 import { scriptGroupSchema, scriptFeatureSchema } from '@seed-test/shared/schemas/script.schemas.js';
 import { AppError } from '../helpers/AppError.js';
+import { createAuthLimiter } from '../middleware/authLimiter.js';
 import { authorizeRepo, authorizeByStory } from '../middleware/authorize.js';
 
 const router = express.Router();
+
+// These routes check a password from the body, so they need the same brute-force protection as login
+const authLimiter = createAuthLimiter();
 
 // CORS, body parsing, and authentication are handled globally in server.ts.
 
@@ -71,13 +75,13 @@ const authenticateAndProceed = (
  * @desc    Authenticates and runs tests for a specific group
  * @access  Private (Requires valid credentials in body)
  */
-router.post('/Group', validate(scriptGroupSchema), authenticateAndProceed(authorizeRepo('repoID', { requireEdit: true, source: 'body' }), scriptController.runGroupViaScript));
+router.post('/Group', authLimiter, validate(scriptGroupSchema), authenticateAndProceed(authorizeRepo('repoID', { requireEdit: true, source: 'body' }), scriptController.runGroupViaScript));
 
 /**
  * @route   POST /api/script/Feature/:issueID
  * @desc    Authenticates and runs tests for a specific feature
  * @access  Private (Requires valid credentials in body)
  */
-router.post('/Feature/:issueID', validate(scriptFeatureSchema), authenticateAndProceed(authorizeByStory('issueID', { requireEdit: true }), scriptController.runFeatureViaScript));
+router.post('/Feature/:issueID', authLimiter, validate(scriptFeatureSchema), authenticateAndProceed(authorizeByStory('issueID', { requireEdit: true }), scriptController.runFeatureViaScript));
 
 export default router;

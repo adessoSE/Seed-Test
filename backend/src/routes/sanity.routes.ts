@@ -4,10 +4,14 @@ import initializePassport from '../passport-config.js';
 import * as userService from '../services/user.service.js';
 import * as sanityController from '../controllers/sanity.controller.js';
 import { validate } from '../middleware/validate.js';
+import { createAuthLimiter } from '../middleware/authLimiter.js';
 import { authorizeRepo } from '../middleware/authorize.js';
 import { sanityTestSchema } from '@seed-test/shared/schemas/sanity.schemas.js';
 
 const router = express.Router();
+
+// This route checks a password from the body, so it needs the same brute-force protection as login
+const authLimiter = createAuthLimiter();
 
 // CORS, body parsing, and authentication are handled globally in server.ts.
 
@@ -27,6 +31,7 @@ initializePassport(
  */
 router.post(
 	'/test/:repoID/:groupID',
+	authLimiter,
 	validate(sanityTestSchema),
 	// Apply the 'normal-local' strategy *without* session support for this route
 	(req: Request, res: Response, next: NextFunction) => {
