@@ -39,7 +39,8 @@ import {
 import { HttpLoggerInterceptor } from './Services/http-logger.interceptor';
 import { ReportHistoryComponent } from './report-history/report-history.component';
 import { ClipboardModule } from '@angular/cdk/clipboard';
-import { LoggerModule, NgxLoggerLevel } from 'ngx-logger';
+import { LoggerModule, NGXLogger, NgxLoggerLevel } from 'ngx-logger';
+import { initBackendAndLogger } from './Services/logger-config';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -101,7 +102,8 @@ import {MatCheckboxModule} from '@angular/material/checkbox';
 		MatProgressSpinnerModule,
 		CarouselModule,
 		LoggerModule.forRoot({
-			serverLoggingUrl: (localStorage.getItem('url_backend') ?? localStorage.getItem('log_url') ?? 'http://localhost:8080/api/v1') + '/logs',
+			// Placeholder only: initBackendAndLogger replaces it with the runtime API_SERVER once /backendInfo is loaded.
+			serverLoggingUrl: 'http://localhost:8080/api/v1/logs',
 			level: NgxLoggerLevel.DEBUG,
 			// Only errors reach the backend: DEBUG shipped every request/debug line to POST /api/v1/logs,
 			// which exceeds the server's 60/min logLimiter and produced 429s on scenario/modal pages.
@@ -185,8 +187,8 @@ import {MatCheckboxModule} from '@angular/material/checkbox';
 		ThemingService,
 		{
 			provide: APP_INITIALIZER,
-			useFactory: (apiService: ApiService) => () => apiService.initializeBackendInfo(),
-			deps: [ApiService],
+			useFactory: (apiService: ApiService, logger: NGXLogger) => () => initBackendAndLogger(apiService, logger),
+			deps: [ApiService, NGXLogger],
 			multi: true
 		},
 		provideHttpClient(withXhr(), withInterceptorsFromDi())

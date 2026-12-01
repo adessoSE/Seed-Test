@@ -51,7 +51,7 @@ Gotchas:
 - Docker images (`docker-*.yml`, release workflow) build from the repo root and install from the root `package-lock.json` via `-w <pkg> -w shared`, because `@seed-test/shared` is not on the npm registry. The root `package-lock.json` is the only lockfile (per-package ones were removed); Dependabot watches `/`.
 - `backend/tsconfig.json` and `frontend/tsconfig.json` map `@seed-test/shared` to `shared/dist`. Build shared after any change under `shared/src`. Vitest maps to `shared/src` and needs no build.
 - Frontend specs run through `ng test`, not `vitest` directly. Direct vitest lacks the Angular test globals.
-- Backend `npm install` runs `playwright install --with-deps` (postinstall). The server only checks browsers at startup and never installs them; the backend image installs them at build time.
+- Backend browsers are not installed by `npm install` (the `--with-deps` step needs sudo on Linux). Run `npm run setup:browsers -w backend` once. The server only checks browsers at startup and never installs them; the backend image installs them at build time.
 
 ## Environment
 - Node: `^22.23.4 || ^24.22.1 || ^26.12.1` (backend and frontend `engines`). Supported: all maintained Node LTS lines (22, 24, 26); Docker images default to the newest LTS.

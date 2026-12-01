@@ -34,6 +34,11 @@
               "src/assets"
             ],
             "styles": [
+              "bootstrap/dist/css/bootstrap.min.css",
+              "@fontsource/roboto/300.css",
+              "@fontsource/roboto/400.css",
+              "@fontsource/roboto/500.css",
+              "material-icons/iconfont/material-icons.css",
               "@angular/material/prebuilt-themes/deeppurple-amber.css",
               "src/styles.scss",
               "ngx-owl-carousel-o/lib/styles/prebuilt-themes/owl.carousel.min.css",
