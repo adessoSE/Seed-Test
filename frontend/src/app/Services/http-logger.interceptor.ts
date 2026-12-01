@@ -30,14 +30,14 @@ export class HttpLoggerInterceptor implements HttpInterceptor {
 			catchError((err: HttpErrorResponse) => {
 				if (err.status === 429) {
 					console.warn('[RateLimit]', err.status, err.url);
-					const message = err.url?.includes('/api/v1/log')
+					const message = err.url?.includes('/api/v1/logs')
 						? 'Rate limit on logging — requests will be suppressed'
 						: 'Too many requests — please wait a moment';
 					this.notification.warning(message, 'Rate Limit Exceeded');
 					return throwError(() => err);
 				}
 				if (err.status == HttpStatusCode.Unauthorized) {
-				// A 401 on POST /user/update/:id with a *wrong current password* is a
+				// A 401 on PATCH /users/me with a *wrong current password* is a
 				// credential-validation outcome for that specific form — NOT a session
 				// expiry. It must be surfaced as an inline form error instead of bouncing
 				// the user to /login, so the account-management component can handle it.
@@ -49,8 +49,8 @@ export class HttpLoggerInterceptor implements HttpInterceptor {
 				// controller runs. Only the latter may trigger the re-auth redirect.
 					const body = err.error as { error?: string; code?: string } | undefined;
 					const isWrongCurrentPassword =
-						req.method === 'POST' &&
-						/\/user\/update\/[A-Za-z0-9]+$/.test(req.url) &&
+						req.method === 'PATCH' &&
+						/\/users\/me$/.test(req.url) &&
 						body?.error === 'Current password is incorrect';
 					// Jira rejecting the linked credentials is not a session expiry either (code JIRA_AUTH_FAILED)
 					const isJiraCredentialRejection = body?.code === 'JIRA_AUTH_FAILED';

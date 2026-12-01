@@ -224,7 +224,7 @@ export class AccountManagementComponent {
       * Logs in to GitHub and merges that identity into this Seed account.
       * 1. The initiate endpoint proves that this session owns the account and returns a merge token.
       * 2. The token is kept in localStorage; the OAuth callback reads it and runs the merge.
-      * 3. The OAuth state comes from the same /github/state flow as a plain login. The merge token is never
+      * 3. The OAuth state comes from the same /auth/github/state flow as a plain login. The merge token is never
       *    the state: the backend accepts only the state it issued to this session, so a merge token there is rejected.
       */
 	login() {

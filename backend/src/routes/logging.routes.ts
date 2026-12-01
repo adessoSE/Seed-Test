@@ -8,7 +8,7 @@ const router = express.Router();
 // CORS, body parsing, and authentication are handled globally in server.ts.
 
 /**
- * @route   POST /api/v1/log
+ * @route   POST /api/v1/logs
  * @desc    Logs a message from the frontend to the server's file system
  * @access  Public (or Private if auth middleware is added)
  */

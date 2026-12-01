@@ -44,7 +44,7 @@ test.describe.serial('members and ownership', () => {
 				await deleteProject(owner, created.shared.id);
 		} finally {
 			if (created.member) {
-				await deleteOwnAccount(created.member.api);
+				await deleteOwnAccount(created.member.api, created.member.password);
 				await created.member.api.dispose();
 			}
 			if (created.owner)

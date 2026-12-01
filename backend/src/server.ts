@@ -172,14 +172,14 @@ api.get('/ai/available', async (_, res) => {
 	res.json({ available });
 });
 api.get('/', (_, res) => res.sendFile('htmlresponse/apistandartresponse.html', { root: import.meta.dirname }));
-api.use('/log', logLimiter, loggingRouter);
-// Auth rate limiting is applied per-route in user.routes.ts (login, register, reset only)
-api.use('/user', userRouter);
+api.use('/logs', logLimiter, loggingRouter);
+// userRouter holds full paths (/auth, /users, /password-resets); rate limiting and isAuthenticated are applied per route there
+api.use(userRouter);
 api.use('/playwright', playwrightRouter);
 
 
 // Protected routes (require authentication via isAuthenticated middleware)
-api.get('/stepTypes', isAuthenticated, async (_, res, next) => {
+api.get('/step-types', isAuthenticated, async (_, res, next) => {
 	try {
 		const result = await stepTypeService.showSteptypes();
 		res.status(200).json(result);

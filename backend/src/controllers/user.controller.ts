@@ -368,7 +368,7 @@ export async function mergeGithub(req: Request, res: Response, next: NextFunctio
 		// and server-stored — it IS the ownership proof. No client-supplied userId
 		// is trusted; the merge target comes exclusively from intent.userId.
 		if (!token)
-			throw AppError.badRequest('Missing merge token. Call /user/mergeGithub/initiate first.');
+			throw AppError.badRequest('Missing merge token. Call POST /users/me/github-merges/initiation first.');
 
 		// The service deletes the token on every call, so it cannot be replayed even after a failed merge
 		const targetUserId = userService.consumeMergeIntent(token);
@@ -443,11 +443,10 @@ export async function deleteUser(req: Request, res: Response, next: NextFunction
  */
 export async function updateUser(req: Request, res: Response, next: NextFunction): Promise<void> {
 	try {
-		const { userID } = req.params;
+		// Always the session user: the route has no user id, so a caller can only change their own password
 		const user = req.user as User | undefined;
-
-		if (user?._id!.toString() !== userID)
-			throw AppError.forbidden('Forbidden: You can only update your own profile');
+		if (!user)
+			throw AppError.unauthorized('Not authenticated');
 
 		// currentPassword/newPassword arrive pre-validated by updateUserSchema via validate()
 		const { currentPassword, newPassword } = req.body as {
@@ -468,7 +467,7 @@ export async function updateUser(req: Request, res: Response, next: NextFunction
 
 		// Write only the changed field. The session user is a snapshot from the start of the request,
 		// so writing it back would overwrite any concurrent change to other fields (lost update).
-		await userService.updateUser(userID, { password: hashed, hashVersion: 2 });
+		await userService.updateUser(user._id!.toString(), { password: hashed, hashVersion: 2 });
 		res.status(200).json(sanitizeUser({ ...user, password: hashed }));
 	} catch (error) {
 		next(error);

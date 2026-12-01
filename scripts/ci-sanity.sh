@@ -41,8 +41,8 @@ id_by() {
 }
 
 CREDS="{\"email\":\"$EMAIL\",\"password\":\"$DIGEST\"}"
-call 201 -X POST -H 'Content-Type: application/json' -d "$CREDS" "$API/user/register" >/dev/null
-call 200 -X POST -H 'Content-Type: application/json' -d "$CREDS" "$API/user/login" >/dev/null
+call 201 -X POST -H 'Content-Type: application/json' -d "$CREDS" "$API/users" >/dev/null
+call 200 -X POST -H 'Content-Type: application/json' -d "$CREDS" "$API/auth/login" >/dev/null
 
 PROJECT="Sanity-$RUN_ID"
 call 200 -X POST -F "file=@$ZIP;type=application/zip" "$API/story/upload/import/?projectName=$PROJECT" >/dev/null

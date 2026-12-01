@@ -1079,8 +1079,8 @@ describe('UserController', () => {
 			expect(req.session.githubOAuthState).toBeUndefined();
 		});
 
-		// Contract with the frontend: the state from GET /user/github/state, sent back unchanged in the callback, must log in
-		it('accepts the state returned by GET /user/github/state when the same session sends it back', async () => {
+		// Contract with the frontend: the state from POST /auth/github/state, sent back unchanged in the callback, must log in
+		it('accepts the state returned by POST /auth/github/state when the same session sends it back', async () => {
 			const issue = mockReqResNext();
 			userController.issueGithubState(issue.req, issue.res, issue.next);
 			const { state } = (issue.res.json as ReturnType<typeof vi.fn>).mock.calls[0][0] as { state: string };
@@ -1134,7 +1134,6 @@ describe('UserController', () => {
 			vi.mocked(userService.updateUser).mockResolvedValue({ ...fakeUser });
 
 			const { req, res, next } = mockReqResNext({
-				params: { userID: fakeUserId },
 				body: { currentPassword: 'current_pw', newPassword: 'brand_new_password' },
 				user: { ...fakeUser }
 			});
@@ -1159,7 +1158,6 @@ describe('UserController', () => {
 			vi.mocked(userService.updateUser).mockResolvedValue({ ...fakeUser });
 
 			const { req, res, next } = mockReqResNext({
-				params: { userID: fakeUserId },
 				body: { currentPassword: 'wrong_current', newPassword: 'brand_new_password' },
 				user: { ...fakeUser }
 			});
@@ -1177,26 +1175,8 @@ describe('UserController', () => {
 			expect(error.statusCode).toBe(401);
 		});
 
-		it('should call next with 403 AppError when userID does not match logged-in user', async () => {
-			const otherUserId = new ObjectId().toHexString();
-
+		it('should call next with 401 AppError when user is not authenticated', async () => {
 			const { req, res, next } = mockReqResNext({
-				params: { userID: otherUserId },
-				body: { currentPassword: 'current_pw', newPassword: 'brand_new_password' },
-				user: { ...fakeUser }
-			});
-
-			await userController.updateUser(req, res, next);
-
-			expect(next).toHaveBeenCalledTimes(1);
-			const error = next.mock.calls[0][0];
-			expect(error).toBeInstanceOf(AppError);
-			expect(error.statusCode).toBe(403);
-		});
-
-		it('should call next with 403 AppError when user is not authenticated', async () => {
-			const { req, res, next } = mockReqResNext({
-				params: { userID: fakeUserId },
 				body: { currentPassword: 'current_pw', newPassword: 'brand_new_password' },
 				user: null
 			});
@@ -1206,7 +1186,7 @@ describe('UserController', () => {
 			expect(next).toHaveBeenCalledTimes(1);
 			const error = next.mock.calls[0][0];
 			expect(error).toBeInstanceOf(AppError);
-			expect(error.statusCode).toBe(403);
+			expect(error.statusCode).toBe(401);
 		});
 	});
 });

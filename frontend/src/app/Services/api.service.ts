@@ -276,7 +276,7 @@ export class ApiService {
 					// withCredentials is required: the SPA (port 4200) and backend
 					// (port 8080) are cross-origin, so without it the session cookie
 					// is never sent and isAuthenticated 401s before the controller runs
-					.post<User>(this.apiServer + '/user/update/' + userID, {
+					.patch<User>(this.apiServer + '/users/me', {
 						currentPassword: currentHash,
 						newPassword: newHash
 					}, ApiService.getOptions())
@@ -316,7 +316,7 @@ export class ApiService {
    */
 	submitGithub(obj: GitHubIssueRequest) {
 		return this.http.post<GitHubIssueResponse>(
-			this.apiServer + '/github/submitIssue/',
+			this.apiServer + '/github/issues',
 			obj,
 			ApiService.getOptions()
 		);

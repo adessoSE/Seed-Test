@@ -33,7 +33,7 @@ export class ManagementService {
 	createJiraAccount(request: JiraLinkRequest) {
 		return this.http
 			.post<User>(
-				this.apiService.apiServer + '/jira/link/',
+				this.apiService.apiServer + '/jira/connection',
 				request,
 				ApiService.getOptions()
 			)
@@ -47,7 +47,7 @@ export class ManagementService {
 	disconnectJiraAccount() {
 		return this.http
 			.delete<void>(
-				this.apiService.apiServer + '/jira/disconnect/',
+				this.apiService.apiServer + '/jira/connection',
 				ApiService.getOptions()
 			)
 			.pipe(tap());
@@ -59,7 +59,7 @@ export class ManagementService {
    */
 	getUserData(): Observable<User> {
 		return this.http
-			.get<User>(this.apiService.apiServer + '/user/', ApiService.getOptions())
+			.get<User>(this.apiService.apiServer + '/users/me', ApiService.getOptions())
 			.pipe(
 				tap((_) => {
 					//
@@ -75,9 +75,9 @@ export class ManagementService {
 		// The password is hashed like at login. No catchError(handleStoryError): it would turn a 401 (wrong password)
 		// into an empty success and the UI would report a deletion that did not happen.
 		return from(sha256Hex(currentPassword)).pipe(
-			switchMap(digest => this.http.delete<void>(
-				this.apiService.apiServer + '/user/',
-				{ ...ApiService.getOptions(), body: { currentPassword: digest } }
+			switchMap(digest => this.http.post<void>(
+				this.apiService.apiServer + '/users/me/deletion',
+				{ currentPassword: digest }, ApiService.getOptions()
 			))
 		);
 	}
@@ -86,7 +86,7 @@ export class ManagementService {
    * @returns
    */
 	disconnectGithub() {
-		const str = this.apiService.apiServer + '/github/disconnectGithub';
+		const str = this.apiService.apiServer + '/github/connection';
 		return this.http.delete<void>(str, ApiService.getOptions()).pipe(
 			tap((_) => {
 				//

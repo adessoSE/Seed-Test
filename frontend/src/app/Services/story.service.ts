@@ -247,7 +247,7 @@ export class StoryService {
    */
 	getStepTypes(): Observable<StepType[]> {
 		return this.http
-			.get<StepType[]>(this.apiService.apiServer + '/stepTypes', ApiService.getOptions())
+			.get<StepType[]>(this.apiService.apiServer + '/step-types', ApiService.getOptions())
 			.pipe(tap(_ => {
 				//
 			}));

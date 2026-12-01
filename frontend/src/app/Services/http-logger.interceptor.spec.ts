@@ -63,12 +63,12 @@ describe('HttpLoggerInterceptor', () => {
 			interceptor.intercept(req, failingHandler(error)).subscribe({ error: () => resolve() });
 		});
 
-	const changePasswordReq = new HttpRequest('POST', '/api/user/update/user123', {
+	const changePasswordReq = new HttpRequest('PATCH', '/api/users/me', {
 		currentPassword: 'wrong',
 		newPassword: 'newPass123'
 	});
 
-	const anyOtherReq = new HttpRequest('GET', '/api/user/');
+	const anyOtherReq = new HttpRequest('GET', '/api/users/me');
 
 	const sessionExpiryError = new HttpErrorResponse({
 		status: HttpStatusCode.Unauthorized,

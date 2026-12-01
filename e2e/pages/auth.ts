@@ -51,7 +51,7 @@ export class AuthPage {
 	 */
 	async logout(): Promise<void> {
 		await this.page.locator('button[title="menu"]').click();
-		const response = this.page.waitForResponse(r => r.url().endsWith('/user/logout') && r.request().method() === 'GET');
+		const response = this.page.waitForResponse(r => r.url().endsWith('/auth/logout') && r.request().method() === 'POST');
 		await this.page.locator('#logout').click();
 		await response;
 	}
@@ -64,7 +64,7 @@ export class AuthPage {
 	async deleteAccountViaUi(email: string): Promise<void> {
 		await this.page.locator('#erase_Account').click();
 		await this.page.locator('#delete-account-email').pressSequentially(email);
-		const response = this.page.waitForResponse(r => r.url().endsWith('/user/') && r.request().method() === 'DELETE');
+		const response = this.page.waitForResponse(r => r.url().endsWith('/users/me/deletion') && r.request().method() === 'POST');
 		await this.page.getByRole('button', { name: 'Delete my Account' }).click();
 		await response;
 	}
@@ -79,7 +79,7 @@ export class AuthPage {
 export function trackAuthRequests(page: Page): string[] {
 	const seen: string[] = [];
 	page.on('request', request => {
-		if (/\/user\/(login|register)$/.test(new URL(request.url()).pathname))
+		if (/\/(auth\/login|users)$/.test(new URL(request.url()).pathname))
 			seen.push(`${request.method()} ${request.url()}`);
 	});
 	return seen;

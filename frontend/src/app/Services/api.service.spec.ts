@@ -42,16 +42,16 @@ describe('ApiService', () => {
 			}));
 
 			// updateUser SHA-256-hashes both passwords (WebCrypto, async) before the
-			// POST is dispatched, so poll until the HTTP request has actually been
+			// PATCH is dispatched, so poll until the HTTP request has actually been
 			// issued before flushing the mocked 401 response.
 			let testReq: import('@angular/common/http/testing').TestRequest | undefined;
 			for (let i = 0; i < 100 && !testReq; i++) {
-				const match = httpMock.match('http://localhost:8080/api/v1/user/update/user123');
+				const match = httpMock.match('http://localhost:8080/api/v1/users/me');
 				if (match.length) testReq = match[0];
 				else await new Promise(r => setTimeout(r, 10));
 			}
 			expect(testReq).toBeTruthy();
-			expect(testReq!.request.method).toBe('POST');
+			expect(testReq!.request.method).toBe('PATCH');
 			// withCredentials is required for cross-origin session cookie
 			expect(testReq!.request.withCredentials).toBe(true);
 			testReq!.flush({ message: 'Invalid credentials' }, { status: 401, statusText: 'Unauthorized' });

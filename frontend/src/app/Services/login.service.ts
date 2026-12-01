@@ -14,7 +14,7 @@ interface GithubCallbackResponse {
 	id: number;
 }
 
-/** Response from GET /user/github/state: the OAuth state bound to this browser session */
+/** Response from POST /auth/github/state: the OAuth state bound to this browser session */
 interface GithubStateResponse {
 	state: string;
 }
@@ -82,8 +82,8 @@ export class LoginService {
    * @returns observable with the state value
    */
 	fetchGithubState(): Observable<string> {
-		const url = this.apiService.apiServer + '/user/github/state';
-		return this.http.get<GithubStateResponse>(url, ApiService.getOptions()).pipe(
+		const url = this.apiService.apiServer + '/auth/github/state';
+		return this.http.post<GithubStateResponse>(url, {}, ApiService.getOptions()).pipe(
 			map((resp) => resp.state),
 			catchError(this.apiService.handleError)
 		);
@@ -116,7 +116,7 @@ export class LoginService {
    * @returns
    */
 	githubCallback(code: string, state: string): Observable<GithubCallbackResponse> {
-		const url = this.apiService.apiServer + '/user/callback';
+		const url = this.apiService.apiServer + '/auth/github/callback';
 		const params = new HttpParams().set('code', code).set('state', state);
 		return this.http.get<GithubCallbackResponse>(url, { ...ApiService.getOptions(), params }).pipe(
 			tap((_) => {
@@ -135,7 +135,7 @@ export class LoginService {
     * @returns observable with mergeToken
     */
 	initiateMergeGithub(userId: string) {
-		const str = this.apiService.apiServer + '/user/mergeGithub/initiate';
+		const str = this.apiService.apiServer + '/users/me/github-merges/initiation';
 		const body = { userId };
 
 		return this.http.post<MergeInitiateResponse>(str, body, ApiService.getOptions()).pipe(
@@ -151,7 +151,7 @@ export class LoginService {
     * @returns
     */
 	mergeAccountGithub(mergeToken: string) {
-		const str = this.apiService.apiServer + '/user/mergeGithub';
+		const str = this.apiService.apiServer + '/users/me/github-merges';
 		const body = { mergeToken };
 
 		return this.http.post<User>(str, body, ApiService.getOptions()).pipe(
@@ -165,7 +165,7 @@ export class LoginService {
    * @returns
    */
 	loginUserLegacy(user: LoginCredentials): Observable<User | null> {
-		const str = this.apiService.apiServer + '/user/login';
+		const str = this.apiService.apiServer + '/auth/login';
 
 		// HttpClient already parses the JSON body. The former pipe was discarded (a no-op), and
 		// running JSON.parse on the parsed object would throw, so the raw request is returned.
@@ -179,7 +179,7 @@ export class LoginService {
    * @returns
    */
 	loginUser(user: LoginCredentials): Observable<User | null> {
-		const str = this.apiService.apiServer + '/user/login';
+		const str = this.apiService.apiServer + '/auth/login';
 		// Digest is sent in every context: sha256Hex falls back to pure TS without crypto.subtle (plain http),
 		// so digest-stored accounts can log in over http too. Plaintext is only sent by the legacy retry below.
 		return from(sha256Hex(user.password)).pipe(
@@ -210,7 +210,7 @@ export class LoginService {
 	public requestReset(email: string): Observable<ResetResponse> {
 		const body = { email: email };
 		return this.http
-			.post<ResetResponse>(this.apiService.apiServer + '/user/resetpassword/', body)
+			.post<ResetResponse>(this.apiService.apiServer + '/password-resets', body)
 			.pipe(
 				tap((_) => {
 					//
@@ -227,7 +227,7 @@ export class LoginService {
 	confirmReset(uuid: string, password: string): Observable<ResetResponse> {
 		return from(sha256Hex(password)).pipe(
 			switchMap(hash => {
-				const req1: Observable<ResetResponse> = this.http.patch<ResetResponse>(this.apiService.apiServer + '/user/reset', { uuid: uuid, password: hash });
+				const req1: Observable<ResetResponse> = this.http.patch<ResetResponse>(this.apiService.apiServer + '/password-resets',{ uuid: uuid, password: hash });
 				return req1.pipe(
 					tap((_) => {
 						//
@@ -249,7 +249,7 @@ export class LoginService {
    * @returns
    */
 	logoutUser() {
-		const url = this.apiService.apiServer + '/user/logout';
+		const url = this.apiService.apiServer + '/auth/logout';
 		localStorage.removeItem('login');
 		// Clear persisted repoId so a subsequent login by a different user
 		// does not send a stale repoId that triggers a 403.
@@ -263,7 +263,7 @@ export class LoginService {
 		localStorage.removeItem('repositoryType');
 		localStorage.removeItem('userId');
 		localStorage.removeItem('reportComponent');
-		return this.http.get<string[]>(url, ApiService.getOptions()).pipe(
+		return this.http.post<string[]>(url, {}, ApiService.getOptions()).pipe(
 			tap((_) => {
 				//
 			}),
@@ -282,7 +282,7 @@ export class LoginService {
 
 		return from(sha256Hex(user.password as string)).pipe(
 			switchMap(hash => {
-				const req1: Observable<User> = this.http.post<User>(this.apiService.apiServer + '/user/register', { ...user, password: hash }, ApiService.getOptions());
+				const req1: Observable<User> = this.http.post<User>(this.apiService.apiServer + '/users',{ ...user, password: hash }, ApiService.getOptions());
 				return req1.pipe(
 					tap((_) => {
 						//
