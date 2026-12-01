@@ -44,6 +44,7 @@ import testExecutionRouter from './routes/testExecution.routes.js';
 import userRouter from './routes/user.routes.js';
 import workgroupRouter from './routes/workgroup.routes.js';
 
+import { health } from './controllers/health.controller.js';
 import * as stepTypeService from './services/step-type.service.js';
 import * as aiService from './services/ai.service.js';
 import { getDatabaseName } from './database/db.js';
@@ -166,7 +167,7 @@ app.use('/api', originGuard(process.env.FRONTEND_URL));
 // Public routes
 // All routers live under one versioned parent so a future /api/v2 can run beside it
 const api = express.Router();
-api.get('/health', (_, res) => res.status(200).send('OK'));
+api.get('/health', health);
 api.get('/ai/available', async (_, res) => {
 	const available = await aiService.isAiParserAvailable();
 	res.json({ available });

@@ -42,7 +42,7 @@ Used in the Auth column: **public** (no login), **session** (`isAuthenticated`),
 
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
-| GET | `/health` | public | | 200 `OK` (text) | |
+| GET | `/health` | public | | 200 `{status:"ok"}` when MongoDB answers a ping, else 503 `{status:"error"}` | |
 | GET | `/ai/available` | public | | 200 availability flag | |
 | GET | `/step-types` | session | | 200 step type list | |
 | GET | `/playwright/devices` | public | | 200 device map | |
