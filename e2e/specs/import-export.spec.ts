@@ -183,11 +183,11 @@ test('importing the fixture into an existing project doubles the stories with un
 		expect(stories.some(story => story.title !== title && story.title.startsWith(title))).toBe(true);
 	expect(new Set(stories.map(story => story.issue_number)).size).toBe(stories.length);
 
-	// Blocks imported into an existing project must name this project as their repository
+	// Blocks imported into an existing project must point at this project by id (2.x stores repositoryId, not the name)
 	const blocks = await getBlocks<BlockRecord>(api, repoId);
 	expect(blocks).toHaveLength(4);
 	for (const block of blocks)
-		expect(block.repository, `block "${block.name}" repository`).toBe(name);
+		expect(block.repositoryId, `block "${block.name}" repositoryId`).toBe(repoId);
 });
 
 test('uploading a malformed file renamed to .zip shows a readable error and creates no project', async ({ page, api }) => {
