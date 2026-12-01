@@ -2,7 +2,7 @@
 
 Behaviour-driven development (BDD) extends the Test-Driven Development (TDD) approach by the ‘desired behaviour’ of a software. It is designed to ensure a collaboration between business analysts and developers with explicitly written down scenarios.
 
-- Check out the [Tutorial (english)](https://github.com/adessoAG/Seed-Test/wiki/Tutorial_eng) / [Tutorial (german)](https://github.com/adessoAG/Seed-Test/wiki/Tutorial_deu)
+- Check out the [Tutorial (english)](https://github.com/adessoSE/Seed-Test/wiki/Tutorial_eng) / [Tutorial (german)](https://github.com/adessoSE/Seed-Test/wiki/Tutorial_deu)
 
 ## What is Seed-Test?
 
@@ -174,7 +174,7 @@ Supported: all maintained Node LTS lines (22, 24, 26); Docker images default to 
 
 | Browser  |                                                                                                                                                                                                                                                                       |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chrome\* | Download and install [Google Chrome](). Download the version of the [chromedriver](https://chromedriver.chromium.org/downloads) that matches your version of Google Chrome. Extract the "chromedriver.exe" and set a path to it.                                      |
+| Chrome\* | Download and install [Google Chrome](https://www.google.com/chrome/). Download the version of the [chromedriver](https://chromedriver.chromium.org/downloads) that matches your version of Google Chrome. Extract the "chromedriver.exe" and set a path to it.                                      |
 | Edge     | Download and install [Microsoft Edge](https://www.microsoft.com/en-us/edge/download?form=MA13FJ). Download the corresponding [edgedriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/), unpack it and set a path to the "msedgedriver.exe". |
 | Firefox  | Download and install [Mozilla Firefox](https://www.mozilla.org/de/firefox/new/). Download the [geckodriver](https://github.com/mozilla/geckodriver/releases) in the assets, unpack it and set a path to the "geckodriver.exe".                                        |
 
@@ -182,50 +182,42 @@ Supported: all maintained Node LTS lines (22, 24, 26); Docker images default to 
 
 #### Installing Seed
 
-To install and use the application localy, clone or download the repository as a zip.
-
-The required node modules are not installed yet. To do so, open up a console in the frontend and backend folder and install them:
+Clone or download the repository. It is an npm workspace monorepo (`backend`, `frontend`, `shared`, `e2e`), so install from the repository root, not per package: `@seed-test/shared` is a local package that is not on the npm registry.
 
 ```
-cd backend
 npm install
+npm run build -w shared
+```
+
+Optional, once: download the Playwright browsers the test runner uses. On Linux this step installs system packages and needs sudo.
+
+```
+npm run setup:browsers -w backend
+```
+
+Copy the environment templates and fill in the values (see Configuration and Database below):
+
+```
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+Then create the database collections as described in the [Database](#database) section and start both servers in two terminals from the repository root:
+
+```
+npm start -w backend
 ```
 
 and
 
 ```
-cd frontend
-npm install
-```
-
-Create a file called `.env` in the /backend folder.
-Now do the steps described in the [Database](https://github.com/adessoSE/Seed-Test/blob/Standalone-Docker/README.md#database) section bellow.
-
-You will need two terminals to run the frontend server and backend server. Switch to the corresponding folder and start it:
-
-```
-cd frontend
-npm start
-```
-
-and
-
-```
-cd backend
-npm start
+npm start -w frontend
 ```
 
 Once everything is running, you can access the website by typing this into a browser window:
 
 ```
 http://localhost:4200/login
-```
-
-If you would like to use our webdriver updater, open a new terminal switch to the backend folder and start it. Make sure, you assigned the environment variables WEBDRIVER_DIR and WEBDRIVER_EXEC_PERIOD.
-
-```
-cd backend
-npm run start:wd_updater
 ```
 
 #### ⚠️ Warning:
@@ -257,7 +249,7 @@ Now you can configure the frontend by adding parameters shown in the .env.exampl
 ## Database
 
 Seed-Test uses a MongoDB. You can either create your own locally or in the cloud.
-For installation details check out our [Database Tutorial](https://github.com/adessoAG/Seed-Test/wiki/Database)
+For installation details check out our [Database Tutorial](https://github.com/adessoSE/Seed-Test/wiki/Database)
 
 Once you have set up the database, insert the uri into the DATABASE_URI variable inside the .env file of your backend folder.
 Save it!
@@ -265,7 +257,7 @@ Save it!
 Then you can set up the database through this command:
 
 ```
-npm run database
+npm run database -w backend
 ```
 
 This command creates the collections 'Stories' and 'stepTypes' and inserts the current stepTypes into the collection.
