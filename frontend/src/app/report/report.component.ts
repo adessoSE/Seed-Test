@@ -5,7 +5,7 @@ import {ActivatedRoute} from '@angular/router';
 import {saveAs} from 'file-saver';
 import { ThemingService } from '../Services/theming.service';
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import html2canvas from 'html2canvas-pro';
 import { ReportService } from '../Services/report.service';
 import { NotificationService } from '../Services/notification.service';
 import type { StoryReport } from '@seed-test/shared/models/StoryReport';

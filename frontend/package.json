@@ -31,7 +31,7 @@
     "@seed-test/shared": "*",
     "express": "^5.3.0",
     "file-saver": "^2.0.5",
-    "html2canvas": "1.4.1",
+    "html2canvas-pro": "^1.5.11",
     "jspdf": "^4.2.1",
     "ngx-logger": "~5.0.12",
     "ngx-owl-carousel-o": "^22.0.0",
