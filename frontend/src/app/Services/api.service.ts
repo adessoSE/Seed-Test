@@ -357,7 +357,7 @@ export class ApiService {
 		// WHY: Unwrapped here so callers compare and display a string. Without the map,
 		// the object reached the tooltip as "[object Object]" and never equalled the command.
 		return this.http.post<{ resolved: string }>(
-			this.apiServer + '/story/specialCommands/resolve',
+			this.apiServer + '/stories/special-command-resolutions',
 			{ command: command },
 			ApiService.getOptions()
 		).pipe(map(res => res.resolved));

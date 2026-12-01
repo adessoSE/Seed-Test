@@ -24,7 +24,7 @@ export const FIXTURE_TITLES = [
 	'Lebenswelt2', 'WhichBrowser', 'GitHub', 'AutomationTesting', 'Adtime'
 ];
 
-/** Story as returned by GET /api/story/ (only the fields the spec reads). */
+/** Story as returned by GET /api/stories (only the fields the spec reads). */
 export interface ImportedStory {
 	_id: string;
 	title: string;
@@ -33,14 +33,14 @@ export interface ImportedStory {
 	[key: string]: unknown;
 }
 
-/** Group as returned by GET /api/group/:repo_id. */
+/** Group as returned by GET /api/repositories/:repositoryId/groups. */
 export interface GroupDto {
 	_id: string;
 	name: string;
 	member_stories: string[];
 }
 
-/** Block as returned by GET /api/block/getBlocks/:repoId. */
+/** Block as returned by GET /api/blocks?repositoryId=. */
 export interface BlockRecord {
 	_id: string;
 	name: string;
@@ -48,7 +48,7 @@ export interface BlockRecord {
 	repositoryId?: string;
 }
 
-/** Repository entry as returned by GET /api/repository/ (only the fields the spec reads). */
+/** Repository entry as returned by GET /api/repositories (only the fields the spec reads). */
 interface RepoEntry {
 	_id: string;
 	repoName: string;
@@ -60,7 +60,7 @@ interface RepoEntry {
  * @returns All projects of the user.
  */
 export async function listRepos(api: APIRequestContext): Promise<RepoEntry[]> {
-	const response = await api.get(`${API_URL}/repository/`);
+	const response = await api.get(`${API_URL}/repositories`);
 	expect(response.status()).toBe(200);
 	return (await response.json()) as RepoEntry[];
 }
@@ -78,22 +78,20 @@ export async function findRepoId(api: APIRequestContext, name: string): Promise<
 /**
  * Uploads a zip through the import route (multipart field `file`, MIME application/zip as the backend requires).
  * @param api Request context with the session cookie.
- * @param method POST creates a project (query projectName), PUT imports into an existing one (query repo_id, importMode).
- * @param query Query string including the leading `?`.
+ * @param query Query string including the leading `?` (projectName to create, repositoryId to overwrite).
  * @param buffer Zip bytes.
  * @param fileName Name sent in the multipart part.
  * @returns The HTTP status and body text.
  */
 export async function uploadArchive(
 	api: APIRequestContext,
-	method: 'POST' | 'PUT',
 	query: string,
 	buffer: Buffer,
 	fileName = 'SeedE2EImport.zip'
 ): Promise<{ status: number; body: string }> {
 	const multipart = { file: { name: fileName, mimeType: 'application/zip', buffer } };
-	const url = `${API_URL}/story/upload/import/${query}`;
-	const response = method === 'POST' ? await api.post(url, { multipart }) : await api.put(url, { multipart });
+	// WHY: one route serves create and overwrite; the `repositoryId` query selects the overwrite target
+	const response = await api.post(`${API_URL}/repositories/imports${query}`, { multipart });
 	return { status: response.status(), body: await response.text() };
 }
 
@@ -104,7 +102,7 @@ export async function uploadArchive(
  * @returns Groups of the project.
  */
 export async function listGroups(api: APIRequestContext, repoId: string): Promise<GroupDto[]> {
-	const response = await api.get(`${API_URL}/group/${repoId}`);
+	const response = await api.get(`${API_URL}/repositories/${repoId}/groups`);
 	expect(response.status()).toBe(200);
 	return (await response.json()) as GroupDto[];
 }
@@ -133,7 +131,7 @@ export function unpackZipText(zipBuffer: Buffer): Map<string, string> {
  * @returns Locator of the open dialog, scoped to the modal's own elements.
  */
 export async function openNewProjectImportModal(page: Page): Promise<Locator> {
-	// WHY: the account page renders its project list only after GET /repository/ answers (@if (repositories()));
+	// WHY: the account page renders its project list only after GET /repositories answers (@if (repositories()));
 	// clicking Import before that raced the page load and timed out in the first test of a run (flaky).
 	await expect(page.locator('div.grid_customRepos.repositories')).toBeVisible();
 	await page.getByRole('button', { name: 'Import', exact: true }).click();
@@ -162,7 +160,7 @@ export async function importNewProjectViaUi(page: Page, zipPath: string, project
 	});
 	await dialog.locator('.projectNameInput').pressSequentially(projectName);
 	const [response] = await Promise.all([
-		page.waitForResponse(r => r.url().includes('/story/upload/import/') && r.request().method() === 'POST'),
+		page.waitForResponse(r => r.url().includes('/repositories/imports') && r.request().method() === 'POST'),
 		dialog.locator('.modal-footer').getByRole('button', { name: 'Import', exact: true }).click()
 	]);
 	expect(response.status()).toBe(200);

@@ -6,7 +6,7 @@ import { API_URL } from '../helpers/config';
 import { StoriesBar } from '../pages/stories-bar';
 import { StepEditor } from '../pages/step-editor';
 
-/** Group as returned by GET /api/group/:repo_id; only the fields the suite reads. */
+/** Group as returned by GET /api/repositories/:repositoryId/groups; only the fields the suite reads. */
 interface GroupDto {
 	_id: string;
 	name: string;
@@ -35,7 +35,7 @@ function makeStep(marker: string) {
 }
 
 /**
- * Creates a saved block through POST /api/block/ and returns its id.
+ * Creates a saved block through POST /api/blocks and returns its id.
  * WHY: a 201 check here keeps a failed arrange from surfacing later as an undefined block id.
  * @param api Request context with the session cookie.
  * @param repoId Project id.
@@ -45,7 +45,7 @@ function makeStep(marker: string) {
  * @returns Id of the saved block.
  */
 async function createBlock(api: APIRequestContext, repoId: string, repoName: string, name: string, marker: string): Promise<string> {
-	const response = await api.post(`${API_URL}/block/`, {
+	const response = await api.post(`${API_URL}/blocks`, {
 		data: { repositoryId: repoId, name, repository: repoName, source: 'db', stepDefinitions: { given: [makeStep(marker)], when: [], then: [] } }
 	});
 	if (response.status() !== 201) throw new Error(`createBlock failed: HTTP ${response.status()} ${await response.text()}`);
@@ -62,12 +62,12 @@ async function createBlock(api: APIRequestContext, repoId: string, repoName: str
  * @returns Scenario id.
  */
 async function addScenarioWithStep(api: APIRequestContext, storyId: string, name: string, marker: string): Promise<number> {
-	const created = await api.post(`${API_URL}/story/${storyId}`, { data: { name } });
+	const created = await api.post(`${API_URL}/stories/${storyId}/scenarios`, { data: { name } });
 	expect(created.status()).toBe(201);
 	const story = await getStory(api, storyId);
 	const scenario = (story.scenarios as ScenarioLike[]).at(-1)!;
 	scenario.stepDefinitions.given = [makeStep(marker)];
-	const updated = await api.put(`${API_URL}/story/${storyId}/${scenario.scenario_id}`, { data: scenario });
+	const updated = await api.put(`${API_URL}/stories/${storyId}/scenarios/${scenario.scenario_id}`, { data: scenario });
 	if (updated.status() !== 200) throw new Error(`scenario PUT ${updated.status()}: ${await updated.text()}`);
 	return scenario.scenario_id;
 }
@@ -131,7 +131,7 @@ test.describe('saved blocks', () => {
 		const afterDuplicate = await getBlocks(api, project.id);
 		expect(afterDuplicate.filter((b: BlockDto) => b.name === blockName)).toHaveLength(1);
 
-		await api.delete(`${API_URL}/block/${saved!._id}`);
+		await api.delete(`${API_URL}/blocks/${saved!._id}`);
 	});
 
 	test('a saved block inserted into another scenario is stored with its steps', async ({ page, api, project }) => {
@@ -146,7 +146,7 @@ test.describe('saved blocks', () => {
 		const targetScenarioId: number = await addScenarioWithStep(api, targetId, targetScenario, 'target-marker');
 
 		const blockName = unique('E2E Insert Block');
-		const saved = await api.post(`${API_URL}/block/`, {
+		const saved = await api.post(`${API_URL}/blocks`, {
 			data: {
 				repositoryId: project.id,
 				name: blockName,
@@ -179,7 +179,7 @@ test.describe('saved blocks', () => {
 		const storedBlock = (await getBlocks(api, project.id)).find(b => b._id === blockId);
 		expect(JSON.stringify(storedBlock?.stepDefinitions)).toContain(marker);
 
-		await api.delete(`${API_URL}/block/${blockId}`);
+		await api.delete(`${API_URL}/blocks/${blockId}`);
 	});
 
 	test('a block can be renamed in the block manager', async ({ page, api, project }) => {
@@ -208,7 +208,7 @@ test.describe('saved blocks', () => {
 		const blocks = await getBlocks(api, project.id);
 		expect(blocks.find(b => b._id === blockId)?.name).toBe(newName);
 
-		await api.delete(`${API_URL}/block/${blockId}`);
+		await api.delete(`${API_URL}/blocks/${blockId}`);
 	});
 
 	test('a block deleted after confirmation is gone from the API', async ({ page, api, project }) => {
@@ -250,7 +250,7 @@ test.describe('groups', () => {
 	 * @param repoId Project id.
 	 */
 	async function getGroups(api: APIRequestContext, repoId: string): Promise<GroupDto[]> {
-		const response = await api.get(`${API_URL}/group/${repoId}`);
+		const response = await api.get(`${API_URL}/repositories/${repoId}/groups`);
 		expect(response.status()).toBe(200);
 		return (await response.json()) as GroupDto[];
 	}
@@ -285,7 +285,7 @@ test.describe('groups', () => {
 		await expect(page.locator('#submitCreateNewGroup')).toBeDisabled();
 		await page.keyboard.press('Escape');
 
-		await api.delete(`${API_URL}/group/${project.id}/${created._id}`);
+		await api.delete(`${API_URL}/repositories/${project.id}/groups/${created._id}`);
 	});
 
 	test('a story removed from a group is removed in the API, and the group can be deleted', async ({ page, api, project }) => {
@@ -294,7 +294,7 @@ test.describe('groups', () => {
 		const idA = await createStory(api, project.id, titleA);
 		const idB = await createStory(api, project.id, titleB);
 		const groupName = unique('E2E Edit Group');
-		const created = await api.post(`${API_URL}/group/${project.id}`, {
+		const created = await api.post(`${API_URL}/repositories/${project.id}/groups`, {
 			data: { name: groupName, member_stories: [idA, idB], sequence: false }
 		});
 		expect(created.status()).toBe(201);

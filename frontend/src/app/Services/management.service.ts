@@ -102,7 +102,7 @@ export class ManagementService {
    */
 	downloadProjectFeatureFiles(repo_id: string, version_id = ''): Observable<Blob> {
 		return this.http.get<Blob>(
-			this.apiService.apiServer + '/story/download/project/' + repo_id,
+			this.apiService.apiServer + '/repositories/' + repo_id + '/feature-files',
 			{
 				withCredentials: true,
 				responseType: 'blob' as 'json',
@@ -119,7 +119,7 @@ export class ManagementService {
    */
 	exportProject(repo_id: string, version_id = ''): Observable<Blob> {
 		return this.http.get<Blob>(
-			this.apiService.apiServer + '/story/download/export/' + repo_id,
+			this.apiService.apiServer + '/repositories/' + repo_id + '/export',
 			{
 				withCredentials: true,
 				responseType: 'blob' as 'json',
@@ -140,26 +140,18 @@ export class ManagementService {
 		const formData: FormData = new FormData();
 		formData.append('file', file, file.name);
 
-		if (projectName) 
-			return this.http.post<Blob>(
-				this.apiService.apiServer + '/story/upload/import/',
-				formData,
-				{
-					withCredentials: true,
-					responseType: 'json',
-					params: { projectName: projectName }
-				}
-			);
-		else 
-			return this.http.put<Blob>(
-				this.apiService.apiServer + '/story/upload/import/',
-				formData,
-				{
-					withCredentials: true,
-					responseType: 'json',
-					params: { projectName: projectName, repo_id: repo_id, importMode: importMode }
-				}
-			);
-    
+		// One endpoint for both modes: a repositoryId query param marks an overwrite of that repository.
+		const params: Record<string, string | boolean> = projectName
+			? { projectName: projectName }
+			: { projectName: projectName, repositoryId: repo_id, importMode: importMode };
+		return this.http.post<Blob>(
+			this.apiService.apiServer + '/repositories/imports',
+			formData,
+			{
+				withCredentials: true,
+				responseType: 'json',
+				params: params
+			}
+		);
 	}
 }

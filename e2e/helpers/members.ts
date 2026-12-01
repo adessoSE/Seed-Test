@@ -15,7 +15,7 @@ export interface MemberSession {
 	password: string;
 }
 
-/** Workgroup member list returned by GET /workgroup/:id/members. */
+/** Workgroup member list returned by GET /repositories/:repositoryId/members. */
 export interface WorkgroupDto {
 	owner: { email: string };
 	member: { email: string; canEdit: boolean }[];
@@ -103,7 +103,7 @@ export async function openMemberContext(
  * @returns The owner and the member list as stored on the server.
  */
 export async function getWorkgroup(api: APIRequestContext, repoId: string): Promise<WorkgroupDto> {
-	const response = await api.get(`${API_URL}/workgroup/${repoId}/members`);
+	const response = await api.get(`${API_URL}/repositories/${repoId}/members`);
 	if (response.status() !== 200)
 		throw new Error(`getWorkgroup failed: HTTP ${response.status()} ${await response.text()}`);
 	return (await response.json()) as WorkgroupDto;

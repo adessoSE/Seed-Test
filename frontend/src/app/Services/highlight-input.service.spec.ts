@@ -4,7 +4,7 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 
 import { HighlightInputService } from './highlight-input.service';
 
-const RESOLVE_URL = 'http://localhost:8080/api/v1/story/specialCommands/resolve';
+const RESOLVE_URL = 'http://localhost:8080/api/v1/stories/special-command-resolutions';
 
 describe('HighlightInputService', () => {
 	let service: HighlightInputService;

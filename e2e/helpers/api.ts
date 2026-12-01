@@ -8,7 +8,7 @@ export interface StoryDto {
 	[key: string]: unknown;
 }
 
-/** Minimal block shape returned by GET /block/getBlocks/:repoId. */
+/** Minimal block shape returned by GET /blocks?repositoryId=. */
 export interface BlockDto {
 	_id: string;
 	name?: string;
@@ -40,7 +40,7 @@ export async function expectStatus(response: { status(): number; text(): Promise
  * @returns The new project id and name.
  */
 export async function createProject(api: APIRequestContext, name: string): Promise<ProjectRef> {
-	const response = await api.post(`${API_URL}/repository/`, { data: { name } });
+	const response = await api.post(`${API_URL}/repositories`, { data: { name } });
 	await expectStatus(response, 201, 'createProject');
 	const body = (await response.json()) as { _id: string };
 	return { id: body._id, name };
@@ -53,7 +53,7 @@ export async function createProject(api: APIRequestContext, name: string): Promi
  * @param id Repository id.
  */
 export async function deleteProject(api: APIRequestContext, id: string): Promise<void> {
-	const response = await api.delete(`${API_URL}/repository/${id}`);
+	const response = await api.delete(`${API_URL}/repositories/${id}`);
 	if (response.status() !== 404)
 		await expectStatus(response, 204, 'deleteProject');
 }
@@ -67,8 +67,8 @@ export async function deleteProject(api: APIRequestContext, id: string): Promise
  * @returns The new story id.
  */
 export async function createStory(api: APIRequestContext, repoId: string, title: string, description = ''): Promise<string> {
-	// The backend reads the repository id from `_id` in the body, not from `repoId`
-	const response = await api.post(`${API_URL}/story/`, { data: { title, description, _id: repoId } });
+	// The backend reads the repository id from `repositoryId` in the body
+	const response = await api.post(`${API_URL}/stories`, { data: { title, description, repositoryId: repoId } });
 	await expectStatus(response, 201, 'createStory');
 	return ((await response.json()) as { _id: string })._id;
 }
@@ -80,7 +80,7 @@ export async function createStory(api: APIRequestContext, repoId: string, title:
  * @returns All stories of the project in server order.
  */
 export async function getStories<T = StoryDto>(api: APIRequestContext, repoId: string): Promise<T[]> {
-	const response = await api.get(`${API_URL}/story/`, { params: { source: 'db', id: repoId } });
+	const response = await api.get(`${API_URL}/stories`, { params: { source: 'db', repositoryId: repoId } });
 	await expectStatus(response, 200, 'getStories');
 	return (await response.json()) as T[];
 }
@@ -92,7 +92,7 @@ export async function getStories<T = StoryDto>(api: APIRequestContext, repoId: s
  * @returns The story as stored on the server.
  */
 export async function getStory(api: APIRequestContext, storyId: string): Promise<StoryDto> {
-	const response = await api.get(`${API_URL}/story/${storyId}`);
+	const response = await api.get(`${API_URL}/stories/${storyId}`);
 	await expectStatus(response, 200, 'getStory');
 	return (await response.json()) as StoryDto;
 }
@@ -104,7 +104,7 @@ export async function getStory(api: APIRequestContext, storyId: string): Promise
  * @returns All custom blocks of the project.
  */
 export async function getBlocks<T = BlockDto>(api: APIRequestContext, repoId: string): Promise<T[]> {
-	const response = await api.get(`${API_URL}/block/getBlocks/${repoId}`);
+	const response = await api.get(`${API_URL}/blocks`, { params: { repositoryId: repoId } });
 	await expectStatus(response, 200, 'getBlocks');
 	return (await response.json()) as T[];
 }

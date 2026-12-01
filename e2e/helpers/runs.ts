@@ -50,7 +50,7 @@ export const FAIL_THEN_STEP: RunStep = {
  */
 export async function setScenarioSteps(api: APIRequestContext, storyId: string, scenario: RunScenarioDto, steps: { given: RunStep[]; then: RunStep[] }): Promise<void> {
 	const body = { ...scenario, stepDefinitions: { given: steps.given, when: [], then: steps.then } }; // NOSONAR typescript:S7739 Gherkin step key, not a thenable
-	const response = await api.put(`${API_URL}/story/${storyId}/${scenario.scenario_id}`, { data: body });
+	const response = await api.put(`${API_URL}/stories/${storyId}/scenarios/${scenario.scenario_id}`, { data: body });
 	if (response.status() !== 200)
 		throw new Error(`setScenarioSteps failed: HTTP ${response.status()} ${await response.text()}`);
 }

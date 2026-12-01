@@ -779,7 +779,7 @@ describe('StoryEditorComponent', () => {
 
 			const deletes = http.match(req => req.method === 'DELETE');
 			expect(deletes).toHaveLength(1);
-			expect(deletes[0].request.url).toContain('/story/scenario/a/1');
+			expect(deletes[0].request.url).toContain('/stories/a/scenarios/1');
 			deletes[0].flush({ ...editable, scenarios: editable.scenarios.slice(1) });
 			TestBed.flushEffects();
 

@@ -10,8 +10,8 @@ export type StepGroup = 'given' | 'when' | 'then';
  */
 const GROUP_INDEX: Record<StepGroup, number> = { given: 0, when: 1, then: 2 }; // NOSONAR typescript:S7739 Gherkin step key, not a thenable
 
-/** Matches the scenario save route PUT /story/:story_id/:scenario_id, whose last segment is the numeric scenario id. */
-const SCENARIO_SAVE_PATH = /\/story\/[^/]+\/\d+$/;
+/** Matches the scenario save route PUT /stories/:storyId/scenarios/:scenarioId, whose last segment is the numeric scenario id. */
+const SCENARIO_SAVE_PATH = /\/stories\/[^/]+\/scenarios\/\d+$/;
 
 /**
  * Step editor of the open scenario: adds steps from the step-type dropdown, types their values and saves the scenario.

@@ -49,7 +49,7 @@ async function fetchScenario(api: APIRequestContext, storyId: string, scenarioId
 /**
  * Replaces the step definitions of a scenario through the same PUT route the editor uses.
  * WHY: the editor saves the whole scenario object, so the stored object is read first and only the steps change.
- * WHY the path uses scenario_id: PUT /story/:story_id/:_id parses the last segment as the numeric scenario id.
+ * WHY the path uses scenario_id: PUT /stories/:storyId/scenarios/:scenarioId parses the last segment as the numeric scenario id.
  * @param api Request context with the session cookie.
  * @param storyId Story id.
  * @param scenarioId Numeric scenario id.
@@ -58,7 +58,7 @@ async function fetchScenario(api: APIRequestContext, storyId: string, scenarioId
 async function seedSteps(api: APIRequestContext, storyId: string, scenarioId: number, steps: Partial<ScenarioFull['stepDefinitions']>): Promise<void> {
 	const scenario = await fetchScenario(api, storyId, scenarioId);
 	scenario.stepDefinitions = { given: steps.given ?? [], when: steps.when ?? [], then: steps.then ?? [] };
-	const response = await api.put(`${API_URL}/story/${storyId}/${scenario.scenario_id}`, { data: scenario });
+	const response = await api.put(`${API_URL}/stories/${storyId}/scenarios/${scenario.scenario_id}`, { data: scenario });
 	expect(response.status()).toBe(200);
 }
 
@@ -194,7 +194,7 @@ test.describe('scenario steps', () => {
 			stepDefinitions: { when: [makeStep('when', 'Button', 'I click the button:', 'bg-step', 0)] },
 			saved: true
 		};
-		const put = await api.put(`${API_URL}/background/${storyId}`, { data: background });
+		const put = await api.put(`${API_URL}/stories/${storyId}/background`, { data: background });
 		expect(put.status()).toBe(200);
 
 		await page.goto('/');
@@ -257,10 +257,10 @@ test.describe('scenario steps', () => {
 	test('a stale story PUT from a second tab does not overwrite the first tab edit', async ({ api, project }) => {
 		const storyId = await createStory(api, project.id, unique('E2E Two Tabs'));
 		const snapshot = await getStory(api, storyId) as unknown as { title: string; body: string; scenarios: unknown[] };
-		const tabA = await api.put(`${API_URL}/story/${storyId}`, { data: { ...snapshot, body: 'edited in tab A' } });
+		const tabA = await api.put(`${API_URL}/stories/${storyId}`, { data: { ...snapshot, body: 'edited in tab A' } });
 		expect(tabA.status()).toBe(200);
 
-		const tabB = await api.put(`${API_URL}/story/${storyId}`, { data: { ...snapshot, body: 'stale from tab B' } });
+		const tabB = await api.put(`${API_URL}/stories/${storyId}`, { data: { ...snapshot, body: 'stale from tab B' } });
 		const stored = await getStory(api, storyId) as unknown as { body: string };
 		if (tabB.ok())
 			expect(stored.body).toBe('edited in tab A');

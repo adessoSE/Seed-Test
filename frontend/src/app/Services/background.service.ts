@@ -60,7 +60,7 @@ export class BackgroundService {
   */
 	public updateBackground(storyID: string, background: Background): Observable<Background> {
 		return this.http
-			.put<Background>(this.apiService.apiServer + '/background/' + storyID , background, ApiService.getOptions());
+			.put<Background>(this.apiService.apiServer + '/stories/' + storyID + '/background', background, ApiService.getOptions());
 	}
 	/**
     * Checking the same name of the background
@@ -89,7 +89,7 @@ export class BackgroundService {
   */
 	deleteBackground(storyID: string): Observable<void> {
 		return this.http
-			.delete<void>(this.apiService.apiServer + '/background/' + storyID , ApiService.getOptions())
+			.delete<void>(this.apiService.apiServer + '/stories/' + storyID + '/background', ApiService.getOptions())
 			.pipe(tap(() => {
 				//
 			}));

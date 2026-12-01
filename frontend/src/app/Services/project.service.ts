@@ -82,7 +82,7 @@ export class ProjectService {
 		this.transferOwnershipTrigger.update(n => n + 1);
 	}
 	changeOwner(repoId: string, email: string): Observable<RepositoryContainer> {
-		const url = this.apiService.apiServer + '/repository/owner/' + repoId;
+		const url = this.apiService.apiServer + '/repositories/' + repoId + '/owner';
 		return this.http
 			.put<RepositoryContainer>(url, { email: email }, ApiService.getOptions())
 			.pipe(catchError(this.apiService.handleError));
@@ -123,7 +123,7 @@ export class ProjectService {
 	createRepository(name: string): Observable<{ _id: string }> {
 		const body = { 'name': name };
 		return this.http
-			.post<{ _id: string }>(this.apiService.apiServer + '/repository/', body, ApiService.getOptions());
+			.post<{ _id: string }>(this.apiService.apiServer + '/repositories', body, ApiService.getOptions());
 	}
 
 	/**
@@ -168,7 +168,7 @@ export class ProjectService {
 
 
 		return this.http
-			.put<RepositoryContainer>(this.apiService.apiServer + '/repository/settings/' + repoID + '/', updateData, ApiService.getOptions());
+			.put<RepositoryContainer>(this.apiService.apiServer + '/repositories/' + repoID + '/settings', updateData, ApiService.getOptions());
 	}
 
 	/**
@@ -218,7 +218,7 @@ export class ProjectService {
 			return this.repositoriesRequest;
 
 		// CASE 2: nothing cached, or the previous request failed or was invalidated — start a new one
-		const url = this.apiService.apiServer + '/repository/';
+		const url = this.apiService.apiServer + '/repositories';
 		const requestSeq = this.repositoriesRequestSeq;
 
 		// The signal is updated inside tap, not as a new HTTP trigger, so signal writes
@@ -314,7 +314,7 @@ export class ProjectService {
 	 * @returns
 	*/
 	getRepositorySettings(repoId: string) {
-		const str = this.apiService.apiServer + '/repository/settings/' + repoId;
+		const str = this.apiService.apiServer + '/repositories/' + repoId + '/settings';
 
 		return this.http.get<RepositoryContainer['settings']>(str, ApiService.getOptions())
 			.pipe(
@@ -328,7 +328,7 @@ export class ProjectService {
     * @returns An Observable with the AI configuration.
     */
 	getRepositoryAiConfig(repoId: string): Observable<AiConfig> {
-		const str = this.apiService.apiServer + '/repository/aiconfig/' + repoId;
+		const str = this.apiService.apiServer + '/repositories/' + repoId + '/ai-config';
 		return this.http.get<AiConfig>(str, ApiService.getOptions())
 			.pipe(
 				catchError(this.apiService.handleError)
@@ -350,7 +350,7 @@ export class ProjectService {
     * @returns
    */
 	deleteRepository(repo: RepositoryContainer, _user: unknown) {
-		const str = this.apiService.apiServer + '/repository/' + repo._id;
+		const str = this.apiService.apiServer + '/repositories/' + repo._id;
 		return this.http.delete<RepositoryContainer>(str, ApiService.getOptions())
 			.pipe(catchError(this.apiService.handleError));
 	}
@@ -362,7 +362,7 @@ export class ProjectService {
    */
 	addToWorkgroup(_id: string, user: WorkgroupMember) {
 		return this.http
-			.post<WorkgroupResponse>(this.apiService.apiServer + `/workgroup/${_id}/members`, user, ApiService.getOptions());
+			.post<WorkgroupResponse>(this.apiService.apiServer + `/repositories/${_id}/members`, user, ApiService.getOptions());
 	}
 
 	/**
@@ -373,7 +373,7 @@ export class ProjectService {
     */
 	updateWorkgroupUser(_id: string, user: WorkgroupMember) {
 		return this.http
-			.put<WorkgroupResponse>(this.apiService.apiServer + `/workgroup/${_id}/members`, user, ApiService.getOptions());
+			.put<WorkgroupResponse>(this.apiService.apiServer + `/repositories/${_id}/members/${encodeURIComponent(user.email)}`, { canEdit: user.canEdit }, ApiService.getOptions());
 	}
 	/**
     * Retrieves a workgroup
@@ -382,7 +382,7 @@ export class ProjectService {
    */
 	getWorkgroup(_id: string) {
 		return this.http
-			.get<WorkgroupResponse>(this.apiService.apiServer + `/workgroup/${_id}/members`, ApiService.getOptions());
+			.get<WorkgroupResponse>(this.apiService.apiServer + `/repositories/${_id}/members`, ApiService.getOptions());
 	}
 
 	/**
@@ -392,14 +392,8 @@ export class ProjectService {
     * @returns
     */
 	removeFromWorkgroup(_id: string, email: string) {
-		const user = { email: email.toLowerCase() };
-		const options = { 
-			...ApiService.getOptions(),
-			body: user // Add the user object to the 'body' property within options
-		};
-       
 		return this.http
-			.delete<WorkgroupResponse>(this.apiService.apiServer + `/workgroup/${_id}/members`, options);
+			.delete<WorkgroupResponse>(this.apiService.apiServer + `/repositories/${_id}/members/${encodeURIComponent(email.toLowerCase())}`, ApiService.getOptions());
 	}
 
 
@@ -407,7 +401,7 @@ export class ProjectService {
 	readonly fileElements = signal<FileElement[]>([]);
 
 	public getUploadedFiles(repoId: string): Observable<FileElement[]> {
-		return this.http.get<FileElement[]>(this.apiService.apiServer + '/files/' + repoId, ApiService.getOptions())
+		return this.http.get<FileElement[]>(this.apiService.apiServer + '/repositories/' + repoId + '/files', ApiService.getOptions())
 			.pipe(
 				catchError(error => {
 					console.error('Error fetching uploaded files:', error);
@@ -431,7 +425,7 @@ export class ProjectService {
     */
 	public deleteUploadedFile(repoId: string, fileId: string) {
 		return this.http
-			.delete(this.apiService.apiServer + '/files/' + repoId + '/' + fileId, ApiService.getOptions())
+			.delete(this.apiService.apiServer + '/repositories/' + repoId + '/files/' + fileId, ApiService.getOptions())
 			.pipe(
 				switchMap(() => {
 					this.fileElements.update(files => files.filter((item) => item._id != fileId));
@@ -447,7 +441,7 @@ export class ProjectService {
 		const formData = new FormData();
 		formData.append('file', file, file.name);
 		return this.http
-			.post(`${this.apiService.apiServer}/files/${repoId}`, formData, ApiService.getOptions())
+			.post(`${this.apiService.apiServer}/repositories/${repoId}/files`, formData, ApiService.getOptions())
 			.pipe(
 				switchMap((result: FileElement) => {
 					const currentDate = new Date();

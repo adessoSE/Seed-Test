@@ -6,7 +6,7 @@ import { API_URL } from '../helpers/config';
 import { AppPage } from '../pages/app';
 import { ProjectsPage } from '../pages/projects';
 
-/** Project as returned by GET /api/repository/ (only the fields this spec reads). */
+/** Project as returned by GET /api/repositories (only the fields this spec reads). */
 interface RepoDto {
 	_id: string;
 	repoName: string;
@@ -34,7 +34,7 @@ function uniqueName(label: string): string {
  * @returns All projects of the user.
  */
 async function listRepos(api: APIRequestContext): Promise<RepoDto[]> {
-	const response = await api.get(`${API_URL}/repository/`);
+	const response = await api.get(`${API_URL}/repositories`);
 	expect(response.status()).toBe(200);
 	return (await response.json()) as RepoDto[];
 }
@@ -62,7 +62,7 @@ test('creating a custom project in the UI keeps the page responsive, lists it, s
 	await projects.createProjectInUi(name);
 
 	const created = await findRepo(api, name);
-	expect(created, 'project is stored in GET /repository/').toBeDefined();
+	expect(created, 'project is stored in GET /repositories').toBeDefined();
 	createdIds.push(created!._id);
 
 	// Regression for an effect loop: the page must answer a follow-up action within 5 s
@@ -83,14 +83,14 @@ test('creating a custom project in the UI keeps the page responsive, lists it, s
 	const titleInput = page.locator('input#storytitle');
 	await titleInput.pressSequentially(storyTitle);
 	const [response] = await Promise.all([
-		page.waitForResponse(r => r.url() === `${API_URL}/story/` && r.request().method() === 'POST'),
+		page.waitForResponse(r => r.url() === `${API_URL}/stories` && r.request().method() === 'POST'),
 		page.locator('#submitCreateNewStory:visible').click()
 	]);
 	expect(response.status()).toBeGreaterThanOrEqual(200);
 	expect(response.status()).toBeLessThan(300);
 
 	await expect.poll(async () => {
-		const response = await api.get(`${API_URL}/story/`, { params: { source: 'db', id: created!._id } });
+		const response = await api.get(`${API_URL}/stories`, { params: { source: 'db', repositoryId: created!._id } });
 		return ((await response.json()) as { title: string }[]).map(story => story.title);
 	}).toContain(storyTitle);
 });
@@ -101,7 +101,7 @@ test('a duplicate project name gives a readable error and creates no second proj
 	createdIds.push(first.id);
 
 	// API: the backend answers 409 with a readable message
-	const duplicate = await api.post(`${API_URL}/repository/`, { data: { name } });
+	const duplicate = await api.post(`${API_URL}/repositories`, { data: { name } });
 	expect(duplicate.status()).toBe(409);
 	expect(((await duplicate.json()) as { error: string }).error).toContain('already own a repository');
 
@@ -138,7 +138,7 @@ test('a project name containing HTML is shown as plain text', async ({ page, api
 	await projects.createProjectInUi(name);
 
 	const created = await findRepo(api, name);
-	expect(created, 'project keeps the raw name in GET /repository/').toBeDefined();
+	expect(created, 'project keeps the raw name in GET /repositories').toBeDefined();
 	createdIds.push(created!._id);
 
 	await expect(projects.projectRow(name)).toContainText('<b>x</b>');
@@ -156,7 +156,7 @@ test('saving project settings without a window size shows success and persists t
 	await waitInput.pressSequentially('750');
 
 	const [response] = await Promise.all([
-		page.waitForResponse(r => r.url().startsWith(`${API_URL}/repository/settings/${project.id}`) && r.request().method() === 'PUT'),
+		page.waitForResponse(r => r.url().startsWith(`${API_URL}/repositories/${project.id}/settings`) && r.request().method() === 'PUT'),
 		page.getByRole('button', { name: 'Save Project' }).click()
 	]);
 	expect(response.status()).toBe(200);
@@ -180,7 +180,7 @@ test('renaming a project updates the list and the API', async ({ page, api, proj
 	await renameInput.clear();
 	await renameInput.pressSequentially(newName);
 	const [response] = await Promise.all([
-		page.waitForResponse(r => r.url().startsWith(`${API_URL}/repository/settings/${project.id}`) && r.request().method() === 'PUT'),
+		page.waitForResponse(r => r.url().startsWith(`${API_URL}/repositories/${project.id}/settings`) && r.request().method() === 'PUT'),
 		page.locator('#renameProject:visible').click()
 	]);
 	expect(response.status()).toBe(200);
@@ -214,7 +214,7 @@ test('deleting a project asks first; cancel keeps it, confirm removes it and its
 
 	await page.getByRole('button', { name: 'Delete Project' }).click();
 	const [response] = await Promise.all([
-		page.waitForResponse(r => r.url() === `${API_URL}/repository/${other.id}` && r.request().method() === 'DELETE'),
+		page.waitForResponse(r => r.url() === `${API_URL}/repositories/${other.id}` && r.request().method() === 'DELETE'),
 		confirm.locator('button').filter({ hasText: /^\s*Delete\s*$/ }).click()
 	]);
 	expect(response.status()).toBe(200);
@@ -223,7 +223,7 @@ test('deleting a project asks first; cancel keeps it, confirm removes it and its
 	expect(await findRepo(api, other.name)).toBeUndefined();
 
 	// A deleted project's stories must answer with a client error (not found), never a server error
-	const stories = await api.get(`${API_URL}/story/`, { params: { source: 'db', id: other.id } });
+	const stories = await api.get(`${API_URL}/stories`, { params: { source: 'db', repositoryId: other.id } });
 	expect(stories.status()).toBeGreaterThanOrEqual(400);
 	expect(stories.status()).toBeLessThan(500);
 });

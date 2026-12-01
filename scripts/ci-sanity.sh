@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Seed-Test tests Seed-Test: registers a throwaway user, imports the sanity project (e2e/fixtures-data/SeedSanity.zip)
-# and runs its "Sanity" group through POST /api/sanity/test. The stories open the frontend at http://frontend:4200,
+# and runs its "Sanity" group through POST /api/v1/sanity/repositories/:repositoryId/groups/:groupId/runs. The stories open the frontend at http://frontend:4200,
 # the compose service name, because the browser runs inside the backend container. So this needs a stack started from
 # docker-test.yml (or another compose file with a service named "frontend").
 #
@@ -45,13 +45,13 @@ call 201 -X POST -H 'Content-Type: application/json' -d "$CREDS" "$API/users" >/
 call 200 -X POST -H 'Content-Type: application/json' -d "$CREDS" "$API/auth/login" >/dev/null
 
 PROJECT="Sanity-$RUN_ID"
-call 200 -X POST -F "file=@$ZIP;type=application/zip" "$API/story/upload/import/?projectName=$PROJECT" >/dev/null
-REPO_ID="$(call 200 "$API/repository/" | id_by repoName "$PROJECT")"
-GROUP_ID="$(call 200 "$API/group/$REPO_ID" | id_by name Sanity)"
+call 200 -X POST -F "file=@$ZIP;type=application/zip" "$API/repositories/imports?projectName=$PROJECT" >/dev/null
+REPO_ID="$(call 200 "$API/repositories" | id_by repoName "$PROJECT")"
+GROUP_ID="$(call 200 "$API/repositories/$REPO_ID/groups" | id_by name Sanity)"
 
 # The sanity route authenticates the credentials in the body itself (no session); a story run takes a while
 call 200 --max-time 900 -X POST -H 'Content-Type: application/json' -d "$CREDS" \
-	"$API/sanity/test/$REPO_ID/$GROUP_ID" > "$REPORT"
+	"$API/sanity/repositories/$REPO_ID/groups/$GROUP_ID/runs" > "$REPORT"
 cat "$REPORT"; echo
 
 failed="$(sed -n 's/^Steps: \([0-9]*\) failed.*/\1/p' "$REPORT")"

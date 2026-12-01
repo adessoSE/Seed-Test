@@ -67,7 +67,7 @@ describe('ApiService', () => {
 			// Regression: the backend answers { resolved: string }; the raw body was typed and used as a string.
 			const promise = firstValueFrom(service.resolveSpecialCommand('@@Day,1@@format:x€€'));
 
-			const req = httpMock.expectOne('http://localhost:8080/api/v1/story/specialCommands/resolve');
+			const req = httpMock.expectOne('http://localhost:8080/api/v1/stories/special-command-resolutions');
 			expect(req.request.body).toEqual({ command: '@@Day,1@@format:x€€' });
 			req.flush({ resolved: 'Monday' });
 
@@ -191,7 +191,7 @@ describe('ApiService', () => {
 			await init;
 
 			const promise = firstValueFrom(service.resolveSpecialCommand('@@Day,1@@format:x'));
-			httpMock.expectOne('http://localhost:8080/api/v1/story/specialCommands/resolve').flush({ resolved: 'Monday' });
+			httpMock.expectOne('http://localhost:8080/api/v1/stories/special-command-resolutions').flush({ resolved: 'Monday' });
 			await expect(promise).resolves.toBe('Monday');
 			warnSpy.mockRestore();
 		});

@@ -25,7 +25,7 @@ export class MembersPage {
 	 * WHY: pressSequentially because the form validates on keyup; fill() would leave the button disabled.
 	 * @param email Email of the invited user.
 	 * @param canEdit Whether the invite grants write access; unchecked by default.
-	 * @returns The response of POST /workgroup/:id/members.
+	 * @returns The response of POST /repositories/:repositoryId/members.
 	 */
 	async invite(email: string, canEdit = false): Promise<Response> {
 		await this.page.locator('#emailField:visible').pressSequentially(email);
@@ -50,11 +50,11 @@ export class MembersPage {
 	 * Callers must pass the opposite of the current state; otherwise no request is sent and the wait times out.
 	 * @param email Member email.
 	 * @param canEdit Target write-access value.
-	 * @returns The response of PUT /workgroup/:id/members.
+	 * @returns The response of PUT /repositories/:repositoryId/members/:email.
 	 */
 	async setCanEdit(email: string, canEdit: boolean): Promise<Response> {
 		const checkbox = this.row(email).locator('input[name="canEditUser"]');
-		const response = this.page.waitForResponse(r => r.request().method() === 'PUT' && r.url().endsWith('/members'));
+		const response = this.page.waitForResponse(r => r.request().method() === 'PUT' && r.url().includes('/members/'));
 		if (canEdit)
 			await checkbox.check();
 		else
@@ -65,10 +65,10 @@ export class MembersPage {
 	/**
 	 * Removes a member with its row button. The backend does not ask for confirmation.
 	 * @param email Member email.
-	 * @returns The response of DELETE /workgroup/:id/members.
+	 * @returns The response of DELETE /repositories/:repositoryId/members/:email.
 	 */
 	async removeMember(email: string): Promise<Response> {
-		const response = this.page.waitForResponse(r => r.request().method() === 'DELETE' && r.url().endsWith('/members'));
+		const response = this.page.waitForResponse(r => r.request().method() === 'DELETE' && r.url().includes('/members/'));
 		await this.row(email).getByRole('button', { name: 'Remove' }).click();
 		return response;
 	}
@@ -100,10 +100,10 @@ export class MembersPage {
 
 	/**
 	 * Confirms the ownership dialog. Irreversible for the current owner: ownership moves to the picked member.
-	 * @returns The response of PUT /repository/owner/:repo_id.
+	 * @returns The response of PUT /repositories/:repositoryId/owner.
 	 */
 	async confirmOwnerChange(): Promise<Response> {
-		const response = this.page.waitForResponse(r => r.request().method() === 'PUT' && r.url().includes('/repository/owner/'));
+		const response = this.page.waitForResponse(r => r.request().method() === 'PUT' && r.url().endsWith('/owner'));
 		await this.ownerDialog().locator('button', { hasText: 'Confirm' }).click();
 		return response;
 	}
