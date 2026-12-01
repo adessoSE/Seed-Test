@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
 import multer from 'multer';
 import * as fileController from '../controllers/file.controller.js';
 import { authorizeRepo } from '../middleware/authorize.js';
@@ -8,9 +8,21 @@ const router = express.Router();
 
 // CORS, body parsing, and authentication are handled globally in server.ts.
 
-// Allowed MIME types for file uploads — common document and image formats
-const allowedFileMimes = [
-	'image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/svg+xml',
+/**
+ * Forces browsers to download file responses instead of rendering them, and disables MIME sniffing,
+ * so an uploaded file can never execute as active content on the app's origin.
+ */
+export function forceDownload(_req: Request, res: Response, next: NextFunction): void {
+	res.setHeader('Content-Disposition', 'attachment');
+	res.setHeader('X-Content-Type-Options', 'nosniff');
+	next();
+}
+router.use(forceDownload);
+
+// SVG is deliberately excluded: it can carry script and would run as same-origin active content when opened
+/** Allowed MIME types for file uploads — common document and image formats. */
+export const allowedFileMimes = [
+	'image/png', 'image/jpeg', 'image/gif', 'image/webp',
 	'application/pdf', 'text/plain', 'text/csv', 'application/json',
 	// Office formats (xlsx, docx)
 	'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
