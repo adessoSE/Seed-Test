@@ -218,7 +218,6 @@ describe('ApiService', () => {
 
 			await expect(promise).resolves.toBeUndefined();
 			expect(localStorage.getItem('url_backend')).toBe('http://custom:9090/api/v1');
-			expect(localStorage.getItem('log_url')).toBe('http://custom:9090/api/v1');
 			// Regression: the in-memory apiServer was never updated on success, so API calls used the old URL
 			expect(service.apiServer).toBe('http://custom:9090/api/v1');
 		});

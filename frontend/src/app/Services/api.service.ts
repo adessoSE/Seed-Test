@@ -119,14 +119,11 @@ export class ApiService {
 	};
 
 	/**
-    * Initializes backend info before Angular app boot — called by APP_INITIALIZER.
-    * Also updates the logger URL so LoggerModule config resolves correctly.
+    * Initializes backend info before Angular app boot — called by APP_INITIALIZER (see logger-config.ts).
     */
 	async initializeBackendInfo(): Promise<void> {
 		if (this.urlReceived) return; // Already initialized
 		await this.getBackendInfo();
-		const url = localStorage.getItem('url_backend');
-		if (url) localStorage.setItem('log_url', url);
 	}
 
 	/**
