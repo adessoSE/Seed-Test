@@ -103,13 +103,13 @@ async function seedLegacyStory(database: Db): Promise<ObjectId> {
 			{
 				scenario_id: 1,
 				name: 'Migrated',
-				stepDefinitions: { given: [], when: [], then: [], example: [{ name: 'ex1' }] },
+				stepDefinitions: { given: [], when: [], then: [], example: [{ name: 'ex1' }] }, // NOSONAR typescript:S7739 Gherkin step key, not a thenable
 				multipleScenarios: []
 			},
 			{
 				scenario_id: 2,
 				name: 'With nulls',
-				stepDefinitions: { given: [], when: [], then: [] },
+				stepDefinitions: { given: [], when: [], then: [] }, // NOSONAR typescript:S7739 Gherkin step key, not a thenable
 				multipleScenarios: [null, { name: 'kept' }]
 			}
 		]

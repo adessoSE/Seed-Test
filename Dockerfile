@@ -113,7 +113,8 @@ COPY ./frontend .
 
 # Build the shared workspace package first: frontend and backend resolve @seed-test/shared to shared/dist
 COPY ./shared /usr/src/app/shared
-RUN cd /usr/src/app/shared && rm -f tsconfig.tsbuildinfo && npm install --ignore-scripts && npm run build
+# shared has no lockfile of its own (the root package-lock.json is used by the per-package images)
+RUN cd /usr/src/app/shared && rm -f tsconfig.tsbuildinfo && npm install --ignore-scripts && npm run build # NOSONAR docker:S8543 shared has no per-package lockfile
 
 EXPOSE 4200
 EXPOSE 27017-27019
@@ -123,12 +124,16 @@ RUN npm run build
 
 # Create a startup script
 RUN echo "#!/bin/sh" > /usr/src/app/start.sh && \
-    echo "mongod --fork --logpath /var/log/mongodb.log" >> /usr/src/app/start.sh && \
+    echo "mongod --fork --logpath /tmp/mongodb.log" >> /usr/src/app/start.sh && \
     echo "cd /usr/src/app/backend && npm run database && npm run database-examples && npm run start &" >> /usr/src/app/start.sh && \
     echo "cd /usr/src/app/frontend && node server.js" >> /usr/src/app/start.sh
 
 # Make the script executable
 RUN chmod +x /usr/src/app/start.sh
+
+# Run unprivileged at runtime: mongod data dir and app tree must be writable by the node user
+RUN chown -R node:node /data /usr/src/app
+USER node
 
 # Set the script as the ENTRYPOINT
 ENTRYPOINT ["/usr/src/app/start.sh"]
