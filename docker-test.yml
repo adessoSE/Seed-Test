@@ -1,6 +1,6 @@
 services:
   db:
-    image: mongo:8
+    image: mongo:8.0  # Pinned: mongo:8 now resolves to 8.3, which refuses FCV 8.0/7.0 volumes; 8.0 is the LTS line the upgrade guide targets.
     container_name: "Seed-db"
     restart: on-failure
     environment:

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Steps the featureCompatibilityVersion (FCV) of a Seed-Test 1.x MongoDB volume up to 8.0,
-# the lowest FCV that the mongo:8 image of Seed-Test 2.0.0 accepts (mongo:8 is 8.3: it refuses 7.0).
+# the FCV target of the mongo:8.0 image of Seed-Test 2.0.0 (the floating mongo:8 is 8.3 and refuses 7.0).
 #
 # Usage: scripts/upgrade-mongo.sh [--dry-run] [--volume NAME] [--backup-dir DIR]
 #   --dry-run      only detect and print the plan; nothing is written
@@ -91,7 +91,7 @@ echo "Detected featureCompatibilityVersion $FCV (readable by mongo:$PROBE_MAJOR)
 
 FCV_MAJOR=${FCV%%.*}
 if [ "$FCV_MAJOR" -ge 8 ]; then
-  echo "Nothing to do: mongo:8 can start on this volume."
+  echo "Nothing to do: mongo:8.0 can start on this volume."
   exit 0
 fi
 
