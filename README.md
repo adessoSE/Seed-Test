@@ -49,6 +49,15 @@ An example user account is ready for you to explore.
 
 Please note that Seed-Test's demo version is for testing purposes only and should not be used in a production environment. For production use, consider using the full version of Seed-Test. Check out the Installation section bellow.
 
+## Upgrading from 1.x
+
+1. Back up MongoDB (`mongodump`) and stop the old stack with `docker compose stop`.
+2. If the MongoDB volume comes from version 5 or 6, run `scripts/upgrade-mongo.sh` once: 2.0.0 uses `mongo:8`, which needs featureCompatibilityVersion 7.0.
+3. Replace `docker-compose.yml`, create `.env` from `.env.example` with your 1.x values, then `docker compose up -d`.
+4. Migrations run on the first start. `API_SERVER` must end in `/api/v1`.
+
+Step-by-step instructions, breaking changes and by-hand installs: [Upgrading in the 2.0.0 release notes](docs/release-notes/2.0.0.md#upgrading).
+
 ## Installation
 
 Seed-Test can be installed via docker or by hand.

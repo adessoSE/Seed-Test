@@ -24,8 +24,9 @@ export async function establishConnection(attempt: number = 1): Promise<MongoCli
 		client = await MongoClient.connect(uri, { maxPoolSize: 20 });
 		connection = client.db(getDatabaseName(uri));
 		return client;
-	} catch (_err) {
-		logger.warn(`Connection failed! Retrying... ${attempt}`);
+	} catch (err) {
+		// Include the driver's reason (e.g. ECONNREFUSED, authentication failed): when mongod refused to start, the cause is in the MongoDB container log, not here
+		logger.warn(`Connection failed! Retrying... ${attempt} (${err instanceof Error ? err.message : String(err)})`);
 		await setTimeout(3000);
 		return establishConnection(attempt + 1);
 	}
