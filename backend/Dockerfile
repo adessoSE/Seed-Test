@@ -89,8 +89,10 @@ RUN npm ci --omit=dev --ignore-scripts -w backend -w shared && npm rebuild bcryp
 COPY --from=build /usr/src/app/shared/dist shared/dist
 COPY --from=build /usr/src/app/backend/dist backend/dist
 
-# Runtime directories for generated .feature files, reports and winston logs; owned by the unprivileged user below
-RUN mkdir -p backend/features backend/logs && chown -R node:node backend/features backend/logs
+# Runtime directories for generated .feature files, reports and winston logs; owned by the unprivileged user below.
+# /home/public/{Downloads,SeedTmp} are the fixed download/upload dirs of the Linux test runners (playwrightWorld.ts, seleniumWebdriverWorld.ts);
+# without them the node user cannot create them and every story run fails before its first step.
+RUN mkdir -p backend/features backend/logs /home/public/Downloads /home/public/SeedTmp && chown -R node:node backend/features backend/logs /home/public
 
 WORKDIR /usr/src/app/backend
 
