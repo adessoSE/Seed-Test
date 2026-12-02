@@ -1,6 +1,6 @@
 #!/bin/sh
-# Steps the featureCompatibilityVersion (FCV) of a Seed-Test 1.x MongoDB volume up to 7.0,
-# the lowest FCV that the mongo:8 image of Seed-Test 2.0.0 accepts.
+# Steps the featureCompatibilityVersion (FCV) of a Seed-Test 1.x MongoDB volume up to 8.0,
+# the lowest FCV that the mongo:8 image of Seed-Test 2.0.0 accepts (mongo:8 is 8.3: it refuses 7.0).
 #
 # Usage: scripts/upgrade-mongo.sh [--dry-run] [--volume NAME] [--backup-dir DIR]
 #   --dry-run      only detect and print the plan; nothing is written
@@ -9,8 +9,8 @@
 # Env: DOCKER=podman to use another Docker-compatible CLI.
 #
 # Run it with the 1.x stack stopped (`docker compose stop`, a clean shutdown) and BEFORE starting 2.0.0.
-# Idempotent: with FCV 7.0 or 8.0 it changes nothing. The volume is never deleted.
-# Detection starts temporary mongo:<major> containers on the volume read-only without auth (127.0.0.1 inside the container only).
+# Idempotent: with FCV 8.0 or higher it changes nothing. The volume is never deleted.
+# Detection starts temporary mongo:<major> containers on the volume without auth (127.0.0.1 inside the container only). mongod has no read-only mode, so even --dry-run lets mongod write its normal startup files; it changes no data and no FCV.
 set -eu
 
 DOCKER=${DOCKER:-docker}
@@ -29,7 +29,8 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-cleanup() { "$DOCKER" rm -f "$CNAME" >/dev/null 2>&1 || true; }
+# Stops mongod gracefully (SIGTERM, clean shutdown); a killed mongod would leave a journal that the next major may not replay
+cleanup() { "$DOCKER" stop -t 120 "$CNAME" >/dev/null 2>&1 || true; "$DOCKER" rm -f "$CNAME" >/dev/null 2>&1 || true; }
 trap cleanup EXIT INT TERM
 cleanup
 
@@ -54,7 +55,7 @@ shell() {
   "$DOCKER" exec "$CNAME" sh -c 'if command -v mongosh >/dev/null 2>&1; then S=mongosh; else S=mongo; fi; exec $S --quiet --eval "$0"' "$1"
 }
 
-# start_mongo MAJOR [mongod flags...]: starts mongo:MAJOR on the volume and waits until it answers; returns 1 if it exits (e.g. FCV too old for this major)
+# start_mongo TAG [mongod flags...]: starts mongo:TAG on the volume and waits until it answers; returns 1 if it exits (e.g. FCV too old for this major)
 start_mongo() {
   major=$1; shift
   cleanup
@@ -68,11 +69,12 @@ start_mongo() {
   return 1
 }
 
-# Sets FCV ("6.0") and PROBE_MAJOR, and leaves a read-only mongod of the highest accepted major running (not run in a subshell, so the variables survive).
+# Sets FCV ("6.0") and PROBE_MAJOR, and leaves a mongod of the highest accepted major running (not run in a subshell, so the variables survive).
 # Highest first: a mongod refuses to start on an FCV more than one major behind, so the first one that starts is the newest match.
 detect() {
-  for m in 8 7 6 5; do
-    if start_mongo "$m" --noauth --readOnly; then
+  # mongo:8 floats (8.3 accepts FCV 8.0 and higher only), mongo:8.0 accepts FCV 7.0 and 8.0
+  for m in 8 8.0 7.0 6.0 5.0; do
+    if start_mongo "$m" --noauth; then
       PROBE_MAJOR=$m
       FCV=$(shell 'print(db.getSiblingDB("admin").adminCommand({getParameter:1, featureCompatibilityVersion:1}).featureCompatibilityVersion.version)' | tail -n 1)
       return 0
@@ -82,20 +84,20 @@ detect() {
 }
 
 if ! detect; then
-  echo "No mongo 5-8 could open the volume read-only. Possible causes: data from MongoDB 4.x or older (upgrade 4.4 -> 5 by hand first), an unclean shutdown (start the old stack, then 'docker compose stop'), or damaged files. Nothing was changed." >&2
+  echo "No mongo 5-8 could open the volume. Possible causes: data from MongoDB 4.x or older (upgrade 4.4 -> 5 by hand first), an unclean shutdown (start the old stack, then 'docker compose stop'), or damaged files. Nothing was changed." >&2
   exit 1
 fi
 echo "Detected featureCompatibilityVersion $FCV (readable by mongo:$PROBE_MAJOR)"
 
 FCV_MAJOR=${FCV%%.*}
-if [ "$FCV_MAJOR" -ge 7 ]; then
+if [ "$FCV_MAJOR" -ge 8 ]; then
   echo "Nothing to do: mongo:8 can start on this volume."
   exit 0
 fi
 
 # Plan: one step per major, each needs the binary of the target major
 plan=; n=$FCV_MAJOR
-while [ "$n" -lt 7 ]; do n=$((n + 1)); plan="$plan $n.0"; done
+while [ "$n" -lt 8 ]; do n=$((n + 1)); plan="$plan $n.0"; done
 echo "Plan: backup, then set FCV to:$plan"
 if [ "$DRY" = 1 ]; then echo "Dry run: nothing changed."; exit 0; fi
 
@@ -112,13 +114,13 @@ cleanup
 echo "Backups: $DUMP and $COPY"
 
 for target in $plan; do
-  major=${target%%.*}
+  major=$target
   echo "Setting FCV $target with mongo:$major ..."
   start_mongo "$major" --noauth || { echo "mongo:$major did not start on the volume. Check: $DOCKER logs $CNAME (log line 'featureCompatibilityVersion'). Restore from the backups if needed." >&2; "$DOCKER" logs "$CNAME" 2>&1 | tail -n 5 >&2; exit 1; }
-  # confirm:true is mandatory for the 7.0 step (an unknown extra field is rejected by older majors, so it is sent only there)
-  if [ "$major" -ge 7 ]; then extra=', confirm: true'; else extra=''; fi
+  # confirm:true is mandatory from the 7.0 step on (an unknown extra field is rejected by older majors, so it is sent only there)
+  if [ "${major%%.*}" -ge 7 ]; then extra=', confirm: true'; else extra=''; fi
   shell "db.getSiblingDB('admin').adminCommand({setFeatureCompatibilityVersion: '$target'$extra})" >/dev/null
   cleanup
 done
 
-echo "Done: the volume is at FCV 7.0. Start 2.0.0 with 'docker compose up -d'."
+echo "Done: the volume is at FCV 8.0. Start 2.0.0 with 'docker compose up -d'."
