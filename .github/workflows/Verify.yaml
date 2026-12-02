@@ -31,6 +31,5 @@ jobs:
       - run: npm run tsc -w backend
       - run: npm test -w backend
       - run: npm run lint -w frontend
-      - run: npx ng test --watch=false
-        working-directory: frontend
+      - run: npm test -w frontend -- --watch=false
       - run: npm run lint -w e2e

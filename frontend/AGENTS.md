@@ -24,4 +24,4 @@ The frontend runs **zoneless**: `provideZonelessChangeDetection()` in `app.modul
 - Optional: install the Angular agent skill locally with `npx skills add angular/skills`; local skill installs (`frontend/.claude/`, `.agents/`, `skills-lock.json`) are gitignored.
 
 ## SonarCloud
-Config: `.sonarcloud.properties` at the repo root. The workflow `.github/workflows/SonarCloud-PR.yaml` runs no tests, so the lcov report exists only when `npm run test-coverage` ran locally before the scan.
+Config: `.sonarcloud.properties` at the repo root. SonarCloud runs as automatic analysis (no workflow in this repo), so it runs no tests and the lcov report exists only when `npm run test-coverage` ran locally before the scan.
