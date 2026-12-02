@@ -28,7 +28,6 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ReportComponent } from './report/report.component';
 import { RegistrationComponent } from './registration/registration.component';
 import { PasswordConfirmedValidatorDirective } from './directives/password-confirmed.directive';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { CarouselModule } from 'ngx-owl-carousel-o';
 import { ResetPasswordComponent } from './reset-password/reset-password.component';
 import { ConfirmResetPasswordComponent } from './confirm-reset-password/confirm-reset-password.component';
@@ -89,7 +88,6 @@ import {MatCheckboxModule} from '@angular/material/checkbox';
 	declarations: [],
 	imports: [
 		BrowserModule,
-		BrowserAnimationsModule,
 		FormsModule,
 		ReactiveFormsModule,
 		MatTableModule,

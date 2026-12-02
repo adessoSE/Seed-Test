@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -17,7 +16,6 @@ describe('WindowSizeComponent', () => {
 		await TestBed.configureTestingModule({
 			imports: [
 				FormsModule,
-				NoopAnimationsModule,
 				MatMenuModule,
 				MatFormFieldModule,
 				MatSelectModule,
