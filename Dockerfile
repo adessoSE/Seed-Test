@@ -1,4 +1,6 @@
-FROM node:20
+ARG NODE_VERSION=26
+# Pinned to bookworm: the MongoDB apt repo below is for bookworm; the default node:26 image is trixie.
+FROM node:${NODE_VERSION}-bookworm
 
 RUN apt-get update && \
     apt-get install -qq -y wget
@@ -21,7 +23,6 @@ RUN echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg ] http://re
 RUN apt-get update && apt-get -y install mongodb-org
 RUN mkdir /data
 RUN mkdir /data/db
-RUN mongod --fork --logpath /var/log/mongodb.log
 
 # ----- BACKEND (from /backend dockerfile) ------------------------------------------------------------------------
 
@@ -78,51 +79,54 @@ RUN edgedriver --version
 # Clean up the cache after installing all necessary packages
 RUN apt-get -q update && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /usr/src/app/backend
-# Bundle app source
-COPY ./backend .
-
-RUN npm install
-#RUN npm ci we changed to install because errorous npm building - we should revert this in some versions!
-# If you are building your code for production
-# RUN npm ci --only=production
-
-EXPOSE 8080
 
 # Start dbus-daemon for google-chrome
 RUN service dbus start
 
-# ----- FRONTEND (from /frontend dockerfile) ---------------------------------------------------------------------
+# ----- APP (root npm workspace, same pattern as backend/Dockerfile and frontend/Dockerfile) -----------------------
 
-# Create app directory
-WORKDIR /usr/src/app/frontend
+WORKDIR /usr/src/app
+# Manifests of all workspaces first: npm ci validates the root lockfile and this layer stays cached
+COPY package.json package-lock.json ./
+COPY backend/package.json backend/package.json
+COPY frontend/package.json frontend/package.json
+COPY shared/package.json shared/package.json
+COPY e2e/package.json e2e/package.json
+# Exact versions from the root lockfile; --ignore-scripts skips the Playwright postinstall (browsers are installed below)
+RUN npm ci --ignore-scripts -w backend -w frontend -w shared && npm rebuild bcrypt -w backend
 
-# Copy package.json and package-lock.json
-COPY ./frontend/package*.json ./
+# Browsers go to a shared path so the unprivileged node user can use them
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+RUN node_modules/.bin/playwright install --with-deps chromium firefox webkit && rm -rf /var/lib/apt/lists/*
 
-# Install dependencies
-RUN npm install --ignore-scripts
-#RUN npm ci --ignore-scripts we changed to install because errorous npm building - we should revert this in some versions!
+COPY ./shared ./shared
+COPY ./backend ./backend
+COPY ./frontend ./frontend
+# Build order matters: backend and frontend resolve @seed-test/shared to shared/dist.
+# Drop copied tsbuildinfo files, otherwise tsc -b would skip emitting.
+RUN rm -f shared/tsconfig.tsbuildinfo backend/tsconfig.tsbuildinfo && \
+    npm run build -w shared && npm run tsc -w backend && npm run build -w frontend
 
-# Install Angular CLI
-RUN npm install --ignore-scripts -g @angular/cli
-
-COPY ./frontend .
-
-EXPOSE 4200
-EXPOSE 27017-27019
-RUN npm run build
+EXPOSE 4200 8080
 
 # -----------------------------------------------------------------------------------------------------------------
 
-# Create a startup script
-RUN echo "#!/bin/sh" > /usr/src/app/start.sh && \
-    echo "mongod --fork --logpath /var/log/mongodb.log" >> /usr/src/app/start.sh && \
-    echo "cd /usr/src/app/backend && npm run database && npm run database-examples && npm run start &" >> /usr/src/app/start.sh && \
-    echo "cd /usr/src/app/frontend && node server.js" >> /usr/src/app/start.sh
+# Startup script. Demo secrets are generated on first start and kept in /data so restarts of the same container
+# keep working; plain HTTP, so the Secure cookie and trust proxy are off.
+RUN printf '%s\n' \
+ '#!/bin/sh' \
+ 'if [ ! -f /data/demo.env ]; then' \
+ '  { echo "ENCRYPTION_SECRET=$(openssl rand -hex 32)"; echo "SESSION_SECRET=$(openssl rand -hex 32)"; } > /data/demo.env' \
+ 'fi' \
+ 'set -a; . /data/demo.env; set +a' \
+ 'export COOKIE_SECURE=false TRUST_PROXY=false' \
+ 'mongod --fork --logpath /tmp/mongodb.log' \
+ 'cd /usr/src/app/backend && node dist/database/installDatabase.js && node dist/database/insertExampleData.js && node dist/server.js &' \
+ 'cd /usr/src/app/frontend && node server.js' \
+ > /usr/src/app/start.sh && chmod +x /usr/src/app/start.sh
 
-# Make the script executable
-RUN chmod +x /usr/src/app/start.sh
+# Run unprivileged at runtime: mongod data dir and app tree must be writable by the node user
+RUN chown -R node:node /data /usr/src/app
+USER node
 
-# Set the script as the ENTRYPOINT
 ENTRYPOINT ["/usr/src/app/start.sh"]

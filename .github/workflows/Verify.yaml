@@ -1,0 +1,35 @@
+name: Verify
+
+# Fast gate: lint, typecheck and unit tests for every workspace. The slower docker stack check lives in CI_Tests_and_Report.yaml.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # --ignore-scripts skips the backend postinstall (playwright browser download); unit tests do not need browsers
+      - run: npm ci --ignore-scripts
+
+      # backend and frontend resolve @seed-test/shared to shared/dist
+      - run: npm run build -w shared
+
+      - run: npm run lint -w shared
+      - run: npm run lint -w backend
+      - run: npm run tsc -w backend
+      - run: npm test -w backend
+      - run: npm run lint -w frontend
+      - run: npm test -w frontend -- --watch=false
+      - run: npm run lint -w e2e

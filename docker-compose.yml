@@ -1,38 +1,72 @@
+# Image tags: set SEED_VERSION in .env (the release tag suffix, e.g. v2.0.0) to pin a release; unset means the newest published image (latest).
 version: "2.12"
 
 services:
   seedmongodb:
     container_name: "Seed-MongoDB"
-    image: mongo
+    image: mongo:8.0  # Pinned: mongo:8 now resolves to 8.3, which refuses FCV 8.0/7.0 volumes; 8.0 is the LTS line the upgrade guide targets.
     volumes:
       - seedDB:/data/db
       - seedDB:/data/configdb
     ports:
-      - "27017-27019:27017-27019"
+      - "127.0.0.1:27017:27017"
     environment:
-      - MONGO_INITDB_ROOT_USERNAME=SeedAdmin
-      - MONGO_INITDB_ROOT_PASSWORD=SeedTest
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME:?set MONGO_ROOT_USERNAME in .env}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
       - MONGO_INITDB_DATABASE=Seed
+    # Single-node replica set rs0, so the backend can use MongoDB transactions (atomic project import).
+    # Root auth plus --replSet requires a keyFile. It is generated on every start, never stored in the repo or the volume.
+    entrypoint:
+      - bash
+      - -c
+      - >-
+        rm -f /tmp/mongo-keyfile && openssl rand -base64 756 > /tmp/mongo-keyfile && chmod 400 /tmp/mongo-keyfile && chown mongodb:mongodb /tmp/mongo-keyfile &&
+        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /tmp/mongo-keyfile --bind_ip_all
+    # Initiates rs0 once (also on an existing seedDB volume) and is healthy only when this node is the writable primary.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet -u "$${MONGO_INITDB_ROOT_USERNAME}" -p "$${MONGO_INITDB_ROOT_PASSWORD}" --eval
+          "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'seedmongodb:27017' }] }) }
+          quit(db.hello().isWritablePrimary ? 0 : 1)"
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
     restart: always
 
   backend:
-    image: seedtest/seed-test-backend:latest
+    image: seedtest/seed-test-backend:${SEED_VERSION:-latest}
     ports:
       - "8080:8080"
     container_name: "Seed-backend"
     depends_on:
-      - seedmongodb
+      seedmongodb:
+        condition: service_healthy
     restart: always
     environment:
       FRONTEND_URL: "http://localhost:4200"
-      DATABASE_URI: mongodb://SeedAdmin:SeedTest@seedmongodb:27017
+      # replicaSet=rs0 enables transactions. The member host seedmongodb resolves only inside the compose network;
+      # from the host machine connect with mongodb://...@localhost:27017/?directConnection=true
+      # Credentials come from the root .env; the password must use URL-safe characters (no @ : / ? # %).
+      DATABASE_URI: mongodb://${MONGO_ROOT_USERNAME:?set MONGO_ROOT_USERNAME in .env}:${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}@seedmongodb:27017/?replicaSet=rs0
+      # Required by backend/src/config.ts (64-char hex). Read from the root .env; compose refuses to start without it.
+      ENCRYPTION_SECRET: ${ENCRYPTION_SECRET:?set ENCRYPTION_SECRET in .env}
+      # The image runs with NODE_ENV=production (Secure cookie). This setup serves plain HTTP on localhost,
+      # where a Secure cookie is never set and login fails. Remove this line when the backend is behind HTTPS.
+      COOKIE_SECURE: "false"
+      # Port 8080 is published without a reverse proxy; trusting X-Forwarded-For would let clients bypass rate limits.
+      TRUST_PROXY: "false"
       REPORT_DELETION_TIME: 5
       TESTACCOUNT_NAME:
       TESTACCOUNT_REPO:
       TESTACCOUNT_TOKEN:
-      SESSION_SECRET: "secretSessionKey"
-      JIRA_SECRET: "secretJiraKey"
-      JIRA_SALT: "BJ1yJTJ7AFql"
+      # Read from the root .env like ENCRYPTION_SECRET; compose refuses to start without them.
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+      # Optional, only for the first 2.0.0 start when users linked Jira: migration 004 reads them once (root .env). Empty means unset.
+      JIRA_SECRET: ${JIRA_SECRET:-}
+      JIRA_SALT: ${JIRA_SALT:-}
       EMAIL_AUTH:
       EMAIL_PW:
       EMAIL_PORT:
@@ -43,7 +77,7 @@ services:
       MAX_SAVED_REPORTS:
 
   frontend:
-    image: seedtest/seed-test-frontend:latest
+    image: seedtest/seed-test-frontend:${SEED_VERSION:-latest}
     ports:
       - "4200:4200"
     container_name: "Seed-frontend"
@@ -53,7 +87,7 @@ services:
     environment:
       GITHUB_CLIENT_ID:
       VERSION:
-      API_SERVER: "http://localhost:8080/api"
+      API_SERVER: "http://localhost:8080/api/v1"
 
 volumes:
   seedDB:

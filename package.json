@@ -1,0 +1,36 @@
+{
+  "name": "seed-test-monorepo",
+  "private": true,
+  "license": "MIT",
+  "version": "2.0.0",
+  "scripts": {
+    "build": "npm run build -w shared && npm run build -w frontend --if-present && npm run tsc -w backend",
+    "test": "npm test -w backend && npm test -w frontend -- --watch=false",
+    "lint": "npm run build -w shared && npm run lint --workspaces --if-present",
+    "typecheck": "npm run build -w shared && npm run tsc --workspaces --if-present"
+  },
+  "workspaces": [
+    "backend",
+    "shared",
+    "frontend",
+    "e2e"
+  ],
+  "_comment": [
+    "Security overrides (npm audit), remove once the parents ship fixed ranges:",
+    "cross-spawn 8 fixes GHSA-ghv9-86vm-4v8m; it is ESM-only, so only eslint --inspect-config/--env-info stop working (lint itself is unaffected).",
+    "glob/minimatch: testcontainers -> archiver-utils and compodoc -> @ts-morph/common pin vulnerable ranges.",
+    "i18next: compodoc pins 26.3.3."
+  ],
+  "overrides": {
+    "cross-spawn": "^8.0.0",
+    "archiver-utils": {
+      "glob": "^15.0.0"
+    },
+    "@ts-morph/common": {
+      "minimatch": "^11.0.10"
+    },
+    "@compodoc/compodoc": {
+      "i18next": "^26.7.2"
+    }
+  }
+}
