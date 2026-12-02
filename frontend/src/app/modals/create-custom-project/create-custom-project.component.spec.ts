@@ -2,7 +2,6 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ApplicationRef, Signal, signal } from '@angular/core';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { LayoutModalComponent } from '../layout-modal/layout-modal.component';
 import { CreateCustomProjectComponent } from './create-custom-project.component';
@@ -17,8 +16,7 @@ describe('CreateCustomProjectComponent', () => {
 
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
-			// NoopAnimationsModule: MatDialog animates the dialog container, which needs an animations provider in tests
-			imports: [HttpClientTestingModule, MatSnackBarModule, NoopAnimationsModule, CreateCustomProjectComponent, LayoutModalComponent]
+			imports: [HttpClientTestingModule, MatSnackBarModule, CreateCustomProjectComponent, LayoutModalComponent]
 		})
 			.compileComponents();
 	});

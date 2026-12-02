@@ -2,7 +2,6 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Signal, signal } from '@angular/core';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
 import { Group } from '@seed-test/shared/models/Group';
 import { NotificationService } from 'src/app/Services/notification.service';
@@ -15,8 +14,7 @@ describe('CreateNewGroupComponent', () => {
 
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
-			// NoopAnimationsModule: MatDialog animates the dialog container, which needs an animations provider in tests
-			imports: [HttpClientTestingModule, MatSnackBarModule, NoopAnimationsModule, CreateNewGroupComponent, LayoutModalComponent]
+			imports: [HttpClientTestingModule, MatSnackBarModule, CreateNewGroupComponent, LayoutModalComponent]
 		})
 			.compileComponents();
 	});

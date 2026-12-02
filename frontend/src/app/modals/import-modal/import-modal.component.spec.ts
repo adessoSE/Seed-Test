@@ -5,7 +5,6 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { ImportModalComponent } from './import-modal.component';
 
@@ -15,7 +14,7 @@ describe('ImportModalComponent', () => {
 
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
-			imports: [FormsModule, ReactiveFormsModule, MatFormFieldModule, MatSelectModule, MatSlideToggleModule, NoopAnimationsModule, ImportModalComponent],
+			imports: [FormsModule, ReactiveFormsModule, MatFormFieldModule, MatSelectModule, MatSlideToggleModule, ImportModalComponent],
 			providers: [
 				{ provide: MatDialogRef, useValue: { close: vi.fn() } },
 				{ provide: MAT_DIALOG_DATA, useValue: { repoList: [] } }

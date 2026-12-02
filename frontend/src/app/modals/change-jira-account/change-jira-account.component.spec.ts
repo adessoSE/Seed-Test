@@ -1,8 +1,8 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { NEVER } from 'rxjs';
 import { LayoutModalComponent } from '../layout-modal/layout-modal.component';
 import { ChangeJiraAccountComponent } from './change-jira-account.component';
@@ -13,8 +13,9 @@ describe('ChangeJiraAccountComponent', () => {
 
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
-			// NoopAnimationsModule: mat-tab-group animates its body via @angular/animations, which needs an animations provider in tests
-			imports: [HttpClientTestingModule, MatSnackBarModule, NoopAnimationsModule, ChangeJiraAccountComponent, LayoutModalComponent]
+			// animationsDisabled: mat-tab-group swaps its body on CSS animationend, which never fires in the test DOM
+			providers: [{ provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } }],
+			imports: [HttpClientTestingModule, MatSnackBarModule, ChangeJiraAccountComponent, LayoutModalComponent]
 		})
 			.compileComponents();
 	});
