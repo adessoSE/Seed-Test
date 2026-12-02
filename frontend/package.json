@@ -35,7 +35,7 @@
     "express": "^5.3.0",
     "file-saver": "^2.0.5",
     "helmet": "^8.3.0",
-    "html2canvas-pro": "^1.5.11",
+    "html2canvas-pro": "^2.6.6",
     "jspdf": "^4.2.1",
     "material-icons": "^1.13.14",
     "ngx-logger": "~5.0.12",
